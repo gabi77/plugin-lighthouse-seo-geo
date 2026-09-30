@@ -1,0 +1,21 @@
+import {fileURLToPath} from 'node:url';
+import basic from './basic.js';
+import seo from 'lighthouse-plugin-seo-advanced';
+import geo from 'lighthouse-plugin-geo-audit';
+const path = relative => fileURLToPath(new URL(relative, import.meta.url));
+
+export default {
+  ...basic,
+  // A plugin cannot extend a category already declared by a custom config.
+  // Compose the same audit definitions directly in advanced mode.
+  plugins: [],
+  artifacts: [{id: 'SeoGeoPage', gatherer: path('../gatherers/seo-geo-page.js')}],
+  audits: [...seo.audits, ...geo.audits, path('../gatherers/robots-audit.js'), path('../gatherers/rendered-audit.js')],
+  categories: {
+    'lighthouse-plugin-seo-advanced': seo.category,
+    'lighthouse-plugin-geo-audit': {
+      ...geo.category,
+      auditRefs: [...geo.category.auditRefs, {id: 'geo-robots-access', weight: 0}, {id: 'geo-rendered-content', weight: 0}],
+    },
+  },
+};

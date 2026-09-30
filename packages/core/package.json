@@ -1,0 +1,1 @@
+{"name":"lighthouse-seo-geo-core","version":"0.1.0","type":"module","main":"index.js","engines":{"node":">=22.19"},"dependencies":{"parse5":"^8.0.0","robots-parser":"^3.0.1"},"peerDependencies":{"lighthouse":"^13.5.0"},"license":"MIT"}
