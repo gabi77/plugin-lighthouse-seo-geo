@@ -8,7 +8,7 @@ Cloner ce dépôt avec un compte autorisé (le dépôt est privé), puis :
 
 ```bash
 npm ci
-npm run audit -- https://www.cap-adrenaline.com/
+npm run audit -- https://www.lemonde.fr/
 ```
 
 Chrome/Chromium doit être installé. Si nécessaire, définir `CHROME_PATH` avec son chemin complet. Le script lance un navigateur éphémère, charge une seule page et écrit :
@@ -19,8 +19,8 @@ Chrome/Chromium doit être installé. Si nécessaire, définir `CHROME_PATH` ave
 Une nouvelle exécution remplace ces deux fichiers. Pour conserver plusieurs audits :
 
 ```bash
-npm run audit -- https://www.cap-adrenaline.com/ --output reports/cap-adrenaline
-npm run audit -- https://example.com/ --basic --output reports/example
+npm run audit -- https://www.lemonde.fr/ --output reports/lemonde
+npm run audit -- https://www.lemonde.fr/ --basic --output reports/lemonde-basic
 ```
 
 `--basic` active uniquement les plugins, sans requête complémentaire vers robots.txt ni collecte personnalisée. Pour un conteneur qui l’exige, `--no-sandbox` est disponible explicitement ; il n’est pas activé par défaut. Les pages et extraits audités figurent dans les rapports : ne pas publier un rapport d’une page privée sans le vérifier.
@@ -67,8 +67,8 @@ Un fichier robots inaccessible, trop volumineux, un challenge HTML, une erreur r
 Depuis le dépôt après `npm ci` :
 
 ```bash
-npx lighthouse https://example.com/ --config-path=./config/basic.js --output=html --output=json --output-path=./reports/basic
-npx lighthouse https://example.com/ --config-path=./config/advanced.js --output=html --output=json --output-path=./reports/advanced
+npx lighthouse https://www.lemonde.fr/ --config-path=./config/basic.js --output=html --output=json --output-path=./reports/basic
+npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --output=html --output=json --output-path=./reports/advanced
 ```
 
 Créer le dossier de sortie auparavant si nécessaire. Les deux plugins sont de véritables modules npm locaux : `lighthouse-plugin-seo-advanced` et `lighthouse-plugin-geo-audit`. Ils partagent `lighthouse-seo-geo-core`. **Ils ne sont pas encore publiés sur npm** ; utiliser le dépôt et ses workspaces. Le verrou npm garantit la version testée. La configuration avancée compose leurs audits directement afin d’ajouter les deux audits utilisant un gatherer personnalisé.
