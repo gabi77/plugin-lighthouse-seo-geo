@@ -1,0 +1,1 @@
+# plugin-lighthouse-seo-geo
