@@ -1,0 +1,1406 @@
+{
+  "url": "https://www.cap-adrenaline.com/",
+  "fetchTime": "2026-09-30T20:17:33.301Z",
+  "lighthouseVersion": "13.5.0",
+  "scope": "Homepage only; proxy; TLS verification bypassed for test environment only",
+  "categories": {
+    "seo": {
+      "title": "SEO",
+      "description": "Ces vérifications garantissent que votre page suit les conseils de base concernant le référencement naturel. De nombreux facteurs supplémentaires ne sont pas évalués par Lighthouse ici, mais peuvent affecter votre classement dans les résultats de recherche, y compris vos performances concernant les [Core Web Vitals](https://web.dev/explore/vitals). [En savoir plus sur les Essentiels de la recherche Google](https://support.google.com/webmasters/answer/35769)",
+      "manualDescription": "Exécutez ces outils de validation supplémentaires sur votre site pour vérifier les bonnes pratiques de SEO complémentaires.",
+      "supportedModes": [
+        "navigation",
+        "snapshot"
+      ],
+      "auditRefs": [
+        {
+          "id": "is-crawlable",
+          "weight": 4.043478260869565,
+          "group": "seo-crawl"
+        },
+        {
+          "id": "document-title",
+          "weight": 1,
+          "group": "seo-content"
+        },
+        {
+          "id": "meta-description",
+          "weight": 1,
+          "group": "seo-content"
+        },
+        {
+          "id": "http-status-code",
+          "weight": 1,
+          "group": "seo-crawl"
+        },
+        {
+          "id": "link-text",
+          "weight": 1,
+          "group": "seo-content"
+        },
+        {
+          "id": "crawlable-anchors",
+          "weight": 1,
+          "group": "seo-crawl"
+        },
+        {
+          "id": "robots-txt",
+          "weight": 1,
+          "group": "seo-crawl"
+        },
+        {
+          "id": "image-alt",
+          "weight": 1,
+          "group": "seo-content"
+        },
+        {
+          "id": "hreflang",
+          "weight": 1,
+          "group": "seo-content"
+        },
+        {
+          "id": "canonical",
+          "weight": 1,
+          "group": "seo-content"
+        },
+        {
+          "id": "structured-data",
+          "weight": 0
+        }
+      ],
+      "id": "seo",
+      "score": 1
+    },
+    "lighthouse-plugin-seo-advanced": {
+      "title": "SEO avancé",
+      "description": "Contrôles locaux complémentaires pour une page publique indexable. Un score technique ne prédit pas le classement.",
+      "supportedModes": [
+        "navigation"
+      ],
+      "auditRefs": [
+        {
+          "id": "seo-title-details",
+          "weight": 2
+        },
+        {
+          "id": "seo-description-details",
+          "weight": 1
+        },
+        {
+          "id": "seo-canonical-details",
+          "weight": 2
+        },
+        {
+          "id": "seo-indexability-details",
+          "weight": 3
+        },
+        {
+          "id": "seo-heading-structure",
+          "weight": 0
+        },
+        {
+          "id": "seo-link-details",
+          "weight": 0
+        },
+        {
+          "id": "seo-language-details",
+          "weight": 1
+        },
+        {
+          "id": "seo-hreflang-details",
+          "weight": 0
+        },
+        {
+          "id": "seo-jsonld-syntax",
+          "weight": 2
+        },
+        {
+          "id": "seo-structured-data-profile",
+          "weight": 0
+        }
+      ],
+      "id": "lighthouse-plugin-seo-advanced",
+      "score": 1
+    },
+    "lighthouse-plugin-geo-audit": {
+      "title": "GEO",
+      "description": "Score limité aux prérequis techniques Google observables (HTTP, indexation et extraits), pour une page publique. Les diagnostics robots et éditoriaux sont informatifs. Ce score ne prédit ni classement ni citation par une IA.",
+      "supportedModes": [
+        "navigation"
+      ],
+      "auditRefs": [
+        {
+          "id": "geo-indexability",
+          "weight": 3
+        },
+        {
+          "id": "geo-snippet-eligibility",
+          "weight": 1
+        },
+        {
+          "id": "geo-snippet-controls",
+          "weight": 0
+        },
+        {
+          "id": "geo-identity-signals",
+          "weight": 0
+        },
+        {
+          "id": "geo-date-signals",
+          "weight": 0
+        },
+        {
+          "id": "geo-content-review",
+          "weight": 0
+        },
+        {
+          "id": "geo-robots-access",
+          "weight": 0
+        },
+        {
+          "id": "geo-rendered-content",
+          "weight": 0
+        }
+      ],
+      "id": "lighthouse-plugin-geo-audit",
+      "score": 1
+    }
+  },
+  "audits": {
+    "seo-title-details": {
+      "id": "seo-title-details",
+      "title": "Le titre HTML est unique et renseigné",
+      "description": "Contrôle du HTML initial. La longueur est informative : aucune limite arbitraire de caractères. [Référence officielle](https://developers.google.com/search/docs/appearance/title-link).",
+      "score": 1,
+      "scoreDisplayMode": "binary",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "title — ligne 15 du HTML initial",
+            "observation": "Cap Adrénaline – Réservez ou offrez des expériences partout en France (69 caractères)",
+            "correction": "Conserver un titre unique, descriptif et propre à la page.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "seo-description-details": {
+      "id": "seo-description-details",
+      "title": "La description est unique et renseignée",
+      "description": "La description peut servir à produire un extrait ; elle ne garantit pas celui affiché par le moteur. [Référence officielle](https://developers.google.com/search/docs/appearance/snippet).",
+      "score": 1,
+      "scoreDisplayMode": "binary",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "meta — ligne 2 du HTML initial",
+            "observation": "Cap Adrénaline vous permet de réserver ou d’offrir des activités et expériences partout en France : sensations fortes, loisirs, ateliers découvertes, bien-être et idées cadeaux, selon votre budget. (197 caractères)",
+            "correction": "Rédiger une description unique et fidèle au contenu.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "seo-canonical-details": {
+      "id": "seo-canonical-details",
+      "title": "La canonical HTML déclarée est exploitable",
+      "description": "Vérifie la déclaration HTML locale. La cible et les canonical HTTP ne sont pas vérifiées ; une canonical externe peut être légitime. [Référence officielle](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls).",
+      "score": 1,
+      "scoreDisplayMode": "binary",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "link — ligne 28 du HTML initial",
+            "observation": "https://www.cap-adrenaline.com/ → https://www.cap-adrenaline.com/",
+            "correction": "Conserver une canonical HTTP(S) unique sans fragment ; vérifier sa cible.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "seo-indexability-details": {
+      "id": "seo-indexability-details",
+      "title": "Aucun blocage local Googlebot détecté",
+      "description": "Profil : page publique destinée à Google. Examine statut HTTP et directives génériques/Googlebot. Ne prouve ni exploration ni indexation. [Référence officielle](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag).",
+      "score": 1,
+      "scoreDisplayMode": "binary",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "Réponse principale",
+            "observation": "HTTP 200",
+            "correction": "Pour une page indexable, servir son contenu avec un statut 200.",
+            "priority": "Information"
+          },
+          {
+            "element": "meta — ligne 3 du HTML initial [*]",
+            "observation": "INDEX,FOLLOW",
+            "correction": "Retirer noindex uniquement si cette page doit être indexée. Les directives restrictives priment.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "seo-heading-structure": {
+      "id": "seo-heading-structure",
+      "title": "Structure des titres du HTML initial",
+      "description": "Diagnostic éditorial : plusieurs H1 ou un saut de niveau ne constituent pas automatiquement une erreur SEO. [Référence officielle](https://developers.google.com/search/docs/appearance/title-link).",
+      "score": 1,
+      "scoreDisplayMode": "informative",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "h1 — ligne 74 du HTML initial",
+            "observation": "Votre plateforme d’activités de loisirs à réserver ou à offrir",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h2 — ligne 122 du HTML initial",
+            "observation": "Nos activités les plus populaires ❤️",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 131 du HTML initial",
+            "observation": "Saut en parachute",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 139 du HTML initial",
+            "observation": "Vol en montgolfière",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 147 du HTML initial",
+            "observation": "Pilotage de voiture",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 155 du HTML initial",
+            "observation": "Stage de survie",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 163 du HTML initial",
+            "observation": "Cours d'œnologie",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 171 du HTML initial",
+            "observation": "Massage bien-être",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h2 — ligne 183 du HTML initial",
+            "observation": "L'automne tout en douceur 🍂💆",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 191 du HTML initial",
+            "observation": "Massage en duo",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 192 du HTML initial",
+            "observation": "Balade à cheval",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 193 du HTML initial",
+            "observation": "Week-end Bien-être et Spa",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 194 du HTML initial",
+            "observation": "Expériences gourmandes",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 195 du HTML initial",
+            "observation": "Week-end Insolite",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 196 du HTML initial",
+            "observation": "Spa - Hammam - Sauna",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 197 du HTML initial",
+            "observation": "Baptême parapente",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 198 du HTML initial",
+            "observation": "Baptême ULM",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h2 — ligne 207 du HTML initial",
+            "observation": "Nos nouvelles activités à découvrir ✨",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 216 du HTML initial",
+            "observation": "Entrées pour le Puy du Fou",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 224 du HTML initial",
+            "observation": "Visite de l'Aquarium de Paris",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 232 du HTML initial",
+            "observation": "PSG Stadium Tour",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 255 du HTML initial",
+            "observation": "Visite guidée de Clairefontaine",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h2 — ligne 272 du HTML initial",
+            "observation": "Des idées cadeaux sensationnelles pour tous",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 284 du HTML initial",
+            "observation": "Cadeaux pour Lui",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 292 du HTML initial",
+            "observation": "Cadeaux pour Elle",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 300 du HTML initial",
+            "observation": "Cadeaux pour Couple",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 308 du HTML initial",
+            "observation": "Cadeaux pour Enfant/Ado",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h2 — ligne 323 du HTML initial",
+            "observation": "Nos clients adorent et nous le disent",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h2 — ligne 362 du HTML initial",
+            "observation": "On parle de nous",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h2 — ligne 421 du HTML initial",
+            "observation": "Des expériences et des émotions partout en France",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 440 du HTML initial",
+            "observation": "Île-de-France",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 448 du HTML initial",
+            "observation": "Rhône-Alpes",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 456 du HTML initial",
+            "observation": "Pays-de-la-Loire",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 464 du HTML initial",
+            "observation": "PACA",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 472 du HTML initial",
+            "observation": "Aquitaine",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 480 du HTML initial",
+            "observation": "Centre",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 488 du HTML initial",
+            "observation": "Bretagne",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 496 du HTML initial",
+            "observation": "Midi-Pyrénées",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 523 du HTML initial",
+            "observation": "Paris",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 530 du HTML initial",
+            "observation": "Lyon",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 537 du HTML initial",
+            "observation": "Marseille",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 544 du HTML initial",
+            "observation": "Bordeaux",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 551 du HTML initial",
+            "observation": "Toulouse",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 558 du HTML initial",
+            "observation": "Lille",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 565 du HTML initial",
+            "observation": "Nice",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 572 du HTML initial",
+            "observation": "Strasbourg",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 579 du HTML initial",
+            "observation": "Rennes",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 586 du HTML initial",
+            "observation": "Montpellier",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 593 du HTML initial",
+            "observation": "Arcachon",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 600 du HTML initial",
+            "observation": "Tours",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 607 du HTML initial",
+            "observation": "Annecy",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 614 du HTML initial",
+            "observation": "Nantes",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h2 — ligne 636 du HTML initial",
+            "observation": "Nos expériences par univers",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 649 du HTML initial",
+            "observation": "Aérien",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 656 du HTML initial",
+            "observation": "Pilotage",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 663 du HTML initial",
+            "observation": "Aquatique",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 670 du HTML initial",
+            "observation": "Urbain",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 677 du HTML initial",
+            "observation": "Cours & Ateliers",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 684 du HTML initial",
+            "observation": "Nature",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 691 du HTML initial",
+            "observation": "Neige",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 698 du HTML initial",
+            "observation": "Week-end",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 705 du HTML initial",
+            "observation": "Forme & Bien-être",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          },
+          {
+            "element": "h3 — ligne 712 du HTML initial",
+            "observation": "Cadeaux",
+            "correction": "Vérifier que les titres décrivent et organisent le contenu.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "seo-link-details": {
+      "id": "seo-link-details",
+      "title": "Diagnostic des liens HTML",
+      "description": "Inspecte les ancres du HTML initial. Ne visite pas les cibles et ne prétend pas détecter tous les liens cassés. [Référence officielle](https://developers.google.com/search/docs/crawling-indexing/links-crawlable).",
+      "score": 1,
+      "scoreDisplayMode": "informative",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "a — ligne 37 du HTML initial",
+            "observation": "#",
+            "correction": "Vérifier le nom accessible et ajouter un libellé descriptif si nécessaire.",
+            "priority": "À vérifier"
+          },
+          {
+            "element": "a — ligne 52 du HTML initial",
+            "observation": "#",
+            "correction": "Vérifier le nom accessible et ajouter un libellé descriptif si nécessaire.",
+            "priority": "À vérifier"
+          },
+          {
+            "element": "a — ligne 74 du HTML initial",
+            "observation": "href : (absent)",
+            "correction": "Pour naviguer vers une page, utiliser <a href=\"/destination\">Libellé</a>.",
+            "priority": "À vérifier"
+          },
+          {
+            "element": "a — ligne 820 du HTML initial",
+            "observation": "https://www.facebook.com/capadrenaline",
+            "correction": "Vérifier le nom accessible et ajouter un libellé descriptif si nécessaire.",
+            "priority": "À vérifier"
+          },
+          {
+            "element": "a — ligne 821 du HTML initial",
+            "observation": "https://www.instagram.com/capadrenaline",
+            "correction": "Vérifier le nom accessible et ajouter un libellé descriptif si nécessaire.",
+            "priority": "À vérifier"
+          },
+          {
+            "element": "a — ligne 822 du HTML initial",
+            "observation": "https://www.tiktok.com/@capadrenaline",
+            "correction": "Vérifier le nom accessible et ajouter un libellé descriptif si nécessaire.",
+            "priority": "À vérifier"
+          },
+          {
+            "element": "a — ligne 823 du HTML initial",
+            "observation": "https://www.youtube.com/channel/UC0WyUEGi4zwiUzeK2iH4jIw",
+            "correction": "Vérifier le nom accessible et ajouter un libellé descriptif si nécessaire.",
+            "priority": "À vérifier"
+          },
+          {
+            "element": "a — ligne 824 du HTML initial",
+            "observation": "https://fr.linkedin.com/company/cap-adrenaline",
+            "correction": "Vérifier le nom accessible et ajouter un libellé descriptif si nécessaire.",
+            "priority": "À vérifier"
+          }
+        ]
+      }
+    },
+    "seo-language-details": {
+      "id": "seo-language-details",
+      "title": "Le document déclare une langue valide",
+      "description": "Bonne pratique HTML/accessibilité. Google ne détermine pas la langue du contenu uniquement à partir de cet attribut. [Référence officielle](https://www.w3.org/International/questions/qa-html-language-declarations).",
+      "score": 1,
+      "scoreDisplayMode": "binary",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "html[lang]",
+            "observation": "fr",
+            "correction": "Déclarer la langue réelle, par exemple <html lang=\"fr\">.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "seo-hreflang-details": {
+      "id": "seo-hreflang-details",
+      "title": "Les déclarations hreflang locales sont exploitables",
+      "description": "Vérifie langues et URL absolues HTTP(S). La réciprocité et le statut des cibles nécessitent un crawl séparé. [Référence officielle](https://developers.google.com/search/docs/specialty/international/localized-versions).",
+      "score": null,
+      "scoreDisplayMode": "notApplicable",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": []
+      }
+    },
+    "seo-jsonld-syntax": {
+      "id": "seo-jsonld-syntax",
+      "title": "Les blocs JSON-LD ont une syntaxe JSON valide",
+      "description": "Validation syntaxique uniquement : ne certifie ni Schema.org ni l’éligibilité aux résultats enrichis. Microdata et RDFa non analysés. [Référence officielle](https://developers.google.com/search/docs/appearance/structured-data/sd-policies).",
+      "score": 1,
+      "scoreDisplayMode": "binary",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "script — ligne 1114 du HTML initial",
+            "observation": "JSON valide",
+            "correction": "Vérifier aussi la conformité au type et au contenu visible.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "seo-structured-data-profile": {
+      "id": "seo-structured-data-profile",
+      "title": "Données structurées : types et pistes de vérification",
+      "description": "Inventaire JSON-LD et conseils par type détecté, sans validation exhaustive des propriétés ni de leur véracité. [Référence officielle](https://developers.google.com/search/docs/appearance/structured-data/sd-policies).",
+      "score": 1,
+      "scoreDisplayMode": "informative",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "WebSite",
+            "observation": "CAP ADRENALINE",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          },
+          {
+            "element": "Corporation",
+            "observation": "CAP ADRENALINE",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          },
+          {
+            "element": "PostalAddress",
+            "observation": "(sans nom)",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          },
+          {
+            "element": "ContactPoint",
+            "observation": "(sans nom)",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          },
+          {
+            "element": "OnlineStore",
+            "observation": "CAP ADRENALINE",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          },
+          {
+            "element": "ContactPoint",
+            "observation": "(sans nom)",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          },
+          {
+            "element": "ContactPoint",
+            "observation": "(sans nom)",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          },
+          {
+            "element": "PostalAddress",
+            "observation": "(sans nom)",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          },
+          {
+            "element": "MerchantReturnPolicy",
+            "observation": "(sans nom)",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          },
+          {
+            "element": "ShippingService",
+            "observation": "Frais de livraison",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          },
+          {
+            "element": "ShippingConditions",
+            "observation": "(sans nom)",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          },
+          {
+            "element": "DefinedRegion",
+            "observation": "(sans nom)",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          },
+          {
+            "element": "MonetaryAmount",
+            "observation": "(sans nom)",
+            "correction": "Comparer au contenu visible et aux exigences officielles du type.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "geo-indexability": {
+      "id": "geo-indexability",
+      "title": "Aucun obstacle local à l’indexation Google détecté",
+      "description": "Prérequis technique pour une page publique : HTTP 200 et absence de noindex applicable à Googlebot. Ne garantit aucune citation par une IA. [Référence officielle](https://developers.google.com/search/docs/appearance/ai-features).",
+      "score": 1,
+      "scoreDisplayMode": "binary",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "Réponse principale",
+            "observation": "HTTP 200",
+            "correction": "Pour une page indexable, servir son contenu avec un statut 200.",
+            "priority": "Information"
+          },
+          {
+            "element": "meta — ligne 3 du HTML initial [*]",
+            "observation": "INDEX,FOLLOW",
+            "correction": "Retirer noindex uniquement si cette page doit être indexée. Les directives restrictives priment.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "geo-snippet-eligibility": {
+      "id": "geo-snippet-eligibility",
+      "title": "Les extraits Google ne sont pas entièrement désactivés",
+      "description": "Profil : page publique destinée aux fonctionnalités IA de Google. Une restriction volontaire reste légitime ; le score mesure uniquement ce prérequis technique. [Référence officielle](https://developers.google.com/search/docs/appearance/ai-features).",
+      "score": 1,
+      "scoreDisplayMode": "binary",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "Directives Google",
+            "observation": "Aucun nosnippet ou max-snippet:0 applicable détecté.",
+            "correction": "Aucune correction automatique proposée.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "geo-snippet-controls": {
+      "id": "geo-snippet-controls",
+      "title": "Restrictions d’extraits pour les moteurs",
+      "description": "Les directives sont présentées par agent. Une restriction peut être volontaire ; aucune pénalité automatique. [Référence officielle](https://developers.google.com/search/docs/appearance/ai-features).",
+      "score": 1,
+      "scoreDisplayMode": "informative",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "div — ligne 74 du HTML initial",
+            "observation": "data-nosnippet",
+            "correction": "Cette portion de contenu est exclue des extraits pour les moteurs qui prennent en charge cette directive.",
+            "priority": "Information"
+          },
+          {
+            "element": "Périmètre",
+            "observation": "HTML initial et en-têtes observés ; les politiques varient selon le moteur.",
+            "correction": "Aucune correction automatique proposée.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "geo-identity-signals": {
+      "id": "geo-identity-signals",
+      "title": "Identification de l’éditeur et des auteurs",
+      "description": "Présence de déclarations, sans vérification de l’identité ni mesure d’autorité. Un auteur individuel n’est pas requis sur toutes les pages. [Référence officielle](https://developers.google.com/search/docs/fundamentals/creating-helpful-content).",
+      "score": 1,
+      "scoreDisplayMode": "informative",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "WebSite",
+            "observation": "CAP ADRENALINE",
+            "correction": "Vérifier que ces informations sont exactes et accessibles aux lecteurs.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "geo-date-signals": {
+      "id": "geo-date-signals",
+      "title": "Dates éditoriales déclarées",
+      "description": "Inventaire des dates déclarées. Une date récente n’est pas en soi une preuve de qualité et aucune date n’est imposée aux pages intemporelles. [Référence officielle](https://developers.google.com/search/docs/fundamentals/creating-helpful-content).",
+      "score": 1,
+      "scoreDisplayMode": "informative",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "Dates",
+            "observation": "Aucune date éditoriale JSON-LD détectée",
+            "correction": "À vérifier uniquement si pertinent pour ce contenu.",
+            "priority": "Information"
+          }
+        ]
+      }
+    },
+    "geo-content-review": {
+      "id": "geo-content-review",
+      "title": "Le contenu répond clairement au besoin du lecteur",
+      "description": "Vérification manuelle : réponses précises, faits vérifiables, sources utiles et informations propres au sujet. Ni FAQ, ni longueur minimale, ni llms.txt imposés. [Référence officielle](https://developers.google.com/search/docs/appearance/ai-features).",
+      "score": null,
+      "scoreDisplayMode": "manual",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": []
+      }
+    },
+    "geo-robots-access": {
+      "id": "geo-robots-access",
+      "title": "Politique robots.txt par moteur",
+      "description": "Politique déclarée pour l’URL finale, pas une preuve d’accès depuis les IP des robots. GPTBot concerne l’entraînement, indépendamment de OAI-SearchBot. [OpenAI](https://developers.openai.com/api/docs/bots) · [robots.txt](https://www.rfc-editor.org/rfc/rfc9309).",
+      "score": 1,
+      "scoreDisplayMode": "informative",
+      "displayValue": "Politique déclarée",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "Googlebot",
+            "observation": "Autorisé par robots.txt — Recherche Google, y compris fonctionnalités IA",
+            "priority": "Information",
+            "correction": "Comparer à votre politique. Vérifier séparément WAF/CDN, authentification et logs des vrais robots."
+          },
+          {
+            "element": "bingbot",
+            "observation": "Autorisé par robots.txt — Recherche Bing",
+            "priority": "Information",
+            "correction": "Comparer à votre politique. Vérifier séparément WAF/CDN, authentification et logs des vrais robots."
+          },
+          {
+            "element": "OAI-SearchBot",
+            "observation": "Autorisé par robots.txt — Recherche OpenAI",
+            "priority": "Information",
+            "correction": "Comparer à votre politique. Vérifier séparément WAF/CDN, authentification et logs des vrais robots."
+          },
+          {
+            "element": "GPTBot",
+            "observation": "Autorisé par robots.txt — Entraînement OpenAI — choix indépendant de la recherche",
+            "priority": "Information",
+            "correction": "Comparer à votre politique. Vérifier séparément WAF/CDN, authentification et logs des vrais robots."
+          }
+        ]
+      }
+    },
+    "geo-rendered-content": {
+      "id": "geo-rendered-content",
+      "title": "Contenu initial et contenu rendu par JavaScript",
+      "description": "Comparaison indicative du texte principal ; HTML initial et texte visible ne sont pas strictement équivalents. Aucun seuil de longueur ni pénalité JavaScript. [Référence](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics).",
+      "score": 1,
+      "scoreDisplayMode": "informative",
+      "details": {
+        "type": "table",
+        "headings": [
+          {
+            "key": "priority",
+            "valueType": "text",
+            "label": "Priorité"
+          },
+          {
+            "key": "element",
+            "valueType": "text",
+            "label": "Élément / preuve"
+          },
+          {
+            "key": "observation",
+            "valueType": "text",
+            "label": "Observation"
+          },
+          {
+            "key": "correction",
+            "valueType": "text",
+            "label": "Action conseillée"
+          }
+        ],
+        "items": [
+          {
+            "element": "Texte initial",
+            "observation": "3064 caractères — Plus d'émotions, tout simplement Votre plateforme d’activités de loisirs à réserver ou à offrir Nos activités les plus populaires ❤️ Saut en parachute Vol en montgolfière Pilotage de voiture Stage de survie Cours d'œnologie Massage bien-être L'automne tout en douceur 🍂💆 Profitez d'une parenthèse de douceur avec des expériences pour déconnecter et prendre soin de vous. Massage en duo 129 activité",
+            "priority": "Information",
+            "correction": "Vérifier que les informations essentielles sont accessibles aux moteurs ciblés."
+          },
+          {
+            "element": "Texte rendu",
+            "observation": "2807 caractères (capture limitée à 200 000) — Plus d'émotions, tout simplement Votre plateforme d’activités de loisirs à réserver ou à offrir Nos activités les plus populaires ❤️ Saut en parachute Vol en montgolfière Pilotage de voiture Stage de survie Cours d'œnologie Massage bien-être L'automne tout en douceur 🍂💆 Profitez d'une parenthèse de douceur avec des expériences pour déconnecter et prendre soin de vous. Massage en duo 129 activité",
+            "priority": "Information",
+            "correction": "Inspecter les différences, les contenus masqués et les délais de chargement ; pas de conclusion automatique sur l’indexation."
+          }
+        ]
+      }
+    }
+  }
+}

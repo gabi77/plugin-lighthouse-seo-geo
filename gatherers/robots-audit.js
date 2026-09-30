@@ -13,7 +13,7 @@ export default class RobotsAudit extends Audit {
   static audit({SeoGeoPage: {robots, rendered}}) {
     return {score: null, displayValue: robots.state === 'unknown' ? 'Non vérifié' : 'Politique déclarée',
       details: table(robotDecisions(robots, rendered.url).map(d => ({
-        element: `${d.agent}${d.line ? ` — ligne ${d.line}` : ''}`,
+        element: `${d.agent}${d.line > 0 ? ` — ligne ${d.line}` : ''}`,
         observation: `${d.allowed === undefined ? 'Non vérifié' : d.allowed ? 'Autorisé par robots.txt' : 'Interdit par robots.txt'} — ${d.purpose}`,
         priority: d.allowed === undefined ? 'Non vérifié' : 'Information',
         correction: robots.state === 'unknown' ? `${robots.reason}. Vérifier ${robots.url}.` :
