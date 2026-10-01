@@ -336,5 +336,7 @@
   "Absente": "Missing",
   "Conseil": "Advice",
   "Avertissement": "Warning",
-  "Ancres": "Anchors"
+  "Ancres": "Anchors",
+  "Politique robots.txt cohérente avec l’objectif d’exploration du robot concerné": "robots.txt policy consistent with the crawling objective for the relevant robot",
+  "Diagnostic indicatif, sans conclusion automatique sur l’indexation": "Indicative diagnostic, without an automatic conclusion about indexing"
 }
