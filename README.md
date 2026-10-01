@@ -4,6 +4,75 @@
 
 Version approfondie : **35 audits complémentaires**, rapports en français et en anglais, deux catégories Lighthouse et une collecte avancée facultative. Compatible avec Node.js **22.19+** et testé avec Lighthouse **13.5.0**.
 
+## En un coup d'œil
+
+| Élément | Valeur |
+|---|---|
+| Version actuelle | **0.1.0** |
+| Statut | Développement actif |
+| Lighthouse testé | **13.5.0** |
+| Node.js | **22.19+** |
+| Navigateurs | Chrome / Chromium |
+| Audits — mode Basic | **28** |
+| Audits — mode Advanced | **35** |
+| Langues | Français / English |
+| Rapports | HTML, JSON Lighthouse, JSON normalisé |
+| Licence | MIT |
+| Publication npm | Pas encore publiée |
+
+> La version affichée par la CLI provient directement de `package.json` : `lighthouse-seo-geo --version`.
+
+## Pourquoi utiliser Lighthouse SEO & GEO ?
+
+Lighthouse natif couvre déjà de nombreux fondamentaux techniques. Ce projet ajoute une couche spécialisée destinée aux audits **SEO technique**, **données structurées**, **indexabilité**, **GEO / visibilité dans les moteurs et fonctions IA**, ainsi qu'aux fichiers qui influencent l'exploration d'un site.
+
+Principaux avantages :
+
+- **Un seul audit pour SEO + GEO** : deux catégories dédiées dans le rapport Lighthouse.
+- **35 contrôles en mode Advanced** : métadonnées, canonical, hreflang, robots, directives d'indexation, données structurées, rendu JavaScript, robots.txt, sitemaps XML et llms.txt.
+- **28 contrôles en mode Basic** : utilisables comme plugins Lighthouse sans collecte réseau complémentaire.
+- **Rapports bilingues** : français ou anglais, sans modifier les identifiants techniques utilisés par les intégrations.
+- **Diagnostic explicable** : chaque règle expose le constat, les éléments observés, la correction proposée et une référence documentaire.
+- **Références officielles** : Google Search Central, documentation Lighthouse, RFC 9309, W3C, OpenAI et autres sources pertinentes selon le contrôle.
+- **Pas de fausses règles SEO** : aucune pénalité arbitraire sur un nombre de mots, une longueur de titre, un nombre de H1 ou la présence d'un llms.txt.
+- **CLI autonome + plugin Lighthouse** : le même moteur peut être lancé directement ou intégré à Lighthouse.
+- **Sortie exploitable en CI/CD** : HTML pour l'analyse humaine et JSON pour l'automatisation.
+- **Couverture explicite** : conforme, anomalie, informatif, partiel, manuel, non applicable ou erreur d'exécution.
+- **Conçu pour évoluer** : les règles, traductions et référentiels sont séparés afin d'ajouter de nouveaux profils et contrôles sans casser les intégrations.
+
+### Basic ou Advanced ?
+
+| Fonction | Basic | Advanced |
+|---|:---:|:---:|
+| Audits SEO/GEO sur la page | ✅ | ✅ |
+| Catégories Lighthouse dédiées | ✅ | ✅ |
+| Français / anglais | ✅ | ✅ |
+| HTML initial | ✅ | ✅ |
+| Collecte personnalisée | — | ✅ |
+| Comparaison initial / rendu | — | ✅ |
+| robots.txt | — | ✅ |
+| Sitemaps XML | — | ✅ |
+| llms.txt | — | ✅ |
+| Synthèse de couverture avancée | — | ✅ |
+| Nombre d'audits | **28** | **35** |
+
+Le mode **Advanced** est le mode par défaut du lanceur `lighthouse-seo-geo`. Le mode **Basic** est préférable lorsque l'on veut rester au plus proche du mécanisme standard des plugins Lighthouse ou éviter les requêtes complémentaires.
+
+## Version et compatibilité
+
+La version actuelle du projet est **0.1.0**. Il s'agit d'une première version fonctionnelle : l'API, les règles et le format de rapport sont déjà testés, mais le projet n'est pas encore considéré comme une version 1.0 stable et n'est pas encore publié sur npm.
+
+Compatibilité actuellement validée :
+
+- Node.js **22.19 ou supérieur** ;
+- Lighthouse **13.5.0** ;
+- Chrome ou Chromium installé localement ;
+- exécution Linux/macOS/Windows possible dès lors que Chrome est accessible ;
+- `CHROME_PATH` permet de déclarer explicitement l'exécutable Chrome ;
+- `--no-sandbox` reste une option explicite pour certains conteneurs.
+
+Une montée de version de Lighthouse doit être accompagnée des tests d'intégration afin de vérifier les API de plugin, les gatherers et le rendu des rapports.
+
 ## Installation et premier audit
 
 Cloner ce dépôt avec un compte autorisé (le dépôt est privé), puis :
