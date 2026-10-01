@@ -281,35 +281,101 @@ Les directives sont présentées par agent. Une restriction peut être volontair
 
 ## geo-identity-signals
 
-**Identification de l’éditeur et des auteurs**
+**Entités d’identité déclarées**
 
-Présence de déclarations, sans vérification de l’identité ni mesure d’autorité. Un auteur individuel n’est pas requis sur toutes les pages.
+Inventorie les entités Person, Organization, LocalBusiness, WebSite et ProfilePage et leurs identifiants. L’absence d’un champ facultatif n’est pas une pénalité.
 
 - Traitement : informatif ou manuel, hors score.
 - Périmètre : HTML initial.
-- [Documentation officielle](https://developers.google.com/search/docs/fundamentals/creating-helpful-content).
+- [Documentation officielle](https://developers.google.com/search/docs/appearance/structured-data/organization).
+- Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
+
+## geo-entity-linking
+
+**Relations entre les entités JSON-LD**
+
+Vérifie localement les relations author, publisher, isPartOf, brand, mainEntity et about, ainsi que les références @id résolubles dans le document.
+
+- Traitement : informatif ou manuel, hors score.
+- Périmètre : HTML initial.
+- [Documentation officielle](https://developers.google.com/search/docs/appearance/structured-data/sd-policies).
+- Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
+
+## geo-author-publisher-consistency
+
+**Auteurs et éditeurs des contenus éditoriaux**
+
+Pour Article, NewsArticle et BlogPosting, inventorie les auteurs et l’éditeur sans imposer un auteur individuel aux autres types de page.
+
+- Traitement : informatif ou manuel, hors score.
+- Périmètre : HTML initial.
+- [Documentation officielle](https://developers.google.com/search/docs/appearance/structured-data/article).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
 
 ## geo-date-signals
 
-**Dates éditoriales déclarées**
+**Dates éditoriales déclarées et cohérentes**
 
-Inventaire des dates déclarées. Une date récente n’est pas en soi une preuve de qualité et aucune date n’est imposée aux pages intemporelles.
+Contrôle la syntaxe et l’ordre datePublished/dateModified lorsque ces propriétés existent. Aucune date n’est imposée aux pages intemporelles.
 
 - Traitement : informatif ou manuel, hors score.
 - Périmètre : HTML initial.
-- [Documentation officielle](https://developers.google.com/search/docs/fundamentals/creating-helpful-content).
+- [Documentation officielle](https://developers.google.com/search/docs/appearance/structured-data/article).
+- Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
+
+## geo-multimodal-readiness
+
+**Contenu image et vidéo techniquement exploitable**
+
+Diagnostic des médias visibles et des entités ImageObject/VideoObject. Google recommande des images et vidéos pertinentes pour les expériences de recherche, sans exiger un quota.
+
+- Traitement : informatif ou manuel, hors score.
+- Périmètre : HTML initial.
+- [Documentation officielle](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
+- Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
+
+## geo-main-content-readiness
+
+**Le contenu principal est identifiable**
+
+Diagnostic de structure : privilégie un contenu principal identifiable et un HTML lisible, sans exiger un balisage sémantique parfait ni un nombre minimal de mots.
+
+- Traitement : informatif ou manuel, hors score.
+- Périmètre : HTML initial.
+- [Documentation officielle](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
+- Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
+
+## geo-agentic-readiness
+
+**Contrôles interactifs compréhensibles par les agents et technologies d’assistance**
+
+Diagnostic des noms accessibles et des contrôles HTML. Les agents de navigateur peuvent exploiter le DOM, le rendu visuel et l’arbre d’accessibilité ; ce contrôle ne garantit pas leur réussite.
+
+- Traitement : informatif ou manuel, hors score.
+- Périmètre : HTML initial.
+- [Documentation officielle](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
+- Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
+
+## geo-bing-grounding-controls
+
+**Directives pouvant limiter Bing/Copilot et le grounding**
+
+Diagnostic spécifique à Bing : noindex, nosnippet, noarchive et nocache peuvent limiter l’indexation, les citations ou la profondeur de grounding selon la documentation Bing.
+
+- Traitement : informatif ou manuel, hors score.
+- Périmètre : HTML initial et réponse HTTP observée.
+- [Documentation officielle](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
 
 ## geo-content-review
 
-**Le contenu répond clairement au besoin du lecteur**
+**Qualité et valeur propre du contenu**
 
-Vérification manuelle : réponses précises, faits vérifiables, sources utiles et informations propres au sujet. Ni FAQ, ni longueur minimale, ni llms.txt imposés.
+Revue manuelle : contenu non générique, expérience ou expertise utile, faits vérifiables, sources lorsque pertinentes et réponse claire au besoin. Aucun quota de mots, FAQ ou llms.txt n’est imposé.
 
 - Traitement : informatif ou manuel, hors score.
 - Périmètre : HTML initial.
-- [Documentation officielle](https://developers.google.com/search/docs/appearance/ai-features).
+- [Documentation officielle](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
 
 ## Collecte avancée

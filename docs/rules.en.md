@@ -256,41 +256,101 @@ Directives are shown per agent. A restriction may be intentional; no automatic p
 
 ## geo-identity-signals
 
-**Publisher and author identification**
+**Declared identity entities**
 
-Presence of declarations, without identity verification or authority measurement. An individual author is not required on every page.
+Inventories Person, Organization, LocalBusiness, WebSite and ProfilePage entities and their identifiers. A missing optional field is not penalized.
 
 - Treatment: informational or manual; excluded from score.
 - Scope: initial HTML.
-- [Official documentation](https://developers.google.com/search/docs/fundamentals/creating-helpful-content).
+- [Official documentation](https://developers.google.com/search/docs/appearance/structured-data/organization).
+
+## geo-entity-linking
+
+**Relationships between JSON-LD entities**
+
+Locally checks author, publisher, isPartOf, brand, mainEntity and about relationships, as well as @id references resolvable within the document.
+
+- Treatment: informational or manual; excluded from score.
+- Scope: initial HTML.
+- [Official documentation](https://developers.google.com/search/docs/appearance/structured-data/sd-policies).
+
+## geo-author-publisher-consistency
+
+**Authors and publishers of editorial content**
+
+For Article, NewsArticle and BlogPosting, inventories authors and the publisher without requiring an individual author on other page types.
+
+- Treatment: informational or manual; excluded from score.
+- Scope: initial HTML.
+- [Official documentation](https://developers.google.com/search/docs/appearance/structured-data/article).
 
 ## geo-date-signals
 
-**Declared editorial dates**
+**Declared and consistent editorial dates**
 
-Inventory of declared dates. A recent date is not itself evidence of quality, and timeless pages are not required to have dates.
+Checks the syntax and ordering of datePublished/dateModified when these properties exist. No date is required for timeless pages.
 
 - Treatment: informational or manual; excluded from score.
 - Scope: initial HTML.
-- [Official documentation](https://developers.google.com/search/docs/fundamentals/creating-helpful-content).
+- [Official documentation](https://developers.google.com/search/docs/appearance/structured-data/article).
+
+## geo-multimodal-readiness
+
+**Technically usable image and video content**
+
+Diagnostic of visible media and ImageObject/VideoObject entities. Google recommends relevant images and videos for search experiences without requiring a quota.
+
+- Treatment: informational or manual; excluded from score.
+- Scope: initial HTML.
+- [Official documentation](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
+
+## geo-main-content-readiness
+
+**The main content is identifiable**
+
+Structure diagnostic: favors identifiable main content and readable HTML without requiring perfect semantic markup or a minimum word count.
+
+- Treatment: informational or manual; excluded from score.
+- Scope: initial HTML.
+- [Official documentation](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
+
+## geo-agentic-readiness
+
+**Interactive controls understandable by agents and assistive technologies**
+
+Diagnostic of accessible names and HTML controls. Browser agents may use the DOM, visual rendering and accessibility tree; this check does not guarantee their success.
+
+- Treatment: informational or manual; excluded from score.
+- Scope: initial HTML.
+- [Official documentation](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
+
+## geo-bing-grounding-controls
+
+**Directives that may limit Bing/Copilot and grounding**
+
+Bing-specific diagnostic: noindex, nosnippet, noarchive and nocache may limit indexing, citations or grounding depth according to Bing documentation.
+
+- Treatment: informational or manual; excluded from score.
+- Scope: initial HTML and observed HTTP response.
+- [Official documentation](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a).
 
 ## geo-content-review
 
-**The content clearly meets the reader's needs**
+**Content quality and distinctive value**
 
-Manual review: precise answers, verifiable facts, useful sources and topic-specific information. No mandatory FAQ, minimum length or llms.txt.
+Manual review: non-commodity content, useful experience or expertise, verifiable facts, sources where relevant, and a clear answer to the need. No word quota, FAQ or llms.txt is required.
 
 - Treatment: informational or manual; excluded from score.
 - Scope: initial HTML.
-- [Official documentation](https://developers.google.com/search/docs/appearance/ai-features).
+- [Official documentation](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
 
 ## Advanced collection
 
 ### geo-robots-access
 
-**robots.txt policy by engine**
+**robots.txt matrix — Search, AI and training**
 
-Declared policy for the final URL, not proof of access from robot IP addresses. GPTBot concerns training, independently of OAI-SearchBot. [Google : robots.txt](https://developers.google.com/search/docs/crawling-indexing/robots/intro) · [OpenAI](https://developers.openai.com/api/docs/bots) · [robots.txt](https://www.rfc-editor.org/rfc/rfc9309). Informational; excluded from score.
+Separately presents search, grounding, training and user-initiated access. A training preference is not treated as a ranking signal. User-Agent strings can be spoofed: this diagnostic does not replace IP/WAF verification. [Google](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers) · [OpenAI](https://developers.openai.com/api/docs/bots) · [Anthropic](https://support.anthropic.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) · [Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) · [Bing](https://www.bing.com/webmasters/help/help/which-crawlers-does-bing-use-8c184ec0). Informational; excluded from score.
 
 ### geo-rendered-content
 

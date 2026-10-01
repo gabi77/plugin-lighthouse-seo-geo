@@ -16,7 +16,25 @@ const plugin = {
       "path": "lighthouse-plugin-geo-audit/audits/geo-identity-signals.js"
     },
     {
+      "path": "lighthouse-plugin-geo-audit/audits/geo-entity-linking.js"
+    },
+    {
+      "path": "lighthouse-plugin-geo-audit/audits/geo-author-publisher-consistency.js"
+    },
+    {
       "path": "lighthouse-plugin-geo-audit/audits/geo-date-signals.js"
+    },
+    {
+      "path": "lighthouse-plugin-geo-audit/audits/geo-multimodal-readiness.js"
+    },
+    {
+      "path": "lighthouse-plugin-geo-audit/audits/geo-main-content-readiness.js"
+    },
+    {
+      "path": "lighthouse-plugin-geo-audit/audits/geo-agentic-readiness.js"
+    },
+    {
+      "path": "lighthouse-plugin-geo-audit/audits/geo-bing-grounding-controls.js"
     },
     {
       "path": "lighthouse-plugin-geo-audit/audits/geo-content-review.js"
@@ -52,7 +70,31 @@ const plugin = {
         "weight": 0
       },
       {
+        "id": "geo-entity-linking",
+        "weight": 0
+      },
+      {
+        "id": "geo-author-publisher-consistency",
+        "weight": 0
+      },
+      {
         "id": "geo-date-signals",
+        "weight": 0
+      },
+      {
+        "id": "geo-multimodal-readiness",
+        "weight": 0
+      },
+      {
+        "id": "geo-main-content-readiness",
+        "weight": 0
+      },
+      {
+        "id": "geo-agentic-readiness",
+        "weight": 0
+      },
+      {
+        "id": "geo-bing-grounding-controls",
         "weight": 0
       },
       {

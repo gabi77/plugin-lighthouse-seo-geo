@@ -12,8 +12,14 @@ export const sources = {
   hreflang: 'https://developers.google.com/search/docs/specialty/international/localized-versions',
   schema: 'https://developers.google.com/search/docs/appearance/structured-data/sd-policies',
   product: 'https://developers.google.com/search/docs/appearance/structured-data/product-snippet',
+  organization: 'https://developers.google.com/search/docs/appearance/structured-data/organization',
+  article: 'https://developers.google.com/search/docs/appearance/structured-data/article',
+  images: 'https://developers.google.com/search/docs/appearance/google-images',
+  video: 'https://developers.google.com/search/docs/appearance/video',
   content: 'https://developers.google.com/search/docs/fundamentals/creating-helpful-content',
   ai: 'https://developers.google.com/search/docs/appearance/ai-features',
+  aiGuide: 'https://developers.google.com/search/docs/fundamentals/ai-optimization-guide',
+  bing: 'https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a',
   lang: 'https://www.w3.org/International/questions/qa-html-language-declarations',
 };
 const row = (element, observation, correction = "No automatic correction proposed.", priority = "Information") =>
@@ -23,6 +29,13 @@ const missing = message => result([row("Collection", message, "Run again with th
   {scoreDisplayMode: 'informative', displayValue: "Unverified"});
 const httpUrl = value => { try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; } };
 const hasType = (entity, names) => types(entity).some(t => names.includes(t));
+const values = value => value === undefined || value === null ? [] : Array.isArray(value) ? value : [value];
+const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const entityName = entity => clean(entity?.name || entity?.headline || entity?.['@id'] || "(unnamed)");
+const dateValue = value => {
+  const time = Date.parse(String(value || ''));
+  return Number.isFinite(time) ? time : null;
+};
 const definition = (id, title, failureTitle, description, source, run, weight = 0, artifacts = ['MainDocumentContent', 'URL']) =>
   ({id, title, failureTitle, description, source, run, weight, artifacts});
 
@@ -75,7 +88,7 @@ export const seoRules = [
         const imageAlt = (n.childNodes || []).some(c => c.tagName === 'img' && clean(attr(c, 'alt')));
         if (href === undefined || /^\s*javascript:/i.test(href)) return [row(location(n), `href : ${href ?? "(missing)"}`,
           "To navigate to a page, use <a href=\"/destination\">Label</a>.", "Review")];
-        if (!label && !imageAlt && !attr(n, 'aria-labelledby')) return [row(location(n), href,
+        if (!label && !imageAlt && !attr(n, "aria-labelledby")) return [row(location(n), href,
           "Check the accessible name and add a descriptive label if necessary.", "Review")];
         return [];
       });
@@ -117,7 +130,7 @@ export const seoRules = [
   definition('seo-structured-data-profile', "Structured data: types and suggested checks", undefined,
     "JSON-LD inventory and guidance by detected type, without exhaustive property or truthfulness validation.", sources.schema, m => {
       const items = m.entities.map(e => {
-        const fields = hasType(e, ['Product']) ? ['name', 'offers'] : hasType(e, ['Article', 'NewsArticle', 'BlogPosting']) ?
+        const fields = hasType(e, ['Product']) ? ['name', 'offers'] : hasType(e, ["Article", 'NewsArticle', 'BlogPosting']) ?
           ['headline', 'author', 'datePublished'] : hasType(e, ['Organization', 'LocalBusiness']) ? ['name', 'url'] : [];
         const absent = fields.filter(f => !e[f]);
         return row(types(e).join(', '), clean(e.name || e.headline || e['@id'] || "(unnamed)"),
@@ -153,21 +166,152 @@ export const geoRules = [
         ...elements.map(n => row(location(n), 'data-nosnippet', "This portion of content is excluded from snippets for engines supporting this directive.")),
         row("Scope", "Initial HTML and observed headers; policies vary by search engine.")]);
     }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
-  definition('geo-identity-signals', "Publisher and author identification", undefined,
-    "Presence of declarations, without identity verification or authority measurement. An individual author is not required on every page.", sources.content, m => {
-      const entities = m.entities.filter(e => hasType(e, ['Person', 'Organization', 'LocalBusiness']) || e.author || e.publisher);
-      return result(entities.length ? entities.map(e => row(types(e).join(', '), clean(e.name || e.headline || e['@id'] || "Declared author/publisher"),
-        "Check that this information is accurate and accessible to readers.")) : [row("Identity", "No recognized JSON-LD signal",
-        "Manually check company or author mentions where relevant. Their absence from JSON-LD does not prove their absence from the site.")]);
+  definition('geo-identity-signals', "Declared identity entities", undefined,
+    "Inventories Person, Organization, LocalBusiness, WebSite and ProfilePage entities and their identifiers. A missing optional field is not penalized.", sources.organization, m => {
+      const entities = m.entities.filter(e => hasType(e, ['Person', 'Organization', 'LocalBusiness', 'WebSite', 'ProfilePage']));
+      if (!entities.length) return result([row("Identity", "No recognized JSON-LD identity entity",
+        "Declare only entities that are genuinely useful and accurate; their absence from JSON-LD does not prove that identity information is absent from the site.")]);
+      return result(entities.map(e => {
+        const fields = ['@id', 'name', 'url', 'logo', 'sameAs', 'alternateName', 'address', 'telephone'].filter(k => e[k] !== undefined);
+        return row(types(e).join(', '), `${entityName(e)} — fields: ${fields.join(', ') || "(no additional identity field)"}`,
+          "Check that declared identifiers, URLs and external profiles refer to the same entity.", "Information");
+      }));
     }),
-  definition("geo-date-signals", "Declared editorial dates", undefined,
-    "Inventory of declared dates. A recent date is not itself evidence of quality, and timeless pages are not required to have dates.", sources.content, m => {
-      const items = m.entities.flatMap(e => ['datePublished', 'dateModified'].filter(k => e[k]).map(k => row(types(e).join(', '), `${k} : ${e[k]}`,
-        "Check consistency with visible dates; change the date only after a real update.")));
-      return result(items.length ? items : [row('Dates', "No JSON-LD editorial date detected", "Review only if relevant to this content.")]);
+  definition('geo-entity-linking', "Relationships between JSON-LD entities", undefined,
+    "Locally checks author, publisher, isPartOf, brand, mainEntity and about relationships, as well as @id references resolvable within the document.", sources.schema, m => {
+      const relations = ['author', 'publisher', 'isPartOf', 'brand', 'mainEntity', 'about'];
+      const items = [];
+      for (const record of m.entityRecords) {
+        for (const relation of relations) for (const raw of values(record.value[relation])) {
+          const resolved = isObject(raw) ? m.dereference(raw) : raw;
+          const idOnly = isObject(raw) && !!raw['@id'] && Object.keys(raw).every(k => ['@id', '@context'].includes(k));
+          const resolvedLocally = !idOnly || (isObject(resolved) && Object.keys(resolved).some(k => !['@id', '@context'].includes(k)));
+          const target = isObject(resolved) ? `${types(resolved).join(', ') || "object"} — ${entityName(resolved)}` : clean(resolved);
+          items.push(row(`${record.path}.${relation}`, target || "(empty)",
+            idOnly && !resolvedLocally ? "The @id reference is not resolved locally; check the target and the complete graph." :
+              "Check that the relationship accurately describes visible content and that @id identifiers remain stable.", resolvedLocally ? "Information" : "Review"));
+        }
+      }
+      return items.length ? result(items) : result([], null, {notApplicable: true});
     }),
-  definition('geo-content-review', "The content clearly meets the reader's needs", undefined,
-    "Manual review: precise answers, verifiable facts, useful sources and topic-specific information. No mandatory FAQ, minimum length or llms.txt.", sources.ai,
+  definition('geo-author-publisher-consistency', "Authors and publishers of editorial content", undefined,
+    "For Article, NewsArticle and BlogPosting, inventories authors and the publisher without requiring an individual author on other page types.", sources.article, m => {
+      const articles = m.entities.filter(e => hasType(e, ["Article", 'NewsArticle', 'BlogPosting']));
+      if (!articles.length) return result([], null, {notApplicable: true});
+      const items = [];
+      for (const article of articles) {
+        const authors = values(article.author);
+        const publishers = values(article.publisher);
+        items.push(row("Article", entityName(article), "Check consistency with the visible title and content."));
+        if (!authors.length) items.push(row('author', "Not declared in this JSON-LD block",
+          "For signed editorial content, declare the actual author when this matches the visible content.", "Review"));
+        for (const raw of authors) {
+          const author = isObject(raw) ? m.dereference(raw) : raw;
+          const detail = isObject(author) ? `${types(author).join(', ') || "object"} — ${entityName(author)} — url/sameAs: ${author.url || author.sameAs ? "present" : "absent"}` : clean(author);
+          items.push(row('author', detail || "(empty)", "Where possible, link the author to a stable and accurate identity.", "Information"));
+        }
+        if (!publishers.length) items.push(row('publisher', "Not declared in this JSON-LD block",
+          "Declare the publisher only when it is applicable and identifiable.", "Review"));
+        for (const raw of publishers) {
+          const publisher = isObject(raw) ? m.dereference(raw) : raw;
+          const detail = isObject(publisher) ? `${types(publisher).join(', ') || "object"} — ${entityName(publisher)} — logo: ${publisher.logo ? "present" : "absent"}` : clean(publisher);
+          items.push(row('publisher', detail || "(empty)", "Check consistency between the publisher and its identity across the site.", "Information"));
+        }
+      }
+      return result(items);
+    }),
+  definition("geo-date-signals", "Declared and consistent editorial dates", undefined,
+    "Checks the syntax and ordering of datePublished/dateModified when these properties exist. No date is required for timeless pages.", sources.article, m => {
+      const items = [];
+      for (const e of m.entities) {
+        const published = dateValue(e.datePublished);
+        const modified = dateValue(e.dateModified);
+        for (const key of ['datePublished', 'dateModified']) if (e[key] !== undefined) {
+          const parsed = dateValue(e[key]);
+          items.push(row(types(e).join(', ') || 'Entité', `${key} : ${e[key]}`,
+            parsed === null ? "Use a valid ISO 8601 date that matches the visible date." : "Check consistency with the date actually displayed.",
+            parsed === null ? "Review" : "Information"));
+        }
+        if (published !== null && modified !== null) items.push(row(types(e).join(', ') || 'Entité',
+          `dateModified ${modified >= published ? "later than or equal to" : "earlier than"} datePublished`,
+          "dateModified should not precede datePublished for the same content.", modified >= published ? "Information" : "Review"));
+      }
+      return result(items.length ? items : [row('Dates', "No JSON-LD editorial date detected",
+        "Review only when a publication or update date is relevant to this content.")]);
+    }),
+  definition('geo-multimodal-readiness', "Technically usable image and video content", undefined,
+    "Diagnostic of visible media and ImageObject/VideoObject entities. Google recommends relevant images and videos for search experiences without requiring a quota.", sources.aiGuide, m => {
+      const images = m.all('img');
+      const videos = m.all('video');
+      const imageObjects = m.entities.filter(e => hasType(e, ['ImageObject']));
+      const videoObjects = m.entities.filter(e => hasType(e, ['VideoObject']));
+      const items = [];
+      if (images.length) {
+        const missingAlt = images.filter(n => attr(n, 'alt') === undefined).length;
+        const missingSource = images.filter(n => !clean(attr(n, 'src') || attr(n, 'srcset'))).length;
+        items.push(row("HTML images", `${images.length} image(s) — missing alt: ${missingAlt} — missing source: ${missingSource}`,
+          "Keep media relevant, accessible and technically retrievable; an empty alt can be correct for a decorative image.",
+          missingAlt || missingSource ? "Review" : "Information"));
+      }
+      if (videos.length) {
+        const noPoster = videos.filter(n => !clean(attr(n, 'poster'))).length;
+        const noSource = videos.filter(n => !clean(attr(n, 'src')) && !(n.childNodes || []).some(x => x.tagName === 'source' && clean(attr(x, 'src')))).length;
+        items.push(row("HTML videos", `${videos.length} video(s) — missing poster: ${noPoster} — missing source: ${noSource}`,
+          "Check video accessibility, its thumbnail and metadata when relevant.", noSource ? "Review" : "Information"));
+      }
+      items.push(row("Multimedia structured data", `ImageObject: ${imageObjects.length} — VideoObject: ${videoObjects.length}`,
+        "Add structured data only when it accurately describes media that is present or relevant.", "Information"));
+      return result(items);
+    }),
+  definition('geo-main-content-readiness', "The main content is identifiable", undefined,
+    "Structure diagnostic: favors identifiable main content and readable HTML without requiring perfect semantic markup or a minimum word count.", sources.aiGuide, m => {
+      const mains = m.nodes.filter(n => n.tagName === 'main' || (attr(n, 'role') || '').toLowerCase() === 'main');
+      const headings = m.nodes.filter(n => /^h[1-6]$/.test(n.tagName));
+      return result([
+        row("Main content", `${mains.length} main/[role=main] area(s) — ${m.bodyText.length} body-text characters`,
+          "A clear main area helps human navigation and tool analysis; its absence alone is not a Google error.",
+          mains.length === 1 ? "Information" : "Review"),
+        row("Editorial structure", `${headings.length} H1–H6 heading(s)`,
+          "Use descriptive headings when they improve content understanding.", "Information"),
+      ]);
+    }),
+  definition('geo-agentic-readiness', "Interactive controls understandable by agents and assistive technologies", undefined,
+    "Diagnostic of accessible names and HTML controls. Browser agents may use the DOM, visual rendering and accessibility tree; this check does not guarantee their success.", sources.aiGuide, m => {
+      const labels = new Map(m.all('label').filter(n => attr(n, 'for')).map(n => [attr(n, 'for'), clean(text(n))]));
+      const controls = m.nodes.filter(n => ['button', 'input', 'select', 'textarea'].includes(n.tagName) &&
+        !(n.tagName === 'input' && (attr(n, 'type') || '').toLowerCase() === 'hidden'));
+      const issues = [];
+      for (const n of controls) {
+        const labelled = clean(attr(n, 'aria-label') || (attr(n, "aria-labelledby") ? "aria-labelledby" : '') ||
+          labels.get(attr(n, 'id')) || (n.parentNode?.tagName === 'label' ? text(n.parentNode) : '') ||
+          (n.tagName === 'button' ? text(n) : '') || attr(n, 'value'));
+        if (!labelled) issues.push(row(location(n), `<${n.tagName}> without a detectable accessible name`,
+          "Add a label, button text or an appropriate ARIA relationship.", "Review"));
+      }
+      for (const n of m.nodes.filter(n => ['div', 'span'].includes(n.tagName) && attr(n, 'onclick') !== undefined)) {
+        const role = (attr(n, 'role') || '').toLowerCase();
+        if (!['button', 'link'].includes(role)) issues.push(row(location(n), `<${n.tagName} onclick> without an explicit interactive role`,
+          "Prefer a native interactive HTML element or provide correct semantics and keyboard navigation.", "Review"));
+      }
+      return result(issues.length ? issues : [row("Interactive controls", `${controls.length} control(s); no simple accessible-name issue detected.`,
+        "Supplement with an accessibility audit for complex interactions.", "Information")]);
+    }),
+  definition('geo-bing-grounding-controls', "Directives that may limit Bing/Copilot and grounding", undefined,
+    "Bing-specific diagnostic: noindex, nosnippet, noarchive and nocache may limit indexing, citations or grounding depth according to Bing documentation.", sources.bing, (m, context) => {
+      if (!context.response) return missing("HTTP headers unavailable for the Bing diagnostic.");
+      const dirs = directives(m, context.response.responseHeaders || []).filter(d => ['*', 'bingbot'].includes(d.agent));
+      const relevant = dirs.filter(d => /\b(noindex|none|nosnippet|noarchive|nocache)\b/i.test(d.value));
+      const elements = m.nodes.filter(n => attr(n, 'data-nosnippet') !== undefined);
+      return result([
+        ...(relevant.length ? relevant.map(d => row(`${d.origin} [${d.agent}]`, d.value,
+          "Check that this restriction matches your Bing/Copilot policy; do not remove it automatically.", "Review")) :
+          [row("Bing directives", "No applicable noindex/nosnippet/noarchive/nocache directive detected.",
+            "No action is needed if this policy matches your objective.", "Information")]),
+        ...elements.map(n => row(location(n), 'data-nosnippet', "Check the expected effect on snippets and citations for the relevant engine.", "Information")),
+      ]);
+    }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
+  definition('geo-content-review', "Content quality and distinctive value", undefined,
+    "Manual review: non-commodity content, useful experience or expertise, verifiable facts, sources where relevant, and a clear answer to the need. No word quota, FAQ or llms.txt is required.", sources.aiGuide,
     () => result([], null, {scoreDisplayMode: 'manual'})),
 ];
 

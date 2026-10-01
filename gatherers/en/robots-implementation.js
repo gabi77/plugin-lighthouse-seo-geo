@@ -3,26 +3,57 @@ import {Audit} from 'lighthouse';
 import {table} from "lighthouse-seo-geo-core/en/audit-engine.js";
 import {robotDecisions} from "lighthouse-seo-geo-core/en/robots.js";
 
+const purposes = {
+  search: "Search / visibility",
+  'search-grounding': "Search / grounding",
+  training: "Model training",
+  'user-fetch': "User-triggered access",
+  'ai-use': "AI use / grounding, outside Search ranking",
+};
+const policy = {
+  standard: "robots.txt applicable",
+  'product-token': "Control token in robots.txt",
+  'user-initiated-may-ignore': "User access: robots.txt may not apply",
+  'user-initiated-generally-ignores': "User access: robots.txt generally ignored",
+};
+
 export default class RobotsAudit extends Audit {
   static get meta() {
-    return {id: 'geo-robots-access', title: "robots.txt policy by engine", scoreDisplayMode: 'informative',
-      description: "Declared policy for the final URL, not proof of access from robot IP addresses. " +
-        "GPTBot concerns training, independently of OAI-SearchBot. " +
-        '[Google : robots.txt](https://developers.google.com/search/docs/crawling-indexing/robots/intro) · ' +
-        '[OpenAI](https://developers.openai.com/api/docs/bots) · [robots.txt](https://www.rfc-editor.org/rfc/rfc9309).',
+    return {id: 'geo-robots-access', title: "robots.txt matrix — Search, AI and training", scoreDisplayMode: 'informative',
+      description: "Separately presents search, grounding, training and user-initiated access. " +
+        "A training preference is not treated as a ranking signal. User-Agent strings can be spoofed: this diagnostic does not replace IP/WAF verification. " +
+        '[Google](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers) · ' +
+        '[OpenAI](https://developers.openai.com/api/docs/bots) · ' +
+        '[Anthropic](https://support.anthropic.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) · ' +
+        '[Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) · ' +
+        '[Bing](https://www.bing.com/webmasters/help/help/which-crawlers-does-bing-use-8c184ec0).',
       requiredArtifacts: ['SeoGeoPage']};
   }
+
   static audit({SeoGeoPage: {robots, rendered}}) {
-    return {score: null, displayValue: robots.state === 'unknown' ? "Unverified" : "Declared policy",
-      details: table(robotDecisions(robots, rendered.url).map(d => ({
-        element: `${d.agent}${d.line > 0 ? ` — line ${d.line}` : ''}`,
-        observation: `${d.allowed === undefined ? "Unverified" : d.allowed ? "Allowed by robots.txt" : "Disallowed by robots.txt"} — ${d.purpose}`,
+    const decisions = robotDecisions(robots, rendered.url);
+    const items = decisions.map(d => {
+      const declared = d.allowed === undefined ? "Unverified" : d.allowed ? "Allowed by robots.txt" : "Disallowed by robots.txt";
+      const purpose = purposes[d.purpose] || d.purpose;
+      const applicability = policy[d.robotsPolicy] || d.robotsPolicy;
+      const visibility = d.searchImpact === 'direct' ? "potential direct impact on visibility in the relevant service" :
+        d.searchImpact === 'indirect' ? "potential impact on user-triggered responses" :
+          "independent of Search ranking";
+      return {
+        element: `${d.provider} — ${d.agent}${d.line > 0 ? ` — line ${d.line}` : ''}`,
+        observation: `${declared} — ${purpose} — ${applicability} — ${visibility}`,
         priority: d.allowed === undefined ? "Unverified" : "Information",
         basis: "Diagnostic or recommendation",
-        expected: "robots.txt policy consistent with the crawling objective for the relevant robot",
-        reference: {type: 'link', url: 'https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec', text: 'Google Search Central'},
+        expected: d.searchImpact === 'direct' ?
+          "Policy consistent with the visibility objective in the relevant search service" :
+          "Explicit editorial choice; do not turn a training preference into a GEO penalty",
+        reference: {type: 'link', url: d.documentation, text: `Documentation ${d.provider}`},
         correction: robots.state === 'unknown' ? `${robots.reason}. Check ${robots.url}.` :
-          "Compare with your policy. Check WAF/CDN, authentication and actual robot logs separately.",
-      })))};
+          d.robotsPolicy.startsWith('user-initiated') ?
+            "Check the provider's official policy and WAF/CDN logs: user-triggered access may follow different rules from automated crawling." :
+            "Compare this decision with your visibility and content-use policy. Check IPs, WAF/CDN and actual robot logs separately.",
+      };
+    });
+    return {score: null, displayValue: robots.state === 'unknown' ? "Unverified" : `${items.length} documented agents`, details: table(items)};
   }
 }

@@ -227,7 +227,7 @@ export const detailedSeoRules = [
     });
   }), {weight: 2, limitation: "Local validation of essential fields; does not check navigation relevance or target accessibility."}),
 
-  rule('seo-article-recommendations', "Article: Google markup recommendations", references.article, m => schemaCheck(m, ['Article', 'NewsArticle', 'BlogPosting'], (e, path, items) => {
+  rule('seo-article-recommendations', "Article: Google markup recommendations", references.article, m => schemaCheck(m, ["Article", 'NewsArticle', 'BlogPosting'], (e, path, items) => {
     for (const field of ['headline', 'image', 'author', 'datePublished', 'dateModified']) {
       const present = arr(e[field]).length > 0 && e[field] !== '';
       items.push(finding(`${path}.${field}`, e[field], "Recommended property if relevant and accurate",
