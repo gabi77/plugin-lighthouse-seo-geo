@@ -64,7 +64,7 @@ test('crawl reports near-duplicate content and conflicting repeated JSON-LD iden
   assert.equal(result.summary.nearDuplicatePairs, 1);
   assert.ok(result.contentSimilarity[0].similarity >= 0.85);
   assert.equal(result.summary.entityConflicts, 1);
-  assert.equal(result.entityConflicts[0].id, 'https://example.com/#org'.replace('#org',''));
+  assert.equal(result.entityConflicts[0].id, 'https://example.com/#org');
   assert.deepEqual(result.entityConflicts[0].names.sort(), ['Atelier A','Atelier B']);
 });
 
