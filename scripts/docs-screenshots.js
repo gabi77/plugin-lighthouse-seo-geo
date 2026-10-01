@@ -124,6 +124,7 @@ const variants = [
 for (const [language, report, reportJson] of variants) {
   await overviewSvg(language, reportJson);
   await screenshot(report, `seo-advanced-${language}`, '#lighthouse-plugin-seo-advanced', {height: 920});
+  await screenshot(report, `geo-category-${language}`, '#lighthouse-plugin-geo-audit', {height: 980});
   await screenshot(report, `robots-${language}`, '#geo-robots-access', {openDetails: true, height: 980});
   await screenshot(report, `sitemaps-${language}`, '#seo-sitemap-files', {openDetails: true, height: 980});
   await screenshot(report, `llms-${language}`, '#geo-llms-file', {openDetails: true, height: 600});
