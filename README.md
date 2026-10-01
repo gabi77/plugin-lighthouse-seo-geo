@@ -73,6 +73,50 @@ Compatibilité actuellement validée :
 
 Une montée de version de Lighthouse doit être accompagnée des tests d'intégration afin de vérifier les API de plugin, les gatherers et le rendu des rapports.
 
+## Aperçu visuel
+
+Les captures ci-dessous sont **générées automatiquement par la CI à partir des pages de test locales du projet**. Elles ne proviennent d'aucun site client et suivent donc exactement la version du plugin validée par les tests d'intégration.
+
+### Vue générale du rapport
+
+![Vue générale Lighthouse SEO et GEO](docs/screenshots/report-overview-fr.png)
+
+Le rapport conserve la catégorie SEO native de Lighthouse et ajoute les catégories **SEO avancé** et **GEO**.
+
+<details>
+<summary><strong>Voir la catégorie SEO avancé</strong></summary>
+
+![Catégorie SEO avancé](docs/screenshots/seo-advanced-fr.png)
+
+</details>
+
+<details>
+<summary><strong>Voir le diagnostic robots.txt par moteur</strong></summary>
+
+![Diagnostic robots.txt Googlebot Bingbot OAI-SearchBot GPTBot](docs/screenshots/robots-fr.png)
+
+</details>
+
+<details>
+<summary><strong>Voir le diagnostic des sitemaps XML</strong></summary>
+
+![Diagnostic sitemaps XML](docs/screenshots/sitemaps-fr.png)
+
+</details>
+
+<details>
+<summary><strong>Voir le diagnostic facultatif llms.txt</strong></summary>
+
+![Diagnostic llms.txt](docs/screenshots/llms-fr.png)
+
+</details>
+
+### CLI
+
+![Aide de la CLI lighthouse-seo-geo](docs/screenshots/cli-fr.svg)
+
+Les captures sont régénérées après une CI réussie sur `main`. Cela évite qu'un changement de règle, de traduction ou de rendu Lighthouse laisse une documentation visuelle obsolète.
+
 ## Installation et premier audit
 
 Cloner ce dépôt avec un compte autorisé (le dépôt est privé), puis :

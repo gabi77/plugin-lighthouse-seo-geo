@@ -73,6 +73,50 @@ Currently validated compatibility:
 
 Lighthouse upgrades should be accompanied by integration tests to validate plugin APIs, gatherers and report rendering.
 
+## Visual overview
+
+The screenshots below are **generated automatically by CI from the project's local integration fixtures**. They do not use any customer website, and therefore track the exact plugin version validated by the integration tests.
+
+### Report overview
+
+![Lighthouse SEO and GEO overview](docs/screenshots/report-overview-en.png)
+
+The report keeps Lighthouse's native SEO category and adds dedicated **Advanced SEO** and **GEO** categories.
+
+<details>
+<summary><strong>Show the Advanced SEO category</strong></summary>
+
+![Advanced SEO category](docs/screenshots/seo-advanced-en.png)
+
+</details>
+
+<details>
+<summary><strong>Show per-engine robots.txt diagnostics</strong></summary>
+
+![robots.txt diagnostics for Googlebot Bingbot OAI-SearchBot and GPTBot](docs/screenshots/robots-en.png)
+
+</details>
+
+<details>
+<summary><strong>Show XML sitemap diagnostics</strong></summary>
+
+![XML sitemap diagnostics](docs/screenshots/sitemaps-en.png)
+
+</details>
+
+<details>
+<summary><strong>Show the optional llms.txt diagnostic</strong></summary>
+
+![llms.txt diagnostic](docs/screenshots/llms-en.png)
+
+</details>
+
+### CLI
+
+![lighthouse-seo-geo CLI help](docs/screenshots/cli-en.svg)
+
+Screenshots are regenerated after a successful CI run on `main`, preventing rule, translation or Lighthouse rendering changes from leaving stale visual documentation.
+
 ## Install and run
 
 Clone this private repository with an authorized account, then run:

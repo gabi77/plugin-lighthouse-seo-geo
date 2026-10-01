@@ -14,7 +14,8 @@
     "test:integration": "node scripts/integration.js",
     "audit": "node scripts/audit.js",
     "build": "node scripts/build-translations.js && node scripts/build-catalog.js",
-    "test:cli": "node scripts/integration-cli.js"
+    "test:cli": "node scripts/integration-cli.js",
+    "docs:screenshots": "node scripts/docs-screenshots.js"
   },
   "devDependencies": {
     "acorn": "^8.18.0",
