@@ -3,7 +3,7 @@
 [![Version](https://img.shields.io/badge/version-0.1.0-0969da)](#version-et-compatibilité)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-et-compatibilité)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-et-compatibilité)
-[![Audits](https://img.shields.io/badge/audits-35%20Advanced%20%7C%2028%20Basic-7b61ff)](#basic-ou-advanced-)
+[![Audits](https://img.shields.io/badge/audits-41%20Advanced%20%7C%2034%20Basic-7b61ff)](#basic-ou-advanced-)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optionnel-2ea44f)](#crawl-inter-pages-optionnel)
 [![Langues](https://img.shields.io/badge/langues-FR%20%7C%20EN-007acc)](#langue-du-rapport)
 [![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#deux-usages--cli-dédiée-et-plugin-lighthouse)
@@ -12,7 +12,7 @@
 
 **Français** · [English](README.en.md)
 
-Version approfondie : **35 audits complémentaires**, rapports en français et en anglais, deux catégories Lighthouse et une collecte avancée facultative. Compatible avec Node.js **22.19+** et testé avec Lighthouse **13.5.0**.
+Version approfondie : **41 audits complémentaires**, rapports en français et en anglais, deux catégories Lighthouse et une collecte avancée facultative. Compatible avec Node.js **22.19+** et testé avec Lighthouse **13.5.0**.
 
 ## Pourquoi utiliser Lighthouse SEO & GEO ?
 
@@ -157,7 +157,7 @@ lighthouse-seo-geo --version
 
 Le dossier des exécutables globaux npm doit être dans le `PATH` et accessible en écriture pour `npm link`. L’exécution avec `node` reste disponible sans installation globale. Conserver le dépôt et ses dépendances : la commande liée les utilise. Le paquet n’est pas encore publié sur npm ; ne pas supposer qu’un `npx lighthouse-seo-geo` téléchargera ce projet.
 
-`npm run audit -- <URL> ...` reste compatible. Les options peuvent précéder ou suivre l’URL. `--mode advanced` (défaut) active les 35 audits et les fichiers du site ; `--mode basic` active les 28 audits des plugins ; `--basic` reste un alias. Les deux modes prennent en charge `--lang fr|en`.
+`npm run audit -- <URL> ...` reste compatible. Les options peuvent précéder ou suivre l’URL. `--mode advanced` (défaut) active les 41 audits et les fichiers du site ; `--mode basic` active les 34 audits des plugins ; `--basic` reste un alias. Les deux modes prennent en charge `--lang fr|en`.
 
 **2. Plugin dans Lighthouse**, depuis le dépôt :
 
@@ -291,7 +291,7 @@ npm run test:integration
 npm run test:cli
 ```
 
-Le test d’intégration démarre un serveur local et exécute réellement Lighthouse/Chrome sur une page correcte, une page incorrecte et les plugins sans collecte avancée, dans les deux langues (six exécutions). Il vérifie les catégories, les 35/28 audits, les erreurs de collecte, les scores, le contenu ajouté par JavaScript et la distinction OAI-SearchBot/GPTBot. En conteneur uniquement, on peut définir `CHROME_NO_SANDBOX=1` pour ce test.
+Le test d’intégration démarre un serveur local et exécute réellement Lighthouse/Chrome sur une page correcte, une page incorrecte et les plugins sans collecte avancée, dans les deux langues (six exécutions). Il vérifie les catégories, les 35/34 audits, les erreurs de collecte, les scores, le contenu ajouté par JavaScript et la distinction OAI-SearchBot/GPTBot. En conteneur uniquement, on peut définir `CHROME_NO_SANDBOX=1` pour ce test.
 
 La CI GitHub exécute les tests et conserve les rapports d’intégration comme artifacts pendant 7 jours. Aucune publication npm ni déploiement automatique.
 
