@@ -1,11 +1,7 @@
 import robotsParser from 'robots-parser';
+import {AI_AGENTS} from './ai-agents.js';
 
-export const agents = [
-  ['Googlebot', 'Recherche Google, y compris fonctionnalités IA'],
-  ['bingbot', 'Recherche Bing'],
-  ['OAI-SearchBot', 'Recherche OpenAI'],
-  ['GPTBot', 'Entraînement OpenAI — choix indépendant de la recherche'],
-];
+export const agents = AI_AGENTS.map(agent => [agent.token, agent.purpose]);
 
 // An unavailable, challenged or malformed response must never become a pass.
 export async function fetchRobots(pageUrl, fetcher = fetch) {
@@ -59,8 +55,8 @@ export async function fetchRobots(pageUrl, fetcher = fetch) {
 }
 
 export function robotDecisions(artifact, pageUrl) {
-  if (!['ok', 'absent'].includes(artifact.state)) return agents.map(([agent, purpose]) => ({agent, purpose, allowed: undefined}));
+  if (!['ok', 'absent'].includes(artifact.state)) return AI_AGENTS.map(meta => ({...meta, agent: meta.token, allowed: undefined}));
   const parser = robotsParser(new URL('/robots.txt', pageUrl).href, artifact.body || '');
-  return agents.map(([agent, purpose]) => ({agent, purpose, allowed: parser.isAllowed(pageUrl, agent),
-    line: parser.getMatchingLineNumber(pageUrl, agent)}));
+  return AI_AGENTS.map(meta => ({...meta, agent: meta.token, allowed: parser.isAllowed(pageUrl, meta.token),
+    line: parser.getMatchingLineNumber(pageUrl, meta.token)}));
 }
