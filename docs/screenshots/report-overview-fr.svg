@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="390" viewBox="0 0 1220 390">
+    <rect width="100%" height="100%" rx="18" fill="#ffffff"/>
+    <rect x="1" y="1" width="1218" height="388" rx="17" fill="none" stroke="#dadce0"/>
+    <text x="54" y="66" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#202124">Lighthouse SEO &amp; GEO</text>
+    <text x="54" y="102" font-family="Arial,sans-serif" font-size="18" fill="#5f6368">Synthèse du rapport d’intégration validé par la CI</text>
+    <text x="1166" y="66" text-anchor="end" font-family="Arial,sans-serif" font-size="17" fill="#5f6368">Lighthouse 13.5.0</text>
+    
+      <g transform="translate(255 220)">
+        <circle r="58" fill="none" stroke="#e8eaed" stroke-width="12"/>
+        <circle r="58" fill="none" stroke="#0cce6b" stroke-width="12" stroke-linecap="round"
+          stroke-dasharray="335.27 364.42" transform="rotate(-90)"/>
+        <text x="0" y="9" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#202124">92</text>
+        <text x="0" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="600" fill="#202124">SEO</text>
+      </g>
+      <g transform="translate(610 220)">
+        <circle r="58" fill="none" stroke="#e8eaed" stroke-width="12"/>
+        <circle r="58" fill="none" stroke="#0cce6b" stroke-width="12" stroke-linecap="round"
+          stroke-dasharray="364.42 364.42" transform="rotate(-90)"/>
+        <text x="0" y="9" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#202124">100</text>
+        <text x="0" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="600" fill="#202124">SEO avancé</text>
+      </g>
+      <g transform="translate(965 220)">
+        <circle r="58" fill="none" stroke="#e8eaed" stroke-width="12"/>
+        <circle r="58" fill="none" stroke="#0cce6b" stroke-width="12" stroke-linecap="round"
+          stroke-dasharray="364.42 364.42" transform="rotate(-90)"/>
+        <text x="0" y="9" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#202124">100</text>
+        <text x="0" y="105" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="600" fill="#202124">GEO</text>
+      </g>
+    <line x1="54" y1="342" x2="1166" y2="342" stroke="#e8eaed"/>
+    <text x="54" y="372" font-family="Arial,sans-serif" font-size="16" fill="#5f6368">Scores issus du rapport Lighthouse réel · mode Advanced</text>
+  </svg>
