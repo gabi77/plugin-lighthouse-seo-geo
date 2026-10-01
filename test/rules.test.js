@@ -64,6 +64,45 @@ test('GEO snippet eligibility is agent-specific and does not reject positive lim
   response.responseHeaders = [{name: 'X-Robots-Tag', value: 'GPTBot: nosnippet'}];
   assert.equal(run('geo-snippet-eligibility', '', {response}).score, 1);
 });
+test('GEO entity graph resolves local identities and editorial relationships without invented scoring', () => {
+  const html = '<script type="application/ld+json">'+JSON.stringify({
+    '@context':'https://schema.org','@graph':[
+      {'@type':'Organization','@id':'https://example.com/#org',name:'Example',url:'https://example.com/'},
+      {'@type':'Person','@id':'https://example.com/#author',name:'Alice',url:'https://example.com/alice'},
+      {'@type':'Article',headline:'Guide',author:{'@id':'https://example.com/#author'},publisher:{'@id':'https://example.com/#org'},
+        datePublished:'2026-01-01',dateModified:'2026-02-01'}
+    ]})+'</script>';
+  assert.ok(run('geo-identity-signals',html).items.some(i=>/Example|Alice/.test(i.observation)));
+  assert.equal(run('geo-entity-linking',html).items.some(i=>i.priority==='À vérifier'),false);
+  const editorial=run('geo-author-publisher-consistency',html);
+  assert.ok(editorial.items.some(i=>i.element==='author'));
+  assert.ok(editorial.items.some(i=>i.element==='publisher'));
+  assert.equal(run('geo-date-signals',html).items.some(i=>i.priority==='À vérifier'),false);
+});
+
+test('GEO dates flag invalid order without becoming a scored ranking claim', () => {
+  const html='<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':'Article',
+    headline:'Guide',datePublished:'2026-05-01',dateModified:'2026-04-01'})+'</script>';
+  const result=run('geo-date-signals',html);
+  assert.equal(result.score,null);
+  assert.ok(result.items.some(i=>i.priority==='À vérifier'));
+});
+
+test('GEO multimodal, main-content and agentic diagnostics remain contextual', () => {
+  const html='<main><h1>Guide</h1><img src="/a.jpg"><button></button><div onclick="go()">Action</div></main>';
+  assert.ok(run('geo-multimodal-readiness',html).items.some(i=>i.priority==='À vérifier'));
+  assert.equal(run('geo-main-content-readiness',html).score,null);
+  const agentic=run('geo-agentic-readiness',html);
+  assert.ok(agentic.items.filter(i=>i.priority==='À vérifier').length>=2);
+});
+
+test('Bing grounding controls are isolated from Google scoring', () => {
+  const response={statusCode:200,responseHeaders:[]};
+  const result=run('geo-bing-grounding-controls','<meta name="bingbot" content="noarchive,nocache">',{response});
+  assert.equal(result.score,null);
+  assert.ok(result.items.some(i=>/noarchive/.test(i.observation) && i.priority==='À vérifier'));
+});
+
 test('Lighthouse meta IDs are unique and weighted checks have failure titles', () => {
   const rules = [...seoRules, ...geoRules];
   assert.equal(new Set(rules.map(r => r.id)).size, rules.length);
