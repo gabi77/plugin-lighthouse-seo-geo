@@ -2,7 +2,7 @@
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {parse} from 'acorn';
 const dictionary = JSON.parse(readFileSync('packages/core/i18n/en.json', 'utf8'));
-const sources = ['rules', 'detailed-rules', 'document', 'audit-engine', 'robots'].map(f => `packages/core/${f}.js`)
+const sources = ['rules', 'detailed-rules', 'document', 'audit-engine', 'robots', 'ai-agents'].map(f => `packages/core/${f}.js`)
   .concat(['robots', 'rendered', 'metadata-drift', 'google-access', 'site-files'].map(f => `gatherers/${f}-implementation.js`));
 for (const path of sources) {
   let source = readFileSync(path, 'utf8');
