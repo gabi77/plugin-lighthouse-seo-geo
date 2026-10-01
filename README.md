@@ -182,7 +182,7 @@ lighthouse-seo-geo https://www.lemonde.fr/ --crawl --output reports/lemonde
 lighthouse-seo-geo https://www.lemonde.fr/ --crawl-pages 10 --crawl-depth 2 --output reports/lemonde
 ```
 
-Le réglage par défaut de `--crawl` est volontairement limité à **20 pages** et une profondeur de **1**. Le nombre de pages est ajustable entre **1 et 50** avec `--crawl-pages`, et la profondeur entre **0 et 3** avec `--crawl-depth`.
+Le réglage par défaut de `--crawl` est volontairement limité à **20 pages** et une profondeur de **1**. Le nombre de pages est ajustable entre **1 et 20** avec `--crawl-pages`, et la profondeur entre **0 et 3** avec `--crawl-depth`.
 
 Le fichier `audit.site.json` contrôle uniquement les pages HTTP(S) de la **même origine** effectivement visitées :
 
@@ -317,7 +317,7 @@ Plusieurs points précédemment présentés comme des limites sont déjà trait�
 
 Les limites restantes sont plus précises :
 
-- le crawl reste **borné** : 20 pages par défaut, configurable jusqu’à 50 ; il ne remplace pas un crawler massif de plusieurs milliers de pages ;
+- le crawl reste **borné** : 20 pages par défaut, configurable de 1 à 20 ; il ne remplace pas un crawler massif de plusieurs milliers de pages ;
 - le plugin ne clique pas automatiquement sur une CMP, ne remplit pas de formulaire, ne se connecte pas et n’interagit pas avec toutes les iframes ;
 - les contrôles Schema.org ne constituent pas une certification exhaustive de tous les types et ne peuvent pas vérifier la véracité métier des données ;
 - le plugin peut vérifier qu’une cible canonical répond correctement, mais il ne peut pas connaître **la canonical finalement retenue par Google** sans données Search Console ;
