@@ -84,6 +84,13 @@ Le rapport conserve la catégorie SEO native de Lighthouse et ajoute les catégo
 </details>
 
 <details>
+<summary><strong>Voir la catégorie GEO</strong></summary>
+
+![Catégorie GEO et diagnostics IA](docs/screenshots/geo-category-fr.png)
+
+</details>
+
+<details>
 <summary><strong>Voir le diagnostic robots.txt par moteur</strong></summary>
 
 ![Diagnostic robots.txt Googlebot Bingbot OAI-SearchBot GPTBot](docs/screenshots/robots-fr.png)
