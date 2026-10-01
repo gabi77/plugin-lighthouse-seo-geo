@@ -49,3 +49,22 @@ test('crawl rejects unsafe budgets', async () => {
   await assert.rejects(() => crawlSite('https://example.com/', {maxPages: 21}), /between 1 and 20/);
   await assert.rejects(() => crawlSite('https://example.com/', {maxDepth: 4}), /between 0 and 3/);
 });
+
+test('crawl reports near-duplicate content and conflicting repeated JSON-LD identities', async () => {
+  const repeated = Array.from({length: 45}, (_, i) => `atelier vélo réparation entretien conseil ${i % 5}`).join(' ');
+  const page = (name, link = '') => `<!doctype html><html><head><title>${name}</title>
+    <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Organization','@id':'https://example.com/#org',name})}</script>
+    </head><body><main><h1>${name}</h1><p>${repeated}</p>${link}</main></body></html>`;
+  const fetcher = async url => {
+    if (url === 'https://example.com/') return response(page('Atelier A','<a href="/other">Other</a>'));
+    if (url === 'https://example.com/other') return response(page('Atelier B'));
+    return response('',404);
+  };
+  const result = await crawlSite('https://example.com/', {maxPages: 2, maxDepth: 1, fetcher});
+  assert.equal(result.summary.nearDuplicatePairs, 1);
+  assert.ok(result.contentSimilarity[0].similarity >= 0.85);
+  assert.equal(result.summary.entityConflicts, 1);
+  assert.equal(result.entityConflicts[0].id, 'https://example.com/#org'.replace('#org',''));
+  assert.deepEqual(result.entityConflicts[0].names.sort(), ['Atelier A','Atelier B']);
+});
+
