@@ -75,11 +75,11 @@ Une montée de version de Lighthouse doit être accompagnée des tests d'intégr
 
 ## Aperçu visuel
 
-Les captures ci-dessous sont **générées automatiquement par la CI à partir des pages de test locales du projet**. Elles ne proviennent d'aucun site client et suivent donc exactement la version du plugin validée par les tests d'intégration.
+Les visuels ci-dessous sont **générés automatiquement par la CI à partir des pages de test locales du projet**. La synthèse générale utilise les scores du rapport JSON Lighthouse réel ; les vues détaillées sont des captures du rapport HTML. Aucun site client n'est utilisé.
 
 ### Vue générale du rapport
 
-![Vue générale Lighthouse SEO et GEO](docs/screenshots/report-overview-fr.png)
+![Vue générale Lighthouse SEO et GEO](docs/screenshots/report-overview-fr.svg)
 
 Le rapport conserve la catégorie SEO native de Lighthouse et ajoute les catégories **SEO avancé** et **GEO**.
 
