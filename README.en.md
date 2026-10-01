@@ -12,7 +12,7 @@
 
 [Français](README.md) · **English**
 
-**35 complementary audits**, French and English reports, two Lighthouse categories and an optional advanced collector. Requires **Node.js 22.19+** and Chrome/Chromium; tested with **Lighthouse 13.5.0**.
+**41 complementary audits**, French and English reports, two Lighthouse categories and an optional advanced collector. Requires **Node.js 22.19+** and Chrome/Chromium; tested with **Lighthouse 13.5.0**.
 
 ## Why use Lighthouse SEO & GEO?
 
@@ -21,9 +21,10 @@ Native Lighthouse already covers many technical fundamentals. This project adds 
 Key advantages:
 
 - **SEO + GEO in one audit** with two dedicated Lighthouse categories.
-- **35 checks in Advanced mode**, covering metadata, canonical, hreflang, robots directives, indexability, structured data, JavaScript rendering, robots.txt, XML sitemaps and llms.txt.
-- **28 checks in Basic mode** usable as Lighthouse plugins without additional network collection.
+- **41 checks in Advanced mode**, covering metadata, canonical, hreflang, robots directives, indexability, structured data, JavaScript rendering, robots.txt, XML sitemaps and llms.txt.
+- **34 checks in Basic mode** usable as Lighthouse plugins without additional network collection.
 - **Bilingual reports** in French or English while keeping stable machine identifiers.
+- **Detailed GEO / AI readiness** covering AI crawler policies, JSON-LD entities, author/publisher signals, dates, multimodal content, main-content structure, agentic readiness and Bing/Copilot controls.
 - **Explainable diagnostics**: each rule exposes the finding, observed evidence, remediation and documentation reference.
 - **Official references** including Google Search Central, Lighthouse documentation, RFC 9309, W3C, OpenAI and other relevant primary sources.
 - **No arbitrary SEO folklore**: no penalty for word count, title length, H1 count or missing llms.txt.
@@ -47,7 +48,7 @@ Key advantages:
 | XML sitemaps | — | ✅ |
 | llms.txt | — | ✅ |
 | Advanced coverage summary | — | ✅ |
-| Audit count | **28** | **35** |
+| Audit count | **34** | **41** |
 
 **Advanced** is the default mode of the `lighthouse-seo-geo` launcher. **Basic** is useful when you want to stay closer to the standard Lighthouse plugin mechanism or avoid additional requests.
 
@@ -93,7 +94,7 @@ The report keeps Lighthouse's native SEO category and adds dedicated **Advanced 
 <details>
 <summary><strong>Show per-engine robots.txt diagnostics</strong></summary>
 
-![robots.txt diagnostics for Googlebot Bingbot OAI-SearchBot and GPTBot](docs/screenshots/robots-en.png)
+![robots.txt matrix for Google, Bing, OpenAI, Anthropic and Perplexity](docs/screenshots/robots-en.png)
 
 </details>
 
@@ -136,7 +137,7 @@ These URLs are usage examples, not published test results. Set `CHROME_PATH` to 
 
 Repeating a run in the same output directory overwrites its reports. French is the launcher's default. `--lang en` selects English categories, titles, explanations, table headings, observations and corrections. Quoted page evidence retains its original language. Programmatic callers can use `auditUrl(url, {language: 'en', output: 'reports/site'})` from `scripts/audit.js`.
 
-`--basic` runs the 28 plugin audits without the custom collector or additional requests for robots.txt, sitemaps or llms.txt. Advanced mode adds seven diagnostics and supports navigation audits only. It does not automatically integrate into Chrome DevTools or PageSpeed Insights. `--no-sandbox` is available explicitly for containers that require it; it is not enabled by default.
+`--basic` runs the 34 plugin audits without the custom collector or additional requests for robots.txt, sitemaps or llms.txt. Advanced mode adds seven diagnostics and supports navigation audits only. It does not automatically integrate into Chrome DevTools or PageSpeed Insights. `--no-sandbox` is available explicitly for containers that require it; it is not enabled by default.
 
 ## Two entry points: standalone CLI and Lighthouse plugins
 
@@ -158,7 +159,7 @@ lighthouse-seo-geo --version
 
 The npm global executable directory must be on your `PATH` and writable for `npm link`. Running the file with `node` requires no global installation. Keep the repository and its dependencies: the linked command uses them. This package is not published on npm yet; do not assume `npx lighthouse-seo-geo` will download this project.
 
-`npm run audit -- <URL> ...` remains supported. Options can precede or follow the URL. `--mode advanced` (default) runs 41 audits, including site-file diagnostics; `--mode basic` runs 28 plugin audits; `--basic` remains an alias. Both modes support `--lang fr|en`.
+`npm run audit -- <URL> ...` remains supported. Options can precede or follow the URL. `--mode advanced` (default) runs 41 audits, including site-file diagnostics; `--mode basic` runs 34 plugin audits; `--basic` remains an alias. Both modes support `--lang fr|en`.
 
 **2. Plugins within Lighthouse**, from the repository:
 
