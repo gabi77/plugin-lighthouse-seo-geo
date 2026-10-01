@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+## 0.2.0 — 2026-10-01
+
+### Added
+
+- Optional bounded same-origin crawl, capped at 20 pages and depth 3.
+- Internal broken-link validation for pages actually fetched by the bounded crawl.
+- Same-origin canonical target HTTP validation and redirect diagnostics.
+- Same-origin reciprocal hreflang validation.
+- Cross-page content-similarity diagnostics using local word shingles and Jaccard similarity.
+- Cross-page JSON-LD entity consistency checks for repeated `@id` declarations.
+- Central AI crawler catalog with documented purpose, robots behavior and visibility impact.
+- Expanded `geo-robots-access` matrix separating Search, grounding, training and user-triggered fetches.
+- GEO entity identity and JSON-LD relationship diagnostics.
+- Article author/publisher consistency diagnostics.
+- Editorial date syntax and ordering checks.
+- Multimodal readiness diagnostics for images, videos, `ImageObject` and `VideoObject`.
+- Main-content readiness diagnostics.
+- Agentic-readiness diagnostics for accessible interactive controls.
+- Bing/Copilot grounding directive diagnostics.
+- Explicit GEO coverage groups in `audit.findings.json`.
+- `audit.site.json` for optional bounded cross-page diagnostics.
+- Automated generation/versioning of translated sources and audit catalogs in CI.
+
+### Changed
+
+- GEO score remains limited to verifiable technical prerequisites; new entity, media, crawler-policy and agentic checks are informational or manual.
+- Advanced mode now contains 41 custom SEO/GEO audits; Basic mode contains 34.
+- AI crawler policy no longer conflates search visibility with model-training preferences.
+- GEO content review now focuses on non-commodity value, useful expertise/experience, verifiable facts and relevant sourcing without arbitrary word-count or FAQ requirements.
+- Project packages and CLI version bumped to `0.2.0`.
+
+### Notes
+
+- A content-similarity value is a review aid, not a Google/Bing penalty threshold.
+- Blocking training crawlers such as GPTBot or ClaudeBot is not treated as a GEO score penalty.
+- `llms.txt` remains optional and outside the score.
+- Actual indexing, selected canonical status and real crawler access still require external evidence such as Search Console, Bing Webmaster Tools, WAF/CDN logs or provider APIs.
+
+## 0.1.0
+
+Initial functional release with bilingual SEO/GEO Lighthouse audits, advanced robots/sitemap/llms.txt collection, rendered-content diagnostics, CLI support and normalized JSON findings.
