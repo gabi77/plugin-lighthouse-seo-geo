@@ -22,6 +22,7 @@ export default class MetadataDrift extends Audit {
     ];
     return {score: null, details: table(checks.map(([element, initial, final]) => ({element,
       priority: JSON.stringify(initial) === JSON.stringify(final) ? "Information" : "Review",
+      basis: "Diagnostic or recommendation",
       observation: `Initial HTML: ${JSON.stringify(initial)} | Rendered DOM: ${JSON.stringify(final)}`,
       expected: "Directives consistent with the page strategy before and after JavaScript",
       correction: "If initial HTML contains noindex, do not rely on JavaScript to remove it: Google may not render the page.",
