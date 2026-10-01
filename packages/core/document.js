@@ -31,14 +31,29 @@ export function documentModel(html, url) {
       catch (e) { return {error: e.message, node: n}; }
     });
   const entities = [];
-  const visit = value => {
+  const entityRecords = [];
+  const objects = [];
+  const supportedContext = c => typeof c === 'string' && /^https?:\/\/schema\.org\/?$/.test(c) ||
+    !!c && typeof c === 'object' && !Array.isArray(c) && Object.keys(c).length === 1 &&
+    typeof c['@vocab'] === 'string' && /^https?:\/\/schema\.org\/?$/.test(c['@vocab']);
+  const visit = (value, path, node, schemaContext = false) => {
     if (!value || typeof value !== 'object') return;
-    if (Array.isArray(value)) return value.forEach(visit);
-    if (value['@type']) entities.push(value);
-    Object.values(value).forEach(visit);
+    if (Array.isArray(value)) return value.forEach((v, i) => visit(v, `${path}[${i}]`, node, schemaContext));
+    if (Object.hasOwn(value, '@context')) schemaContext = supportedContext(value['@context']);
+    const record = {value, path, node, schemaContext};
+    objects.push(record);
+    if (value['@type']) { entities.push(value); entityRecords.push(record); }
+    for (const [key, child] of Object.entries(value)) if (key !== '@context') visit(child, `${path}.${key}`, node, schemaContext);
   };
-  json.filter(j => !j.error).forEach(j => visit(j.value));
-  return {root, nodes, all, metas, links, json, entities, url, baseUrl,
+  json.forEach((j, i) => { if (!j.error) visit(j.value, `JSON-LD[${i}]$`, j.node); });
+  const dereference = value => {
+    if (!value || typeof value !== 'object' || !value['@id']) return value;
+    const id = resolve(value['@id'], baseUrl);
+    const candidates = objects.filter(r => r.value['@id'] && resolve(r.value['@id'], baseUrl) === id &&
+      Object.keys(r.value).some(k => k !== '@id' && k !== '@context'));
+    return candidates.length === 1 ? {...candidates[0].value, ...value} : value;
+  };
+  return {root, nodes, all, metas, links, json, entities, entityRecords, dereference, url, baseUrl,
     resolve: value => resolve(value, baseUrl),
     bodyText: clean(text(all('body')[0] || root))};
 }

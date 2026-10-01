@@ -5,6 +5,7 @@ import lighthouse from 'lighthouse';
 import {launch} from 'chrome-launcher';
 import advanced from '../config/advanced.js';
 import basic from '../config/basic.js';
+import {findingsReport} from './findings.js';
 
 export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = []} = {}) {
   const target = new URL(url);
@@ -19,6 +20,7 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     await mkdir(directory, {recursive: true});
     await writeFile(resolve(directory, 'audit.report.html'), result.report[0]);
     await writeFile(resolve(directory, 'audit.report.json'), result.report[1]);
+    await writeFile(resolve(directory, 'audit.findings.json'), JSON.stringify(findingsReport(result.lhr), null, 2));
     return result;
   } finally {
     await chrome.kill();

@@ -10,12 +10,13 @@ export default {
   // Compose the same audit definitions directly in advanced mode.
   plugins: [],
   artifacts: [{id: 'SeoGeoPage', gatherer: path('../gatherers/seo-geo-page.js')}],
-  audits: [...seo.audits, ...geo.audits, path('../gatherers/robots-audit.js'), path('../gatherers/rendered-audit.js')],
+  audits: [...seo.audits, ...geo.audits, path('../gatherers/robots-audit.js'), path('../gatherers/rendered-audit.js'),
+    path('../gatherers/metadata-drift-audit.js'), path('../gatherers/google-access-audit.js')],
   categories: {
-    'lighthouse-plugin-seo-advanced': seo.category,
+    'lighthouse-plugin-seo-advanced': {...seo.category, auditRefs: [...seo.category.auditRefs, {id: 'seo-rendered-metadata-drift', weight: 0}]},
     'lighthouse-plugin-geo-audit': {
       ...geo.category,
-      auditRefs: [...geo.category.auditRefs, {id: 'geo-robots-access', weight: 0}, {id: 'geo-rendered-content', weight: 0}],
+      auditRefs: [...geo.category.auditRefs, {id: 'geo-robots-access', weight: 0}, {id: 'geo-rendered-content', weight: 0}, {id: 'geo-google-access-summary', weight: 0}],
     },
   },
 };

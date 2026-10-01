@@ -24,16 +24,25 @@ try {
     assert.ok(lhr.categories['lighthouse-plugin-geo-audit']);
     assert.equal(lhr.categories['lighthouse-plugin-geo-audit'].score, page === 'good' ? 1 : 0.25);
     const custom = Object.values(lhr.audits).filter(a => /^(seo-|geo-)/.test(a.id));
-    assert.equal(custom.length, basicMode ? 16 : 18);
+    assert.equal(custom.length, basicMode ? 28 : 32);
+    const normalized = JSON.parse(await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}/audit.findings.json`, 'utf8'));
+    assert.equal(normalized.audits.length, custom.length);
+    assert.equal(normalized.coverage['erreur-execution'] || 0, 0);
     for (const audit of custom) assert.notEqual(audit.scoreDisplayMode, 'error', `${audit.id}: ${audit.errorMessage}`);
     assert.equal(lhr.audits['seo-title-details'].score, page === 'good' ? 1 : 0);
     assert.equal(lhr.audits['seo-indexability-details'].score, page === 'good' ? 1 : 0);
     assert.equal(lhr.audits['seo-jsonld-syntax'].score, page === 'good' ? 1 : 0);
+    const evidence = lhr.audits['seo-title-details'].details.items[0];
+    assert.ok(evidence.reference.url.startsWith('https://developers.google.com/'));
+    assert.ok(evidence.expected);
+    assert.ok(evidence.basis);
     if (!basicMode) {
       const rows = lhr.audits['geo-robots-access'].details.items;
       assert.match(rows.find(r => r.element.startsWith('OAI-SearchBot')).observation, /Autorisé/);
       assert.match(rows.find(r => r.element.startsWith('GPTBot')).observation, /Interdit/);
       if (page === 'bad') assert.match(lhr.audits['geo-rendered-content'].details.items[1].observation, /contenu essentiel/);
+      assert.equal(lhr.audits['seo-rendered-metadata-drift'].details.items.length, 6);
+      assert.ok(lhr.audits['geo-google-access-summary'].details.items.some(i => i.priority === 'Non vérifié'));
     }
     console.log(`OK : ${page}, ${basicMode ? 'plugins seuls' : 'collecte avancée'}, ${custom.length} audits`);
   }

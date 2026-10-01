@@ -1,12 +1,12 @@
-# Validation de la V1
+# Validation du projet
 
 Validation réalisée avec Lighthouse 13.5.0 et Chromium 153.
 
 ## Tests automatisés
 
-- 13 tests unitaires réussis.
+- 30 tests unitaires réussis.
 - Trois exécutions Lighthouse locales réussies : page conforme, page volontairement incorrecte et plugins seuls.
-- 18 audits personnalisés avec collecte avancée ; 16 en mode plugins seuls.
+- 32 audits personnalisés avec collecte avancée ; 28 en mode plugins seuls.
 - Vérification des scores, des erreurs de collecte, du contenu ajouté par JavaScript et de la distinction entre robots de recherche et d’entraînement.
 
 ## Reproduire les tests

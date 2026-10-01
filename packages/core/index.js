@@ -5,9 +5,12 @@ import {seoRules, geoRules} from './rules.js';
 export {seoRules, geoRules};
 export const table = items => Audit.makeTableDetails([
   {key: 'priority', valueType: 'text', label: 'Priorité'},
+  {key: 'basis', valueType: 'text', label: 'Nature du contrôle'},
   {key: 'element', valueType: 'text', label: 'Élément / preuve'},
   {key: 'observation', valueType: 'text', label: 'Observation'},
+  {key: 'expected', valueType: 'text', label: 'Attendu / critère'},
   {key: 'correction', valueType: 'text', label: 'Action conseillée'},
+  {key: 'reference', valueType: 'link', label: 'Documentation'},
 ], items.slice(0, 200));
 
 const models = new WeakMap();
@@ -33,7 +36,13 @@ export function makeAudit(rule) {
         response = records.filter(r => r.resourceType === 'Document' && r.url.split('#')[0] === url.href).at(-1);
       }
       const {items, ...out} = rule.run(model, {response});
-      return {...out, details: table(items), ...(items.length > 200 ? {warnings: ['Tableau limité aux 200 premiers éléments.']} : {})};
+      const enriched = items.map(item => ({...item,
+        expected: item.expected || rule.description,
+        basis: item.basis || rule.basis || (rule.weight ? 'Contrôle technique local' : 'Diagnostic ou recommandation'),
+        reference: {type: 'link', url: rule.source, text: rule.source.includes('developers.google.com') ? 'Google Search Central' : 'Documentation officielle'},
+      }));
+      return {...out, details: table(enriched),
+        ...(items.length > 200 ? {warnings: ['Tableau limité aux 200 premiers éléments ; la conclusion utilise tous les éléments.']} : {})};
     }
   };
 }

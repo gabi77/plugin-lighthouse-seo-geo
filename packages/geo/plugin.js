@@ -21,7 +21,7 @@ export default {
   ],
   "category": {
     "title": "GEO",
-    "description": "Score limité aux prérequis techniques Google observables (HTTP, indexation et extraits), pour une page publique. Les diagnostics robots et éditoriaux sont informatifs. Ce score ne prédit ni classement ni citation par une IA.",
+    "description": "Score limité à HTTP/directives Google et extraits. Lire les diagnostics de couverture : aucun score prédictif de classement ou de citation IA.",
     "supportedModes": [
       "navigation"
     ],

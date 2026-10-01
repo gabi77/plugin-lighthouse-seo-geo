@@ -9,6 +9,9 @@ export default class SeoGeoPage extends Gatherer {
       // Snapshot only; no interaction, clicks or authenticated external requests.
       text: (document.querySelector('main, [role="main"]') || document.body)?.innerText?.slice(0, 200000) || '',
       title: document.title,
+      metas: [...document.querySelectorAll('meta[name]')].map(n => ({name: n.name.toLowerCase(), content: n.content})),
+      canonicals: [...document.querySelectorAll('link[rel~="canonical"]')].map(n => n.href),
+      jsonldCount: [...document.scripts].filter(n => n.type.trim().toLowerCase() === 'application/ld+json').length,
       headings: [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].slice(0, 200)
         .map(n => ({tag: n.tagName, text: n.innerText.slice(0, 300)})),
     }), {args: [], useIsolation: true});

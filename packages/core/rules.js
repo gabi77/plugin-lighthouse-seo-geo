@@ -1,4 +1,5 @@
 import {attr, clean, text, location, types, directives} from './document.js';
+import {detailedSeoRules} from './detailed-rules.js';
 
 export const sources = {
   essentials: 'https://developers.google.com/search/docs/essentials/technical',
@@ -124,6 +125,7 @@ export const seoRules = [
       });
       return result(items.length ? items : [row('JSON-LD', 'Aucun objet typé détecté', 'Ajouter un balisage seulement si un type pertinent existe.')]);
     }),
+  ...detailedSeoRules,
 ];
 
 export const geoRules = [

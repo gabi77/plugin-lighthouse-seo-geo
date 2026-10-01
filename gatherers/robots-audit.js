@@ -7,6 +7,7 @@ export default class RobotsAudit extends Audit {
     return {id: 'geo-robots-access', title: 'Politique robots.txt par moteur', scoreDisplayMode: 'informative',
       description: 'Politique déclarée pour l’URL finale, pas une preuve d’accès depuis les IP des robots. ' +
         'GPTBot concerne l’entraînement, indépendamment de OAI-SearchBot. ' +
+        '[Google : robots.txt](https://developers.google.com/search/docs/crawling-indexing/robots/intro) · ' +
         '[OpenAI](https://developers.openai.com/api/docs/bots) · [robots.txt](https://www.rfc-editor.org/rfc/rfc9309).',
       requiredArtifacts: ['SeoGeoPage']};
   }

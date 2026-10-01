@@ -29,11 +29,47 @@ export default {
     },
     {
       "path": "lighthouse-plugin-seo-advanced/audits/seo-structured-data-profile.js"
+    },
+    {
+      "path": "lighthouse-plugin-seo-advanced/audits/seo-robots-conflicts.js"
+    },
+    {
+      "path": "lighthouse-plugin-seo-advanced/audits/seo-robots-parameters.js"
+    },
+    {
+      "path": "lighthouse-plugin-seo-advanced/audits/seo-canonical-http-consistency.js"
+    },
+    {
+      "path": "lighthouse-plugin-seo-advanced/audits/seo-canonical-placement.js"
+    },
+    {
+      "path": "lighthouse-plugin-seo-advanced/audits/seo-hreflang-self-reference.js"
+    },
+    {
+      "path": "lighthouse-plugin-seo-advanced/audits/seo-image-alternatives.js"
+    },
+    {
+      "path": "lighthouse-plugin-seo-advanced/audits/seo-anchor-specificity.js"
+    },
+    {
+      "path": "lighthouse-plugin-seo-advanced/audits/seo-jsonld-context.js"
+    },
+    {
+      "path": "lighthouse-plugin-seo-advanced/audits/seo-product-required-fields.js"
+    },
+    {
+      "path": "lighthouse-plugin-seo-advanced/audits/seo-product-offer-prices.js"
+    },
+    {
+      "path": "lighthouse-plugin-seo-advanced/audits/seo-breadcrumb-required-fields.js"
+    },
+    {
+      "path": "lighthouse-plugin-seo-advanced/audits/seo-article-recommendations.js"
     }
   ],
   "category": {
     "title": "SEO avancé",
-    "description": "Contrôles locaux complémentaires pour une page publique indexable. Un score technique ne prédit pas le classement.",
+    "description": "Contrôles techniques et diagnostics détaillés. Le score ne couvre que les règles applicables et vérifiables, pas tout le référencement.",
     "supportedModes": [
       "navigation"
     ],
@@ -76,6 +112,54 @@ export default {
       },
       {
         "id": "seo-structured-data-profile",
+        "weight": 0
+      },
+      {
+        "id": "seo-robots-conflicts",
+        "weight": 0
+      },
+      {
+        "id": "seo-robots-parameters",
+        "weight": 1
+      },
+      {
+        "id": "seo-canonical-http-consistency",
+        "weight": 2
+      },
+      {
+        "id": "seo-canonical-placement",
+        "weight": 1
+      },
+      {
+        "id": "seo-hreflang-self-reference",
+        "weight": 0
+      },
+      {
+        "id": "seo-image-alternatives",
+        "weight": 0
+      },
+      {
+        "id": "seo-anchor-specificity",
+        "weight": 0
+      },
+      {
+        "id": "seo-jsonld-context",
+        "weight": 0
+      },
+      {
+        "id": "seo-product-required-fields",
+        "weight": 2
+      },
+      {
+        "id": "seo-product-offer-prices",
+        "weight": 2
+      },
+      {
+        "id": "seo-breadcrumb-required-fields",
+        "weight": 2
+      },
+      {
+        "id": "seo-article-recommendations",
         "weight": 0
       }
     ]
