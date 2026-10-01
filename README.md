@@ -30,6 +30,39 @@ npm run audit -- https://www.lemonde.fr/ --basic --output reports/lemonde-basic
 
 Le mode avancé est limité aux navigations Lighthouse. Il ne s’injecte pas automatiquement dans l’interface DevTools de Chrome ou dans PageSpeed Insights.
 
+## Deux usages : CLI dédiée et plugin Lighthouse
+
+**1. CLI dédiée**, depuis le dépôt après `npm ci` :
+
+```bash
+node bin/lighthouse-seo-geo.js https://www.lemonde.fr/ --lang fr --mode advanced
+node bin/lighthouse-seo-geo.js https://www.lemonde.fr/ --lang en --mode basic
+node bin/lighthouse-seo-geo.js --help --lang fr
+```
+
+Pour disposer de la commande depuis n’importe quel dossier, exécuter `npm link` dans le dépôt, puis :
+
+```bash
+lighthouse-seo-geo https://www.lemonde.fr/ --lang fr --output reports/lemonde
+lighthouse-seo-geo --help --lang en
+lighthouse-seo-geo --version
+```
+
+Le dossier des exécutables globaux npm doit être dans le `PATH` et accessible en écriture pour `npm link`. L’exécution avec `node` reste disponible sans installation globale. Conserver le dépôt et ses dépendances : la commande liée les utilise. Le paquet n’est pas encore publié sur npm ; ne pas supposer qu’un `npx lighthouse-seo-geo` téléchargera ce projet.
+
+`npm run audit -- <URL> ...` reste compatible. Les options peuvent précéder ou suivre l’URL. `--mode advanced` (défaut) active les 35 audits et les fichiers du site ; `--mode basic` active les 28 audits des plugins ; `--basic` reste un alias. Les deux modes prennent en charge `--lang fr|en`.
+
+**2. Plugin dans Lighthouse**, depuis le dépôt :
+
+```bash
+npx lighthouse https://www.lemonde.fr/ --config-path=./config/basic.js --locale=fr
+npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --locale=en-US
+```
+
+Les deux usages partagent les mêmes règles. Le lanceur dédié ajoute l’export normalisé `audit.findings.json` aux rapports HTML/JSON ; Lighthouse direct utilise ses options de sortie natives. Chrome/Chromium est requis dans les deux cas.
+
+Codes de sortie CLI : `0` audit terminé, `1` paramètres/lancement/exécution interrompue, `2` rapport contenant un audit en erreur d’exécution. Une anomalie SEO ou un score faible ne fait pas sortir automatiquement en erreur.
+
 ## Langue du rapport
 
 ```bash
@@ -125,6 +158,7 @@ Créer le dossier de sortie auparavant si nécessaire. Les deux plugins sont de 
 ```bash
 npm test
 npm run test:integration
+npm run test:cli
 ```
 
 Le test d’intégration démarre un serveur local et exécute réellement Lighthouse/Chrome sur une page correcte, une page incorrecte et les plugins sans collecte avancée, dans les deux langues (six exécutions). Il vérifie les catégories, les 35/28 audits, les erreurs de collecte, les scores, le contenu ajouté par JavaScript et la distinction OAI-SearchBot/GPTBot. En conteneur uniquement, on peut définir `CHROME_NO_SANDBOX=1` pour ce test.

@@ -24,6 +24,39 @@ Repeating a run in the same output directory overwrites its reports. French is t
 
 `--basic` runs the 28 plugin audits without the custom collector or additional requests for robots.txt, sitemaps or llms.txt. Advanced mode adds seven diagnostics and supports navigation audits only. It does not automatically integrate into Chrome DevTools or PageSpeed Insights. `--no-sandbox` is available explicitly for containers that require it; it is not enabled by default.
 
+## Two entry points: standalone CLI and Lighthouse plugins
+
+**1. Dedicated CLI**, from the repository after `npm ci`:
+
+```bash
+node bin/lighthouse-seo-geo.js https://www.lemonde.fr/ --lang en --mode advanced
+node bin/lighthouse-seo-geo.js https://www.lemonde.fr/ --lang fr --mode basic
+node bin/lighthouse-seo-geo.js --help --lang en
+```
+
+Run `npm link` in the repository to make the command available from other directories:
+
+```bash
+lighthouse-seo-geo https://www.lemonde.fr/ --lang en --output reports/lemonde
+lighthouse-seo-geo --help --lang fr
+lighthouse-seo-geo --version
+```
+
+The npm global executable directory must be on your `PATH` and writable for `npm link`. Running the file with `node` requires no global installation. Keep the repository and its dependencies: the linked command uses them. This package is not published on npm yet; do not assume `npx lighthouse-seo-geo` will download this project.
+
+`npm run audit -- <URL> ...` remains supported. Options can precede or follow the URL. `--mode advanced` (default) runs 35 audits, including site-file diagnostics; `--mode basic` runs 28 plugin audits; `--basic` remains an alias. Both modes support `--lang fr|en`.
+
+**2. Plugins within Lighthouse**, from the repository:
+
+```bash
+npx lighthouse https://www.lemonde.fr/ --config-path=./config/basic.js --locale=en-US
+npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --locale=fr
+```
+
+Both entry points share the same rules. The dedicated launcher adds normalized `audit.findings.json` to HTML/JSON reports; direct Lighthouse uses its native output options. Both require Chrome/Chromium.
+
+CLI exit codes: `0` completed, `1` invalid arguments/launch failure/interrupted execution, `2` report containing an audit execution error. SEO findings or low scores do not automatically produce a nonzero exit code.
+
 ## What the report checks
 
 The [complete rule catalog](docs/rules.en.md) describes each audit and its official reference. Findings include evidence, an expected criterion, the basis of the check, a suggested action and a documentation link. JSON-LD findings include property paths and the initial HTML block's line number where available.
@@ -93,6 +126,7 @@ npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --loca
 npm run build
 npm test
 npm run test:integration
+npm run test:cli
 ```
 
 Unit tests cover HTML rules, localization, file parsing, retrieval failures, gzip and discovery budgets. Integration tests run real Lighthouse/Chrome against local correct and incorrect fixtures, and basic mode, in both languages: six runs, 35 advanced or 28 basic audits. For containerized integration tests only, set `CHROME_NO_SANDBOX=1` if needed. GitHub CI retains integration reports for seven days; it does not publish packages or deploy anything.

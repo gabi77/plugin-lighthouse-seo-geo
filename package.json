@@ -13,12 +13,16 @@
     "test": "node --test test/*.test.js",
     "test:integration": "node scripts/integration.js",
     "audit": "node scripts/audit.js",
-    "build": "node scripts/build-translations.js && node scripts/build-catalog.js"
+    "build": "node scripts/build-translations.js && node scripts/build-catalog.js",
+    "test:cli": "node scripts/integration-cli.js"
   },
   "devDependencies": {
     "acorn": "^8.18.0",
     "chrome-launcher": "^1.2.1",
     "lighthouse": "13.5.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "bin": {
+    "lighthouse-seo-geo": "bin/lighthouse-seo-geo.js"
+  }
 }
