@@ -84,6 +84,13 @@ The report keeps Lighthouse's native SEO category and adds dedicated **Advanced 
 </details>
 
 <details>
+<summary><strong>Show the GEO category</strong></summary>
+
+![GEO category and AI diagnostics](docs/screenshots/geo-category-en.png)
+
+</details>
+
+<details>
 <summary><strong>Show per-engine robots.txt diagnostics</strong></summary>
 
 ![robots.txt diagnostics for Googlebot Bingbot OAI-SearchBot and GPTBot](docs/screenshots/robots-en.png)
