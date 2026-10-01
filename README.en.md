@@ -176,7 +176,7 @@ lighthouse-seo-geo https://www.lemonde.fr/ --crawl --output reports/lemonde
 lighthouse-seo-geo https://www.lemonde.fr/ --crawl-pages 10 --crawl-depth 2 --output reports/lemonde
 ```
 
-The default `--crawl` budget is intentionally limited to **20 pages** at depth **1**. The page count can be configured from **1 to 50** with `--crawl-pages`, and depth from **0 to 3** with `--crawl-depth`.
+The default `--crawl` budget is intentionally limited to **20 pages** at depth **1**. The page count can be configured from **1 to 20** with `--crawl-pages`, and depth from **0 to 3** with `--crawl-depth`.
 
 The generated `audit.site.json` checks only actually visited HTTP(S) pages on the **same origin**:
 
@@ -275,7 +275,7 @@ Several items previously described as limitations are already implemented:
 
 The remaining limits are more specific:
 
-- crawling remains **bounded**: 20 pages by default, configurable up to 50; it is not intended to replace a crawler covering thousands of pages;
+- crawling remains **bounded**: 20 pages by default, configurable from 1 to 20; it is not intended to replace a crawler covering thousands of pages;
 - the plugin does not automatically click consent managers, fill forms, authenticate or interact with every iframe;
 - Schema.org checks are not an exhaustive certification of every type and cannot validate the factual correctness of business data;
 - the plugin can validate that a canonical target responds correctly, but cannot know **Google's selected canonical** without Search Console data;
