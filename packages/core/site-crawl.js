@@ -26,6 +26,23 @@ const sameOrigin = (url, origin) => {
   try { return new URL(url).origin === origin; } catch { return false; }
 };
 
+const values = value => value === undefined || value === null ? [] : Array.isArray(value) ? value : [value];
+
+function shingles(value, size = 3) {
+  const tokens = String(value || '').toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  if (tokens.length < 20) return new Set();
+  if (tokens.length < size) return new Set([tokens.join(' ')]);
+  return new Set(Array.from({length: tokens.length - size + 1}, (_, i) => tokens.slice(i, i + size).join(' ')));
+}
+
+function jaccard(a, b) {
+  if (!a.size || !b.size) return null;
+  let intersection = 0;
+  for (const value of a) if (b.has(value)) intersection++;
+  const union = a.size + b.size - intersection;
+  return union ? intersection / union : null;
+}
+
 async function fetchPage(url, origin, fetcher, limits) {
   let current = url;
   const redirects = [];
@@ -93,6 +110,16 @@ function inspectPage(page, origin, limits) {
     .map(link => ({language: link.hreflang, url: normalize(link.href, model.baseUrl)})).filter(link => link.url);
   const links = model.all('a').map(node => normalize(attr(node, 'href'), model.baseUrl)).filter(Boolean);
   const uniqueLinks = [...new Set(links)].slice(0, limits.linksPerPage);
+  const main = model.all('main')[0] || model.nodes.find(node => (attr(node, 'role') || '').toLowerCase() === 'main');
+  const contentText = clean(text(main || model.all('body')[0] || model.root)).slice(0, 200000);
+  const entities = model.entityRecords.map(record => {
+    const entity = record.value;
+    const id = entity['@id'] ? normalize(entity['@id'], model.baseUrl) : null;
+    const entityTypes = values(entity['@type']).map(String);
+    const name = clean(entity.name || entity.headline || '');
+    if (!id && !name && !entityTypes.length) return null;
+    return {id, types: entityTypes, name, path: record.path};
+  }).filter(Boolean);
 
   return {
     title: clean(text(model.all('title')[0] || {nodeName: '#text', value: ''})),
@@ -101,6 +128,8 @@ function inspectPage(page, origin, limits) {
     links: uniqueLinks,
     linksTruncated: Math.max(0, new Set(links).size - uniqueLinks.length),
     internalLinks: uniqueLinks.filter(url => sameOrigin(url, origin)),
+    contentText,
+    entities,
   };
 }
 
@@ -120,6 +149,8 @@ const publicPage = page => ({
   hreflang: page.hreflang || [],
   links: page.links || [],
   linksTruncated: page.linksTruncated || 0,
+  contentCharacters: page.contentText?.length || 0,
+  entities: page.entities || [],
 });
 
 export async function crawlSite(startUrl, {
@@ -237,6 +268,38 @@ export async function crawlSite(startUrl, {
     }
   }
 
+  const contentSimilarity = [];
+  const comparable = pages.filter(page => page.state === 'ok' && page.contentText).map(page => ({
+    page,
+    shingles: shingles(page.contentText),
+  })).filter(item => item.shingles.size);
+  for (let i = 0; i < comparable.length; i++) {
+    for (let j = i + 1; j < comparable.length; j++) {
+      const similarity = jaccard(comparable[i].shingles, comparable[j].shingles);
+      if (similarity !== null && similarity >= 0.70) contentSimilarity.push({
+        urlA: comparable[i].page.finalUrl,
+        urlB: comparable[j].page.finalUrl,
+        similarity: Number(similarity.toFixed(4)),
+        review: similarity >= 0.85,
+      });
+    }
+  }
+  contentSimilarity.sort((a, b) => b.similarity - a.similarity);
+
+  const entitiesById = new Map();
+  for (const page of pages.filter(page => page.state === 'ok')) {
+    for (const entity of page.entities || []) if (entity.id) {
+      if (!entitiesById.has(entity.id)) entitiesById.set(entity.id, []);
+      entitiesById.get(entity.id).push({url: page.finalUrl, name: entity.name, types: entity.types});
+    }
+  }
+  const entityConflicts = [];
+  for (const [id, occurrences] of entitiesById) {
+    const names = [...new Set(occurrences.map(item => item.name).filter(Boolean))];
+    const typeSets = [...new Set(occurrences.map(item => [...item.types].sort().join('|')).filter(Boolean))];
+    if (names.length > 1 || typeSets.length > 1) entityConflicts.push({id, names, typeSets, occurrences});
+  }
+
   const skipped = queue.map(item => ({...item, reason: 'PAGE_LIMIT'}));
 
   return {
@@ -253,6 +316,8 @@ export async function crawlSite(startUrl, {
       canonicalIssues: canonicalChecks.filter(x => ['error', 'redirected'].includes(x.status)).length,
       hreflangTargetsChecked: hreflangChecks.length,
       hreflangIssues: hreflangChecks.filter(x => ['error', 'missing-return-link'].includes(x.status)).length,
+      nearDuplicatePairs: contentSimilarity.filter(pair => pair.review).length,
+      entityConflicts: entityConflicts.length,
       skippedByPageLimit: skipped.length,
     },
     pages: pages.map(publicPage),
@@ -260,10 +325,14 @@ export async function crawlSite(startUrl, {
     unverifiedLinks: unverifiedLinks.slice(0, 500),
     canonicalChecks,
     hreflangChecks,
+    contentSimilarity,
+    entityConflicts,
     skipped,
     notes: [
       'Bounded same-origin crawl only. External canonical and hreflang targets are reported but not fetched.',
       'A successful fetch does not prove search-engine crawling, indexing or selected canonical status.',
+      'Content similarity uses local word shingles only; 0.85 is a review threshold, not a search-engine penalty threshold.',
+      'Entity conflicts only compare repeated JSON-LD @id declarations observed inside the bounded crawl.',
     ],
   };
 }
