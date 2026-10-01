@@ -11,7 +11,7 @@ export async function fetchRobots(pageUrl, fetcher = fetch) {
   try {
     for (let hop = 0; hop <= 5; hop++) {
       const res = await fetcher(url, {redirect: 'manual', signal,
-        headers: {'User-Agent': 'LighthouseSeoGeoAudit/0.1 (+robots-diagnostic)', 'Accept': 'text/plain'}});
+        headers: {'User-Agent': 'LighthouseSeoGeoAudit/0.2 (+robots-diagnostic)', 'Accept': 'text/plain'}});
       if ([301, 302, 303, 307, 308].includes(res.status)) {
         const target = res.headers.get('location');
         await res.body?.cancel();
