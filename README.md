@@ -189,7 +189,9 @@ Le fichier `audit.site.json` contrôle uniquement les pages HTTP(S) de la **mêm
 - liens internes retournant un statut HTTP d’erreur ;
 - accessibilité des cibles canonical et détection des canonical qui redirigent ;
 - réciprocité hreflang sur les pages cibles ;
-- URL non vérifiées parce qu’elles dépassent les limites du crawl.
+- URL non vérifiées parce qu’elles dépassent les limites du crawl ;
+- similarité de contenu inter-pages par shingles/Jaccard, avec seuil de revue à 85 % sans prétendre à une pénalité moteur ;
+- cohérence des entités JSON-LD répétées portant le même `@id`.
 
 Les cibles canonical ou hreflang externes sont signalées mais ne sont pas visitées automatiquement. Le crawl applique également un timeout, une taille maximale par page, une limite de redirections et une limite de liens analysés par page.
 
@@ -237,10 +239,16 @@ Le [référentiel complet](docs/rules.md) détaille chaque règle, son périmèt
 | GEO | Prérequis locaux d’indexation Google | Noté, poids 3 |
 | GEO | Absence de désactivation totale des extraits Google | Noté, poids 1 |
 | GEO | Inventaire des restrictions d’extraits par agent | Informatif |
-| GEO | Signaux d’identité auteur/organisation | Informatif |
-| GEO | Dates éditoriales déclarées | Informatif |
-| GEO | Pertinence, exactitude et sources du contenu | Manuel |
-| GEO avancé | Politique robots.txt par robot | Informatif |
+| GEO | Entités d’identité Person / Organization / LocalBusiness / WebSite / ProfilePage | Informatif |
+| GEO | Relations entre entités JSON-LD et références @id | Informatif |
+| GEO | Cohérence auteur / éditeur pour Article | Informatif |
+| GEO | Dates éditoriales et ordre datePublished/dateModified | Informatif |
+| GEO | Images, vidéos, ImageObject et VideoObject | Informatif |
+| GEO | Identification du contenu principal | Informatif |
+| GEO | Contrôles interactifs / agent-readiness | Informatif |
+| GEO | Directives Bing/Copilot pouvant limiter citations ou grounding | Informatif |
+| GEO | Qualité, valeur propre, faits et sources du contenu | Manuel |
+| GEO avancé | Matrice robots Search / grounding / training / user-fetch | Informatif |
 | GEO avancé | Texte HTML initial et texte rendu | Informatif |
 | SEO | Contradictions robots entre HTML et HTTP | Diagnostic |
 | SEO | Valeurs max-snippet / max-image-preview / max-video-preview | Noté si applicable |
@@ -270,7 +278,7 @@ Le score SEO avancé mesure seulement les contrôles automatisables listés. Le 
 
 Aucun quota de mots, de H1, de FAQ, de sources externes ou de longueur de titre n’est imposé. L’absence de `llms.txt` n’est pas pénalisée. Les dates/auteurs sont contextualisés ; leur absence dans le JSON-LD ne prouve pas leur absence sur la page. Les champs suggérés pour Product, Article ou Organization ne constituent pas une validation exhaustive des résultats enrichis.
 
-Un fichier robots inaccessible, trop volumineux, un challenge HTML, une erreur réseau ou une redirection inter-origine produisent **« Non vérifié »**. La collecte envoie un User-Agent de diagnostic propre, sans usurper un robot et sans cookies de navigateur. Une réponse 404/410 est traitée comme absence de règles. Ce diagnostic ne prouve pas que le WAF autorise les IP réelles des robots. Les politiques de recherche et d’entraînement sont indépendantes : bloquer GPTBot n’est pas pénalisé.
+Un fichier robots inaccessible, trop volumineux, un challenge HTML, une erreur réseau ou une redirection inter-origine produisent **« Non vérifié »**. La collecte envoie un User-Agent de diagnostic propre, sans usurper un robot et sans cookies de navigateur. Une réponse 404/410 est traitée comme absence de règles. Ce diagnostic ne prouve pas que le WAF autorise les IP réelles des robots. Les politiques de recherche et d’entraînement sont indépendantes : bloquer GPTBot, ClaudeBot ou Google-Extended n’est pas pénalisé comme un échec GEO. Le JSON normalisé expose aussi `geoCoverage` par familles de contrôles sans en faire un score prédictif.
 
 ## Utilisation Lighthouse directe
 
