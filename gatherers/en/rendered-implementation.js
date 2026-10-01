@@ -16,8 +16,8 @@ export default class RenderedAudit extends Audit {
     const initial = main ? clean(text(main)) : model.bodyText;
     const final = clean(rendered.text);
     return {score: null, details: table([
-      {element: "Initial text", observation: `${initial.length} characters — ${initial.slice(0, 400)}`, priority: "Information", correction: "Check that essential information is accessible to the target search engines."},
-      {element: "Rendered text", observation: `${final.length} characters (capture limited to 200,000) — ${final.slice(0, 400)}`, priority: "Information", correction: "Inspect differences, hidden content and loading delays; no automatic conclusion about indexing."},
+      {element: "Initial text", observation: `${initial.length} characters — ${initial.slice(0, 400)}`, priority: "Information", basis: "Diagnostic or recommendation", expected: "Indicative diagnostic, without an automatic conclusion about indexing", reference: {type: 'link', url: 'https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics', text: 'Google Search Central'}, correction: "Check that essential information is accessible to the target search engines."},
+      {element: "Rendered text", observation: `${final.length} characters (capture limited to 200,000) — ${final.slice(0, 400)}`, priority: "Information", basis: "Diagnostic or recommendation", expected: "Indicative diagnostic, without an automatic conclusion about indexing", reference: {type: 'link', url: 'https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics', text: 'Google Search Central'}, correction: "Inspect differences, hidden content and loading delays; no automatic conclusion about indexing."},
     ])};
   }
 }
