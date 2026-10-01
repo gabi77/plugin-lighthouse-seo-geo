@@ -13,10 +13,33 @@ export function findingsReport(lhr) {
   const results = audits.map(a => ({id: a.id, title: a.title, status: status(a), scoreDisplayMode: a.scoreDisplayMode,
     score: ['binary', 'numeric'].includes(a.scoreDisplayMode) ? a.score : null,
     explanation: a.description, error: a.errorMessage, warnings: a.warnings || [], findings: a.details?.items || []}));
+
+  const geoGroups = {
+    technical: ['geo-indexability', 'geo-snippet-eligibility', 'geo-snippet-controls', 'geo-bing-grounding-controls', 'geo-rendered-content', 'geo-google-access-summary'],
+    crawlerPolicy: ['geo-robots-access', 'geo-llms-file'],
+    entities: ['geo-identity-signals', 'geo-entity-linking', 'geo-author-publisher-consistency', 'geo-date-signals'],
+    multimodal: ['geo-multimodal-readiness', 'geo-main-content-readiness'],
+    agentic: ['geo-agentic-readiness'],
+    manual: ['geo-content-review'],
+  };
+  const summarizeGeo = ids => {
+    const rows = results.filter(a => ids.includes(a.id));
+    return {
+      checks: rows.length,
+      verified: rows.filter(a => !['partiel', 'manuel', 'erreur-execution', 'non-applicable'].includes(a.status)).length,
+      partial: rows.filter(a => a.status === 'partiel').length,
+      manual: rows.filter(a => a.status === 'manuel').length,
+      anomalies: rows.filter(a => a.status === 'anomalie').length,
+      notApplicable: rows.filter(a => a.status === 'non-applicable').length,
+      executionErrors: rows.filter(a => a.status === 'erreur-execution').length,
+    };
+  };
+  const geoCoverage = Object.fromEntries(Object.entries(geoGroups).map(([key, ids]) => [key, summarizeGeo(ids)]));
   return {schemaVersion: 1, url: lhr.finalDisplayedUrl, fetchedAt: lhr.fetchTime, lighthouseVersion: lhr.lighthouseVersion,
     language: english ? 'en' : 'fr',
     scope: english ? 'Public indexable page; initial HTML, HTTP and additional collection when enabled. No guarantee of ranking, indexing or AI citation.' : 'Page publique indexable ; HTML initial, HTTP et collecte complémentaire si activée. Aucune garantie de classement, d’indexation ou de citation IA.',
     coverage: results.reduce((counts, a) => ({...counts, [a.status]: (counts[a.status] || 0) + 1}), {}),
+    geoCoverage,
     truncation: english ? 'Tables are limited to 200 items per audit; see warnings. Conclusions use all analyzed items.' : 'Les tableaux sont limités à 200 éléments par audit ; voir les avertissements. Les conclusions utilisent tous les éléments analysés.',
     audits: results};
 }
