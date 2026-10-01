@@ -1,6 +1,6 @@
 # Lighthouse SEO & GEO
 
-[![Version](https://img.shields.io/badge/version-0.1.0-0969da)](#version-and-compatibility)
+[![Version](https://img.shields.io/badge/version-0.2.0-0969da)](#version-and-compatibility)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-and-compatibility)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-and-compatibility)
 [![Audits](https://img.shields.io/badge/audits-41%20Advanced%20%7C%2034%20Basic-7b61ff)](#basic-or-advanced)
@@ -53,7 +53,7 @@ Key advantages:
 
 ## Version and compatibility
 
-The current project version is **0.1.0**. It is an initial functional release: APIs, rules and report generation are already tested, but the project is not yet considered a stable 1.0 release and is not yet published on npm.
+The current project version is **0.2.0**. It is an initial functional release: APIs, rules and report generation are already tested, but the project is not yet considered a stable 1.0 release and is not yet published on npm.
 
 Currently validated compatibility:
 
