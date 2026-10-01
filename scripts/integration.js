@@ -29,7 +29,7 @@ try {
     assert.ok(lhr.categories['lighthouse-plugin-geo-audit']);
     assert.equal(lhr.categories['lighthouse-plugin-geo-audit'].score, page === 'good' ? 1 : 0.25);
     const custom = Object.values(lhr.audits).filter(a => /^(seo-|geo-)/.test(a.id));
-    assert.equal(custom.length, basicMode ? 28 : 35);
+    assert.equal(custom.length, basicMode ? 34 : 41);
     const normalized = JSON.parse(await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.findings.json`, 'utf8'));
     assert.equal(normalized.audits.length, custom.length);
     const executionErrors = normalized.audits.filter(a => a.status === 'erreur-execution');
