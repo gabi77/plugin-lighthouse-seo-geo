@@ -1,5 +1,14 @@
 # Lighthouse SEO & GEO
 
+[![Version](https://img.shields.io/badge/version-0.1.0-0969da)](#version-et-compatibilité)
+[![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-et-compatibilité)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-et-compatibilité)
+[![Audits](https://img.shields.io/badge/audits-35%20Advanced%20%7C%2028%20Basic-7b61ff)](#basic-ou-advanced-)
+[![Langues](https://img.shields.io/badge/langues-FR%20%7C%20EN-007acc)](#langue-du-rapport)
+[![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#deux-usages--cli-dédiée-et-plugin-lighthouse)
+[![License](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-CI%20%2B%20Chrome-2ea44f?logo=githubactions&logoColor=white)](#développement-tests-et-architecture)
+
 **Français** · [English](README.en.md)
 
 Version approfondie : **35 audits complémentaires**, rapports en français et en anglais, deux catégories Lighthouse et une collecte avancée facultative. Compatible avec Node.js **22.19+** et testé avec Lighthouse **13.5.0**.
