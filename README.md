@@ -1,6 +1,6 @@
 # Lighthouse SEO & GEO
 
-[![Version](https://img.shields.io/badge/version-0.1.0-0969da)](#version-et-compatibilité)
+[![Version](https://img.shields.io/badge/version-0.2.0-0969da)](#version-et-compatibilité)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-et-compatibilité)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-et-compatibilité)
 [![Audits](https://img.shields.io/badge/audits-41%20Advanced%20%7C%2034%20Basic-7b61ff)](#basic-ou-advanced-)
@@ -53,7 +53,7 @@ Le mode **Advanced** est le mode par défaut du lanceur `lighthouse-seo-geo`. Le
 
 ## Version et compatibilité
 
-La version actuelle du projet est **0.1.0**. Il s'agit d'une première version fonctionnelle : l'API, les règles et le format de rapport sont déjà testés, mais le projet n'est pas encore considéré comme une version 1.0 stable et n'est pas encore publié sur npm.
+La version actuelle du projet est **0.2.0**. Il s'agit d'une première version fonctionnelle : l'API, les règles et le format de rapport sont déjà testés, mais le projet n'est pas encore considéré comme une version 1.0 stable et n'est pas encore publié sur npm.
 
 Compatibilité actuellement validée :
 
