@@ -183,7 +183,9 @@ The generated `audit.site.json` checks only actually visited HTTP(S) pages on th
 - internal links returning HTTP errors;
 - canonical target availability and canonical redirects;
 - reciprocal hreflang links on target pages;
-- URLs that could not be verified within the crawl budget.
+- URLs that could not be verified within the crawl budget;
+- cross-page content similarity using local shingles/Jaccard, with an 85% review threshold that is not a search-engine penalty threshold;
+- consistency of repeated JSON-LD entities sharing the same `@id`.
 
 Cross-origin canonical and hreflang targets are reported but not fetched automatically. The crawler also enforces timeouts, per-page size limits, redirect limits and a maximum number of analyzed links per page.
 
@@ -197,7 +199,7 @@ The [complete rule catalog](docs/rules.en.md) describes each audit and its offic
 | Canonical and internationalization | HTML/HTTP canonical consistency, head placement, relative-URL guidance, local hreflang declarations and self-reference |
 | Content structure | Headings, HTML anchors, generic link labels, image alternatives and HTML language |
 | Structured data | JSON syntax, Schema.org context coverage, simple local `@id` resolution, selected Product/Offer/AggregateOffer/BreadcrumbList fields and Article recommendations |
-| GEO | Observable Google indexing/snippet prerequisites, agent-specific restrictions, publisher/author declarations, editorial dates and manual content review |
+| GEO | Observable Google indexing/snippet prerequisites, AI crawler policy separation, entity identity/linking, author/publisher consistency, editorial dates, multimodal readiness, main-content structure, agentic readiness, Bing/Copilot controls and manual content review |
 | Advanced rendering | Initial/rendered text, metadata differences and HTTP/robots/noindex coverage summary |
 | Site files | robots.txt retrieval and syntax, per-agent decisions, XML sitemaps and optional llms.txt |
 
@@ -207,13 +209,13 @@ Rich-result requirements, recommendations and editorial heuristics are distingui
 
 | File | What is checked | Limits and interpretation |
 |---|---|---|
-| `robots.txt` | HTTP response, lines, User-agent groups, paths, unsupported Google directives, Sitemap declarations; separate decisions for Googlebot, bingbot, OAI-SearchBot and GPTBot | 8 seconds, 500 KiB, five same-origin redirects. Missing files are not penalized. |
+| `robots.txt` | HTTP response, lines, User-agent groups, paths, unsupported Google directives, Sitemap declarations; documented matrix for Google, Bing, OpenAI, Anthropic and Perplexity search/training/user-fetch agents | 8 seconds, 500 KiB, five same-origin redirects. Missing files are not penalized. |
 | XML sitemaps | robots.txt declarations, `/sitemap.xml`, `/sitemaps.xml`, indexes, gzip, XML namespace, absolute URLs, duplicate entries, fragments, `lastmod` dates and presence of the audited URL | Six fetched files total, one index level, 2 MiB decompressed per file, eight seconds and five redirects per fetch. Cross-origin and over-budget files remain unverified. |
 | `llms.txt` | Optional root `/llms.txt`, Markdown parsing, initial H1 and HTTP(S) links | Linked pages are not fetched. No score penalty when missing and no guarantee of AI citation. |
 
 All three file diagnostics are informational and excluded from scores. A sitemap can have any filename or be submitted separately in Search Console. Absence from conventional paths does not prove that no sitemap exists. The tool does not crawl listed content URLs, validate image/video extensions, or prove the truthfulness of modification dates. Its collection budget is intentionally lower than Google's 50,000-entry / 50 MB uncompressed limit.
 
-Retrieval uses a diagnostic User-Agent and no browser cookies. Inaccessible files, HTML challenges, network failures and unsupported formats remain explicitly unverified. An allow rule does not prove that the WAF/CDN permits actual robot IP addresses. GPTBot training policy is independent of OAI-SearchBot search policy.
+Retrieval uses a diagnostic User-Agent and no browser cookies. Inaccessible files, HTML challenges, network failures and unsupported formats remain explicitly unverified. An allow rule does not prove that the WAF/CDN permits actual robot IP addresses. Search, training and user-triggered policies are kept separate. Blocking GPTBot, ClaudeBot or Google-Extended is not treated as a GEO score failure.
 
 References: [Google robots.txt specification](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec), [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap), [llms.txt proposal](https://llmstxt.org/), [Google AI features](https://developers.google.com/search/docs/appearance/ai-features).
 
@@ -237,7 +239,7 @@ Normalized JSON retains stable machine status codes across languages to preserve
 | `non-applicable` | Not applicable |
 | `erreur-execution` | Audit execution error |
 
-The `language` field identifies localized report text. Evidence tables are limited to 200 items; warnings identify truncation, while rule conclusions use all analyzed items. Source line numbers refer to initial HTML, not the rendered DOM. Reports can contain private page content; review them before sharing.
+The `language` field identifies localized report text. The normalized JSON also exposes `geoCoverage` groups (`technical`, `crawlerPolicy`, `entities`, `multimodal`, `agentic`, `manual`) without turning coverage into a predictive AI-visibility score. Evidence tables are limited to 200 items; warnings identify truncation, while rule conclusions use all analyzed items. Source line numbers refer to initial HTML, not the rendered DOM. Reports can contain private page content; review them before sharing.
 
 ## Direct Lighthouse use
 
