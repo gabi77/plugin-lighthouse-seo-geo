@@ -28,7 +28,7 @@ export default class GoogleAccess extends Audit {
       {element: 'Indexation et citation', priority: 'Non vérifié', observation: 'Non déductibles de cet audit', correction: 'Utiliser Inspection de l’URL et les rapports Search Console pour le statut d’indexation.'},
     ];
     return {score: null, displayValue: google.allowed === undefined ? 'Couverture partielle : robots.txt non vérifié' : 'Prérequis locaux uniquement',
-      details: table(items.map(item => ({...item, expected: 'Distinguer permission d’exploration, directive d’indexation et indexation réelle',
+      details: table(items.map(item => ({...item, basis: 'Diagnostic ou recommandation', expected: 'Distinguer permission d’exploration, directive d’indexation et indexation réelle',
         reference: {type: 'link', url: 'https://developers.google.com/search/docs/appearance/ai-features', text: 'Google Search Central'}})))};
   }
 }
