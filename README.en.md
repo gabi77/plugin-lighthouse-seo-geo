@@ -4,6 +4,75 @@
 
 **35 complementary audits**, French and English reports, two Lighthouse categories and an optional advanced collector. Requires **Node.js 22.19+** and Chrome/Chromium; tested with **Lighthouse 13.5.0**.
 
+## At a glance
+
+| Item | Value |
+|---|---|
+| Current version | **0.1.0** |
+| Status | Active development |
+| Tested Lighthouse version | **13.5.0** |
+| Node.js | **22.19+** |
+| Browser | Chrome / Chromium |
+| Basic mode audits | **28** |
+| Advanced mode audits | **35** |
+| Languages | Français / English |
+| Reports | HTML, Lighthouse JSON, normalized JSON |
+| License | MIT |
+| npm publication | Not published yet |
+
+> The CLI version is read directly from `package.json`: `lighthouse-seo-geo --version`.
+
+## Why use Lighthouse SEO & GEO?
+
+Native Lighthouse already covers many technical fundamentals. This project adds a specialized audit layer for **technical SEO**, **structured data**, **indexability**, **GEO / visibility in search and AI-powered experiences**, and site files that affect crawling.
+
+Key advantages:
+
+- **SEO + GEO in one audit** with two dedicated Lighthouse categories.
+- **35 checks in Advanced mode**, covering metadata, canonical, hreflang, robots directives, indexability, structured data, JavaScript rendering, robots.txt, XML sitemaps and llms.txt.
+- **28 checks in Basic mode** usable as Lighthouse plugins without additional network collection.
+- **Bilingual reports** in French or English while keeping stable machine identifiers.
+- **Explainable diagnostics**: each rule exposes the finding, observed evidence, remediation and documentation reference.
+- **Official references** including Google Search Central, Lighthouse documentation, RFC 9309, W3C, OpenAI and other relevant primary sources.
+- **No arbitrary SEO folklore**: no penalty for word count, title length, H1 count or missing llms.txt.
+- **Standalone CLI + Lighthouse plugin** using the same rule engine.
+- **CI/CD-friendly output**: HTML for humans and JSON for automation.
+- **Explicit coverage states**: passed, anomaly, informational, partial, manual, not applicable or execution error.
+- **Designed to evolve** with separated rules, translations and reference catalogs.
+
+### Basic or Advanced?
+
+| Feature | Basic | Advanced |
+|---|:---:|:---:|
+| Page SEO/GEO audits | ✅ | ✅ |
+| Dedicated Lighthouse categories | ✅ | ✅ |
+| French / English | ✅ | ✅ |
+| Initial HTML analysis | ✅ | ✅ |
+| Custom collection | — | ✅ |
+| Initial/rendered comparison | — | ✅ |
+| robots.txt | — | ✅ |
+| XML sitemaps | — | ✅ |
+| llms.txt | — | ✅ |
+| Advanced coverage summary | — | ✅ |
+| Audit count | **28** | **35** |
+
+**Advanced** is the default mode of the `lighthouse-seo-geo` launcher. **Basic** is useful when you want to stay closer to the standard Lighthouse plugin mechanism or avoid additional requests.
+
+## Version and compatibility
+
+The current project version is **0.1.0**. It is an initial functional release: APIs, rules and report generation are already tested, but the project is not yet considered a stable 1.0 release and is not yet published on npm.
+
+Currently validated compatibility:
+
+- Node.js **22.19 or newer**;
+- Lighthouse **13.5.0**;
+- locally installed Chrome or Chromium;
+- Linux/macOS/Windows execution where Chrome is available;
+- `CHROME_PATH` can explicitly select the Chrome executable;
+- `--no-sandbox` remains an explicit option for containers that require it.
+
+Lighthouse upgrades should be accompanied by integration tests to validate plugin APIs, gatherers and report rendering.
+
 ## Install and run
 
 Clone this private repository with an authorized account, then run:
