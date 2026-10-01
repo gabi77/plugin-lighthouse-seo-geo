@@ -17,6 +17,9 @@ export default class RobotsAudit extends Audit {
         element: `${d.agent}${d.line > 0 ? ` — ligne ${d.line}` : ''}`,
         observation: `${d.allowed === undefined ? 'Non vérifié' : d.allowed ? 'Autorisé par robots.txt' : 'Interdit par robots.txt'} — ${d.purpose}`,
         priority: d.allowed === undefined ? 'Non vérifié' : 'Information',
+        basis: 'Diagnostic ou recommandation',
+        expected: 'Politique robots.txt cohérente avec l’objectif d’exploration du robot concerné',
+        reference: {type: 'link', url: 'https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec', text: 'Google Search Central'},
         correction: robots.state === 'unknown' ? `${robots.reason}. Vérifier ${robots.url}.` :
           'Comparer à votre politique. Vérifier séparément WAF/CDN, authentification et logs des vrais robots.',
       })))};
