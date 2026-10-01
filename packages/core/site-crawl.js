@@ -54,7 +54,7 @@ async function fetchPage(url, origin, fetcher, limits) {
         redirect: 'manual',
         signal: AbortSignal.timeout(limits.timeoutMs),
         headers: {
-          'user-agent': 'lighthouse-seo-geo/0.1.0 (+bounded-site-crawl)',
+          'user-agent': 'lighthouse-seo-geo/0.2.0 (+bounded-site-crawl)',
           accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
         },
       });
