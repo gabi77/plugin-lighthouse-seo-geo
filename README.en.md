@@ -3,7 +3,7 @@
 [![Version](https://img.shields.io/badge/version-0.1.0-0969da)](#version-and-compatibility)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-and-compatibility)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-and-compatibility)
-[![Audits](https://img.shields.io/badge/audits-35%20Advanced%20%7C%2028%20Basic-7b61ff)](#basic-or-advanced)
+[![Audits](https://img.shields.io/badge/audits-41%20Advanced%20%7C%2034%20Basic-7b61ff)](#basic-or-advanced)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optional-2ea44f)](#optional-cross-page-crawl)
 [![Languages](https://img.shields.io/badge/languages-FR%20%7C%20EN-007acc)](#install-and-run)
 [![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#two-entry-points-standalone-cli-and-lighthouse-plugins)
@@ -151,7 +151,7 @@ lighthouse-seo-geo --version
 
 The npm global executable directory must be on your `PATH` and writable for `npm link`. Running the file with `node` requires no global installation. Keep the repository and its dependencies: the linked command uses them. This package is not published on npm yet; do not assume `npx lighthouse-seo-geo` will download this project.
 
-`npm run audit -- <URL> ...` remains supported. Options can precede or follow the URL. `--mode advanced` (default) runs 35 audits, including site-file diagnostics; `--mode basic` runs 28 plugin audits; `--basic` remains an alias. Both modes support `--lang fr|en`.
+`npm run audit -- <URL> ...` remains supported. Options can precede or follow the URL. `--mode advanced` (default) runs 41 audits, including site-file diagnostics; `--mode basic` runs 28 plugin audits; `--basic` remains an alias. Both modes support `--lang fr|en`.
 
 **2. Plugins within Lighthouse**, from the repository:
 
