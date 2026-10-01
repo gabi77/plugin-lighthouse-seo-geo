@@ -1,0 +1,67 @@
+import {message} from 'lighthouse-seo-geo-core/i18n.js';
+const title = message('geo.category', "GEO", "GEO");
+const description = message('geo.description', "Score limité à HTTP/directives Google et extraits. Lire les diagnostics de couverture : aucun score prédictif de classement ou de citation IA.", "Score limited to HTTP/Google directives and snippets. Read coverage diagnostics: this is not a prediction of ranking or AI citation.");
+const plugin = {
+  "audits": [
+    {
+      "path": "lighthouse-plugin-geo-audit/audits/geo-indexability.js"
+    },
+    {
+      "path": "lighthouse-plugin-geo-audit/audits/geo-snippet-eligibility.js"
+    },
+    {
+      "path": "lighthouse-plugin-geo-audit/audits/geo-snippet-controls.js"
+    },
+    {
+      "path": "lighthouse-plugin-geo-audit/audits/geo-identity-signals.js"
+    },
+    {
+      "path": "lighthouse-plugin-geo-audit/audits/geo-date-signals.js"
+    },
+    {
+      "path": "lighthouse-plugin-geo-audit/audits/geo-content-review.js"
+    }
+  ],
+  "category": {
+    "title": {
+      "i18nId": "lighthouse-seo-geo | geo.category",
+      "formattedDefault": "GEO"
+    },
+    "description": {
+      "i18nId": "lighthouse-seo-geo | geo.description",
+      "formattedDefault": "Score limited to HTTP/Google directives and snippets. Read coverage diagnostics: this is not a prediction of ranking or AI citation."
+    },
+    "supportedModes": [
+      "navigation"
+    ],
+    "auditRefs": [
+      {
+        "id": "geo-indexability",
+        "weight": 3
+      },
+      {
+        "id": "geo-snippet-eligibility",
+        "weight": 1
+      },
+      {
+        "id": "geo-snippet-controls",
+        "weight": 0
+      },
+      {
+        "id": "geo-identity-signals",
+        "weight": 0
+      },
+      {
+        "id": "geo-date-signals",
+        "weight": 0
+      },
+      {
+        "id": "geo-content-review",
+        "weight": 0
+      }
+    ]
+  }
+};
+plugin.category.title = title;
+plugin.category.description = description;
+export default plugin;

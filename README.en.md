@@ -1,0 +1,111 @@
+# Lighthouse SEO & GEO
+
+[Français](README.md) · **English**
+
+**35 complementary audits**, French and English reports, two Lighthouse categories and an optional advanced collector. Requires **Node.js 22.19+** and Chrome/Chromium; tested with **Lighthouse 13.5.0**.
+
+## Install and run
+
+Clone this private repository with an authorized account, then run:
+
+```bash
+npm ci
+npm run audit -- https://www.lemonde.fr/ --lang en --output reports/lemonde-en
+npm run audit -- https://www.lemonde.fr/ --lang fr --output reports/lemonde-fr
+```
+
+These URLs are usage examples, not published test results. Set `CHROME_PATH` to the browser executable if necessary. The launcher starts a temporary browser and generates:
+
+- `audit.report.html`: Lighthouse report for your browser;
+- `audit.report.json`: complete Lighthouse results;
+- `audit.findings.json`: normalized findings and verification coverage.
+
+Repeating a run in the same output directory overwrites its reports. French is the launcher's default. `--lang en` selects English categories, titles, explanations, table headings, observations and corrections. Quoted page evidence retains its original language. Programmatic callers can use `auditUrl(url, {language: 'en', output: 'reports/site'})` from `scripts/audit.js`.
+
+`--basic` runs the 28 plugin audits without the custom collector or additional requests for robots.txt, sitemaps or llms.txt. Advanced mode adds seven diagnostics and supports navigation audits only. It does not automatically integrate into Chrome DevTools or PageSpeed Insights. `--no-sandbox` is available explicitly for containers that require it; it is not enabled by default.
+
+## What the report checks
+
+The [complete rule catalog](docs/rules.en.md) describes each audit and its official reference. Findings include evidence, an expected criterion, the basis of the check, a suggested action and a documentation link. JSON-LD findings include property paths and the initial HTML block's line number where available.
+
+| Area | Checks |
+|---|---|
+| Metadata and indexing | Title, description, HTML canonical, HTTP status, Googlebot directives, conflicts and preview parameters |
+| Canonical and internationalization | HTML/HTTP canonical consistency, head placement, relative-URL guidance, local hreflang declarations and self-reference |
+| Content structure | Headings, HTML anchors, generic link labels, image alternatives and HTML language |
+| Structured data | JSON syntax, Schema.org context coverage, simple local `@id` resolution, selected Product/Offer/AggregateOffer/BreadcrumbList fields and Article recommendations |
+| GEO | Observable Google indexing/snippet prerequisites, agent-specific restrictions, publisher/author declarations, editorial dates and manual content review |
+| Advanced rendering | Initial/rendered text, metadata differences and HTTP/robots/noindex coverage summary |
+| Site files | robots.txt retrieval and syntax, per-agent decisions, XML sitemaps and optional llms.txt |
+
+Rich-result requirements, recommendations and editorial heuristics are distinguished. References point to Google where appropriate, or to W3C, OpenAI, RFCs and the llms.txt proposal for their respective subjects.
+
+## Site-file diagnostics
+
+| File | What is checked | Limits and interpretation |
+|---|---|---|
+| `robots.txt` | HTTP response, lines, User-agent groups, paths, unsupported Google directives, Sitemap declarations; separate decisions for Googlebot, bingbot, OAI-SearchBot and GPTBot | 8 seconds, 500 KiB, five same-origin redirects. Missing files are not penalized. |
+| XML sitemaps | robots.txt declarations, `/sitemap.xml`, `/sitemaps.xml`, indexes, gzip, XML namespace, absolute URLs, duplicate entries, fragments, `lastmod` dates and presence of the audited URL | Six fetched files total, one index level, 2 MiB decompressed per file, eight seconds and five redirects per fetch. Cross-origin and over-budget files remain unverified. |
+| `llms.txt` | Optional root `/llms.txt`, Markdown parsing, initial H1 and HTTP(S) links | Linked pages are not fetched. No score penalty when missing and no guarantee of AI citation. |
+
+All three file diagnostics are informational and excluded from scores. A sitemap can have any filename or be submitted separately in Search Console. Absence from conventional paths does not prove that no sitemap exists. The tool does not crawl listed content URLs, validate image/video extensions, or prove the truthfulness of modification dates. Its collection budget is intentionally lower than Google's 50,000-entry / 50 MB uncompressed limit.
+
+Retrieval uses a diagnostic User-Agent and no browser cookies. Inaccessible files, HTML challenges, network failures and unsupported formats remain explicitly unverified. An allow rule does not prove that the WAF/CDN permits actual robot IP addresses. GPTBot training policy is independent of OAI-SearchBot search policy.
+
+References: [Google robots.txt specification](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec), [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap), [llms.txt proposal](https://llmstxt.org/), [Google AI features](https://developers.google.com/search/docs/appearance/ai-features).
+
+## Interpreting scores and coverage
+
+The scored profile assumes a **public page intended for indexing**. An intentional `noindex` on an account, basket or staging page therefore fails that indexing check; this does not recommend removing it without considering the page's purpose.
+
+The advanced SEO score measures only the listed automated checks. The GEO score covers **two observable Google prerequisites**: HTTP/indexing directives and snippet eligibility. A score of 100 does not mean the page is indexed, cited or optimized for every AI system. Editorial advice, robots policies and the site-file diagnostics do not contribute to this score.
+
+There are no arbitrary word-count, title-length, H1, FAQ or external-source quotas. Authors and dates depend on context. Missing JSON-LD declarations do not prove that the information is missing from the visible page. Structured-data checks do not provide exhaustive rich-result certification.
+
+Normalized JSON retains stable machine status codes across languages to preserve integrations:
+
+| Code | Meaning |
+|---|---|
+| `conforme-au-controle` | Passed the specific check |
+| `anomalie` | Check failed |
+| `informatif` | Informational diagnostic |
+| `partiel` | Partial verification |
+| `manuel` | Manual review |
+| `non-applicable` | Not applicable |
+| `erreur-execution` | Audit execution error |
+
+The `language` field identifies localized report text. Evidence tables are limited to 200 items; warnings identify truncation, while rule conclusions use all analyzed items. Source line numbers refer to initial HTML, not the rendered DOM. Reports can contain private page content; review them before sharing.
+
+## Direct Lighthouse use
+
+After `npm ci`, create the output directory and run:
+
+```bash
+npx lighthouse https://www.lemonde.fr/ --config-path=./config/basic.js --locale=en-US --output=html --output=json --output-path=./reports/basic
+npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --locale=fr --output=html --output=json --output-path=./reports/advanced
+```
+
+`lighthouse-plugin-seo-advanced` and `lighthouse-plugin-geo-audit` are local npm workspace modules sharing `lighthouse-seo-geo-core`. **They are not published on npm yet.** Advanced configuration composes their audits directly and adds the seven custom diagnostics.
+
+## Development and validation
+
+```bash
+npm run build
+npm test
+npm run test:integration
+```
+
+Unit tests cover HTML rules, localization, file parsing, retrieval failures, gzip and discovery budgets. Integration tests run real Lighthouse/Chrome against local correct and incorrect fixtures, and basic mode, in both languages: six runs, 35 advanced or 28 basic audits. For containerized integration tests only, set `CHROME_NO_SANDBOX=1` if needed. GitHub CI retains integration reports for seven days; it does not publish packages or deploy anything.
+
+Edit French rule implementations and `packages/core/i18n/en.json`, then run `npm run build`. English modules under `en/` are generated by translating source literals and template fragments, preserving interpolated page evidence. Do not edit generated modules directly. Audit languages are selected per invocation; concurrent reports do not share mutable language settings. Add appropriate tests and cite official documentation for new checks.
+
+## Scope limitations
+
+- Single-page audit, not a site crawler: no cross-page duplication, broken-link crawl or reciprocal hreflang verification.
+- Canonical declarations are compared locally; targets and Google's selected canonical are not verified.
+- JSON-LD only, with limited contexts and profiles; no exhaustive Schema.org, Microdata/RDFa or factual validation.
+- Rendered main text is capped at 200,000 characters; no clicks, scrolling, iframe or consent-manager interaction.
+- No access to actual WAF/CDN logs, Search Console or search engines' internal systems.
+- Compatibility is validated for Lighthouse 13.5.0; upgrades require integration testing.
+
+[Official Lighthouse plugin documentation](https://github.com/GoogleChrome/lighthouse/blob/main/docs/plugins.md). MIT license: [LICENSE](LICENSE).

@@ -1,1 +1,165 @@
-# plugin-lighthouse-seo-geo
+# Lighthouse SEO & GEO
+
+**Français** · [English](README.en.md)
+
+Version approfondie : **35 audits complémentaires**, rapports en français et en anglais, deux catégories Lighthouse et une collecte avancée facultative. Compatible avec Node.js **22.19+** et testé avec Lighthouse **13.5.0**.
+
+## Installation et premier audit
+
+Cloner ce dépôt avec un compte autorisé (le dépôt est privé), puis :
+
+```bash
+npm ci
+npm run audit -- https://www.lemonde.fr/
+```
+
+Chrome/Chromium doit être installé. Si nécessaire, définir `CHROME_PATH` avec son chemin complet. Le script lance un navigateur éphémère, charge une seule page et écrit :
+
+- `reports/audit.report.html` : rapport à ouvrir dans le navigateur ;
+- `reports/audit.report.json` : résultats Lighthouse complets ;
+- `reports/audit.findings.json` : constats normalisés et couverture explicite (conforme au contrôle, anomalie, informatif, partiel, manuel, non applicable).
+
+Une nouvelle exécution remplace ces fichiers. Pour conserver plusieurs audits :
+
+```bash
+npm run audit -- https://www.lemonde.fr/ --output reports/lemonde
+npm run audit -- https://www.lemonde.fr/ --basic --output reports/lemonde-basic
+```
+
+`--basic` active uniquement les plugins, sans requête complémentaire vers robots.txt, les sitemaps ou llms.txt ni collecte personnalisée. Pour un conteneur qui l’exige, `--no-sandbox` est disponible explicitement ; il n’est pas activé par défaut. Les pages et extraits audités figurent dans les rapports : ne pas publier un rapport d’une page privée sans le vérifier.
+
+Le mode avancé est limité aux navigations Lighthouse. Il ne s’injecte pas automatiquement dans l’interface DevTools de Chrome ou dans PageSpeed Insights.
+
+## Langue du rapport
+
+```bash
+npm run audit -- https://www.lemonde.fr/ --lang fr --output reports/lemonde-fr
+npm run audit -- https://www.lemonde.fr/ --lang en --output reports/lemonde-en
+```
+
+Le lanceur utilise le français par défaut. `--lang en` traduit les catégories, titres, descriptions, colonnes, observations et conseils, dans les rapports HTML et JSON. Le contenu de la page cité comme preuve reste dans sa langue d’origine. Avec Lighthouse directement, utiliser `--locale=fr` ou `--locale=en-US`. L’API `auditUrl(url, {language: 'en'})` permet le même choix sans variable globale.
+
+Les identifiants des audits et les codes `status`/`coverage` du JSON normalisé restent stables dans les deux langues pour préserver les intégrations : `conforme-au-controle`, `anomalie`, `informatif`, `partiel`, `manuel`, `non-applicable`, `erreur-execution`. Les textes du rapport et son champ `language` indiquent la langue choisie.
+
+## Fichiers du site — mode avancé
+
+| Fichier | Contrôles | Limites et interprétation |
+|---|---|---|
+| `robots.txt` | Statut HTTP, lignes et groupes User-agent, chemins, directives Google non reconnues, déclarations Sitemap, autorisations par robot | 8 s, 500 Kio, 5 redirections de même origine. Fichier absent : aucune pénalité. |
+| Sitemaps XML | Déclarations de robots.txt, `/sitemap.xml` et `/sitemaps.xml`, index, gzip, XML/espace de noms, URL absolues, doublons, fragments, dates `lastmod`, présence de la page auditée | 6 fichiers au total, profondeur 1, 2 Mio décompressés par fichier, 8 s et 5 redirections par récupération. Les fichiers externes ou dépassant ces limites restent non vérifiés. |
+| `llms.txt` | Recherche à `/llms.txt`, titre initial H1, analyse Markdown et liens HTTP(S) | Facultatif, hors score ; les liens ne sont pas visités. Aucune garantie de référencement ou de citation IA. |
+
+Les trois diagnostics restent hors score. Les sitemaps n’ont pas de nom imposé : une absence aux chemins usuels ne prouve pas une absence globale. Les URL de contenu ne sont pas explorées et les extensions images/vidéos ne sont pas validées. Les limites de cet outil sont distinctes des limites Google de 50 000 entrées / 50 Mo non compressés. Les erreurs de collecte et les lignes problématiques sont documentées dans le rapport.
+
+Références : [robots.txt — Google](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec), [sitemaps — Google](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap), [proposition llms.txt](https://llmstxt.org/), [fonctionnalités IA — Google](https://developers.google.com/search/docs/appearance/ai-features).
+
+## Précision des diagnostics
+
+Le [référentiel complet](docs/rules.md) détaille chaque règle, son périmètre, sa pondération et sa documentation officielle. Dans le rapport, les constats exposent la preuve, la valeur attendue, la nature du contrôle, la correction et un lien vers la référence. Pour le JSON-LD, les chemins de propriétés et la ligne du bloc sont indiqués. Une exigence de résultat enrichi est distinguée d’une recommandation ou d’une heuristique. Les liens W3C, OpenAI ou RFC sont conservés lorsque ce sont les sources appropriées.
+
+## Contrôles
+
+| Catégorie | Audit | Nature |
+|---|---|---|
+| SEO | Titre unique et non vide | Noté, poids 2 |
+| SEO | Description unique et non vide | Noté, poids 1 |
+| SEO | Canonical HTML locale | Noté si déclarée, poids 2 |
+| SEO | Statut HTTP et directives d’indexation Googlebot | Noté, poids 3 |
+| SEO | Structure H1–H6 | Informatif |
+| SEO | Liens HTML et libellés | Informatif |
+| SEO | Langue HTML | Noté, poids 1 ; bonne pratique HTML/accessibilité |
+| SEO | Déclarations hreflang locales | Noté si applicable, poids 1 |
+| SEO | Syntaxe JSON des blocs JSON-LD | Noté si applicable, poids 2 |
+| SEO | Types JSON-LD et conseils par profil | Informatif |
+| GEO | Prérequis locaux d’indexation Google | Noté, poids 3 |
+| GEO | Absence de désactivation totale des extraits Google | Noté, poids 1 |
+| GEO | Inventaire des restrictions d’extraits par agent | Informatif |
+| GEO | Signaux d’identité auteur/organisation | Informatif |
+| GEO | Dates éditoriales déclarées | Informatif |
+| GEO | Pertinence, exactitude et sources du contenu | Manuel |
+| GEO avancé | Politique robots.txt par robot | Informatif |
+| GEO avancé | Texte HTML initial et texte rendu | Informatif |
+| SEO | Contradictions robots entre HTML et HTTP | Diagnostic |
+| SEO | Valeurs max-snippet / max-image-preview / max-video-preview | Noté si applicable |
+| SEO | Canonical HTML / en-têtes Link | Noté si applicable |
+| SEO | Emplacement canonical et recommandation d’URL absolue | Noté ; URL relative = avertissement |
+| SEO | Référence hreflang à la page elle-même | Diagnostic |
+| SEO | Alternatives textuelles des images | Revue contextualisée |
+| SEO | Ancres génériques | Heuristique, hors score |
+| SEO | Contexte JSON-LD et limites d’interprétation | Diagnostic |
+| SEO | Champs de base Product | Validation partielle documentée |
+| SEO | Prix Offer / AggregateOffer | Noté si vérifiable |
+| SEO | Champs BreadcrumbList | Noté si applicable |
+| SEO | Recommandations Article | Hors score |
+| SEO avancé | Syntaxe et récupération robots.txt | Diagnostic |
+| SEO avancé | Découverte et structure des sitemaps XML | Diagnostic |
+| GEO avancé | llms.txt facultatif | Diagnostic |
+| SEO avancé | Métadonnées initiales / rendues | Diagnostic |
+| GEO avancé | Synthèse HTTP / robots / noindex et couverture | Diagnostic |
+
+Les règles analysent le **HTML initial** sauf mention explicite du rendu. Les lignes indiquées correspondent au document initial, pas au DOM après JavaScript. Les tableaux sont limités à 200 éléments avec avertissement en cas de dépassement.
+
+## Interpréter les scores
+
+Le profil est celui d’une **page publique destinée à l’indexation**. Un `noindex` légitime sur une page de compte, de panier ou de staging échouera donc au contrôle d’indexabilité : ce n’est pas une recommandation de le retirer sans contexte.
+
+Le score SEO avancé mesure seulement les contrôles automatisables listés. Le score GEO mesure **deux prérequis Google observables** : réponse HTTP/directives d’indexation et autorisation des extraits. **100/100 ne signifie pas « optimisé pour toutes les IA »**, ni indexé, ni cité. Les diagnostics robots et les conseils éditoriaux ne participent pas à ce score. Le test d’indexabilité est volontairement rappelé dans les deux catégories.
+
+Aucun quota de mots, de H1, de FAQ, de sources externes ou de longueur de titre n’est imposé. L’absence de `llms.txt` n’est pas pénalisée. Les dates/auteurs sont contextualisés ; leur absence dans le JSON-LD ne prouve pas leur absence sur la page. Les champs suggérés pour Product, Article ou Organization ne constituent pas une validation exhaustive des résultats enrichis.
+
+Un fichier robots inaccessible, trop volumineux, un challenge HTML, une erreur réseau ou une redirection inter-origine produisent **« Non vérifié »**. La collecte envoie un User-Agent de diagnostic propre, sans usurper un robot et sans cookies de navigateur. Une réponse 404/410 est traitée comme absence de règles. Ce diagnostic ne prouve pas que le WAF autorise les IP réelles des robots. Les politiques de recherche et d’entraînement sont indépendantes : bloquer GPTBot n’est pas pénalisé.
+
+## Utilisation Lighthouse directe
+
+Depuis le dépôt après `npm ci` :
+
+```bash
+npx lighthouse https://www.lemonde.fr/ --config-path=./config/basic.js --output=html --output=json --output-path=./reports/basic
+npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --output=html --output=json --output-path=./reports/advanced
+```
+
+Créer le dossier de sortie auparavant si nécessaire. Les deux plugins sont de véritables modules npm locaux : `lighthouse-plugin-seo-advanced` et `lighthouse-plugin-geo-audit`. Ils partagent `lighthouse-seo-geo-core`. **Ils ne sont pas encore publiés sur npm** ; utiliser le dépôt et ses workspaces. Le verrou npm garantit la version testée. La configuration avancée compose leurs audits directement afin d’ajouter les sept audits utilisant un gatherer personnalisé.
+
+## Développement et tests
+
+```bash
+npm test
+npm run test:integration
+```
+
+Le test d’intégration démarre un serveur local et exécute réellement Lighthouse/Chrome sur une page correcte, une page incorrecte et les plugins sans collecte avancée, dans les deux langues (six exécutions). Il vérifie les catégories, les 35/28 audits, les erreurs de collecte, les scores, le contenu ajouté par JavaScript et la distinction OAI-SearchBot/GPTBot. En conteneur uniquement, on peut définir `CHROME_NO_SANDBOX=1` pour ce test.
+
+La CI GitHub exécute les tests et conserve les rapports d’intégration comme artifacts pendant 7 jours. Aucune publication npm ni déploiement automatique.
+
+Structure :
+
+- `packages/core/` : analyse HTML, règles, conversion en audits Lighthouse et robots.txt ;
+- `packages/seo/`, `packages/geo/` : entrées de plugins et audits ;
+- `config/`, `gatherers/` : configurations et collecte complémentaire ;
+- `scripts/` : exécution et intégration ;
+- `test/` : cas limites et pages de référence.
+
+Pour ajouter une règle, modifier `packages/core/rules.js` ou `packages/core/detailed-rules.js`, écrire les tests compléter les traductions dans `packages/core/i18n/en.json`, puis exécuter `npm run build` pour régénérer les modules anglais, les plugins et les référentiels. Ne pas modifier directement les dossiers `en/` générés. La génération traduit uniquement les littéraux du code, jamais les preuves extraites d’une page. Les règles doivent citer leur documentation officielle et distinguer exigences, recommandations et heuristiques.
+
+## Limites et suite possible
+
+- Audit d’une URL, pas un crawler de site : pas de déduplication inter-pages, de vérification des liens cassés, ni de réciprocité hreflang.
+- Canonical HTML et HTTP comparées ; pas de validation de cible ni de la canonical retenue par Google.
+- JSON-LD : syntaxe, contexte, références locales simples et contrôles Product/Offer/AggregateOffer/BreadcrumbList ; Article reste une recommandation. Pas de validation exhaustive Schema.org, de Microdata/RDFa, ni de vérification factuelle du contenu.
+- Capture du texte principal rendu limitée à 200 000 caractères ; pas de clic, défilement, iframe ou interaction avec une CMP. La comparaison ne mesure pas la capacité réelle de chaque moteur à exécuter JavaScript.
+- robots.txt : récupération limitée à 8 secondes, 500 Kio, 5 redirections de même origine. L’analyse déléguée à `robots-parser` reste à confronter à chaque implémentation de moteur pour les cas particuliers.
+- HTTP et directives observés dans notre navigateur : pas d’accès aux journaux WAF/CDN, Search Console ou outils internes des moteurs.
+- Compatibilité validée pour Lighthouse 13.5.0 ; toute montée de version doit relancer les tests d’intégration.
+
+Prochaines extensions possibles : crawl limité de canonical/hreflang, profils Magento produit/catégorie, historique de rapports et extension des profils de données structurées.
+
+## Références
+
+- [Plugins Lighthouse](https://github.com/GoogleChrome/lighthouse/blob/main/docs/plugins.md)
+- [Prérequis techniques Google](https://developers.google.com/search/docs/essentials/technical)
+- [Fonctionnalités IA et sites web](https://developers.google.com/search/docs/appearance/ai-features)
+- [Robots OpenAI](https://developers.openai.com/api/docs/bots)
+- [Données structurées Google](https://developers.google.com/search/docs/appearance/structured-data/sd-policies)
+- [RFC 9309 — robots.txt](https://www.rfc-editor.org/rfc/rfc9309)
+
+Licence MIT, voir [LICENSE](./LICENSE).
