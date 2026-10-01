@@ -13,24 +13,6 @@
 
 Version approfondie : **35 audits complémentaires**, rapports en français et en anglais, deux catégories Lighthouse et une collecte avancée facultative. Compatible avec Node.js **22.19+** et testé avec Lighthouse **13.5.0**.
 
-## En un coup d'œil
-
-| Élément | Valeur |
-|---|---|
-| Version actuelle | **0.1.0** |
-| Statut | Développement actif |
-| Lighthouse testé | **13.5.0** |
-| Node.js | **22.19+** |
-| Navigateurs | Chrome / Chromium |
-| Audits — mode Basic | **28** |
-| Audits — mode Advanced | **35** |
-| Langues | Français / English |
-| Rapports | HTML, JSON Lighthouse, JSON normalisé |
-| Licence | MIT |
-| Publication npm | Pas encore publiée |
-
-> La version affichée par la CLI provient directement de `package.json` : `lighthouse-seo-geo --version`.
-
 ## Pourquoi utiliser Lighthouse SEO & GEO ?
 
 Lighthouse natif couvre déjà de nombreux fondamentaux techniques. Ce projet ajoute une couche spécialisée destinée aux audits **SEO technique**, **données structurées**, **indexabilité**, **GEO / visibilité dans les moteurs et fonctions IA**, ainsi qu'aux fichiers qui influencent l'exploration d'un site.
@@ -297,17 +279,31 @@ Structure :
 
 Pour ajouter une règle, modifier `packages/core/rules.js` ou `packages/core/detailed-rules.js`, écrire les tests compléter les traductions dans `packages/core/i18n/en.json`, puis exécuter `npm run build` pour régénérer les modules anglais, les plugins et les référentiels. Ne pas modifier directement les dossiers `en/` générés. La génération traduit uniquement les littéraux du code, jamais les preuves extraites d’une page. Les règles doivent citer leur documentation officielle et distinguer exigences, recommandations et heuristiques.
 
-## Limites et suite possible
+## Ce que le plugin ne fait pas encore
 
-- Audit d’une URL, pas un crawler de site : pas de déduplication inter-pages, de vérification des liens cassés, ni de réciprocité hreflang.
-- Canonical HTML et HTTP comparées ; pas de validation de cible ni de la canonical retenue par Google.
-- JSON-LD : syntaxe, contexte, références locales simples et contrôles Product/Offer/AggregateOffer/BreadcrumbList ; Article reste une recommandation. Pas de validation exhaustive Schema.org, de Microdata/RDFa, ni de vérification factuelle du contenu.
-- Capture du texte principal rendu limitée à 200 000 caractères ; pas de clic, défilement, iframe ou interaction avec une CMP. La comparaison ne mesure pas la capacité réelle de chaque moteur à exécuter JavaScript.
-- robots.txt : récupération limitée à 8 secondes, 500 Kio, 5 redirections de même origine. L’analyse déléguée à `robots-parser` reste à confronter à chaque implémentation de moteur pour les cas particuliers.
-- HTTP et directives observés dans notre navigateur : pas d’accès aux journaux WAF/CDN, Search Console ou outils internes des moteurs.
-- Compatibilité validée pour Lighthouse 13.5.0 ; toute montée de version doit relancer les tests d’intégration.
+Le plugin analyse aujourd’hui **une page à la fois**. Il complète Lighthouse avec des contrôles SEO et GEO avancés, mais il ne remplace pas encore un crawler SEO complet comme Screaming Frog, Sitebulb ou un audit Search Console.
 
-Prochaines extensions possibles : crawl limité de canonical/hreflang, profils Magento produit/catégorie, historique de rapports et extension des profils de données structurées.
+Concrètement :
+
+- il analyse l’URL demandée, mais ne parcourt pas automatiquement tout le site ;
+- il contrôle les canonical présentes sur la page et dans les en-têtes HTTP, mais ne va pas encore visiter la canonical cible pour vérifier son contenu ou son statut ;
+- il analyse les données structurées JSON-LD présentes sur la page, mais ne remplace pas un validateur exhaustif Schema.org ou Google Rich Results ;
+- il compare le HTML initial avec le contenu rendu par JavaScript, mais ne simule pas toutes les interactions utilisateur : clics, scroll, CMP, iframe, connexion, etc. ;
+- il lit `robots.txt`, les sitemaps et `llms.txt` avec des limites de sécurité afin d’éviter des téléchargements ou redirections sans fin ;
+- il peut déterminer ce que la page et les fichiers publics déclarent, mais il ne peut pas savoir si Google, Bing ou un robot IA a réellement indexé ou visité la page sans accès aux outils externes correspondants ;
+- la compatibilité est actuellement testée avec Lighthouse **13.5.0**. Une future version de Lighthouse devra être revalidée par les tests d’intégration.
+
+### Évolutions prévues
+
+Le projet pourra ensuite ajouter :
+
+- un **crawl multi-pages limité** pour contrôler les canonical, hreflang et liens entre pages ;
+- la détection des liens cassés ;
+- la vérification de la réciprocité hreflang ;
+- des profils spécialisés pour les pages **produit**, **catégorie**, **article**, **local business**, etc. ;
+- davantage de contrôles Schema.org et données structurées ;
+- un historique permettant de comparer plusieurs audits dans le temps.
+
 
 ## Références
 
