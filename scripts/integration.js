@@ -32,7 +32,8 @@ try {
     assert.equal(custom.length, basicMode ? 28 : 35);
     const normalized = JSON.parse(await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.findings.json`, 'utf8'));
     assert.equal(normalized.audits.length, custom.length);
-    assert.equal(normalized.coverage['erreur-execution'] || 0, 0);
+    const executionErrors = normalized.audits.filter(a => a.status === 'erreur-execution');
+    assert.equal(executionErrors.length, 0, executionErrors.map(a => `${a.id}: ${a.error || 'unknown error'}`).join('\n'));
     for (const audit of custom) assert.notEqual(audit.scoreDisplayMode, 'error', `${audit.id}: ${audit.errorMessage}`);
     assert.equal(lhr.audits['seo-title-details'].score, page === 'good' ? 1 : 0);
     assert.equal(lhr.audits['seo-indexability-details'].score, page === 'good' ? 1 : 0);
