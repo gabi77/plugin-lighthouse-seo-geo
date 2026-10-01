@@ -11,9 +11,13 @@ test('CLI accepts URL and options in either order and preserves old basic alias'
   assert.equal(parsed.options.output,'out dir'); assert.equal(parsed.options.language,'en');
   assert.equal(parseArgs([url,'--basic']).options.basicMode,true);
   assert.equal(parseArgs([url]).options.basicMode,false);
+  assert.equal(parseArgs([url,'--crawl']).options.crawlPages,20);
+  assert.equal(parseArgs([url,'--crawl']).options.crawlDepth,1);
+  const crawl=parseArgs([url,'--crawl-pages','12','--crawl-depth','2']);
+  assert.equal(crawl.options.crawlPages,12); assert.equal(crawl.options.crawlDepth,2);
 });
 test('CLI rejects conflicting modes, unknown options and invalid inputs before launching Chrome', async () => {
-  for (const args of [[],[url,'--lang','de'],[url,'--mode','other'],[url,'--basic','--mode','advanced'],[url,'--output'],[url,'--unknown'],[url,url],['file:///etc/passwd'],['https://user:pass@example.com']]) {
+  for (const args of [[],[url,'--lang','de'],[url,'--mode','other'],[url,'--basic','--mode','advanced'],[url,'--output'],[url,'--unknown'],[url,url],['file:///etc/passwd'],['https://user:pass@example.com'],[url,'--crawl-pages','0'],[url,'--crawl-pages','51'],[url,'--crawl-depth','2'],[url,'--crawl','--crawl-depth','4']]) {
     let invoked=false;
     const code=await runCli(args,{runAudit:async()=>{invoked=true},stdout:()=>{},stderr:()=>{}});
     assert.equal(code,1,JSON.stringify(args)); assert.equal(invoked,false);
