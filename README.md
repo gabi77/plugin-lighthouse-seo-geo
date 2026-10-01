@@ -21,9 +21,10 @@ Lighthouse natif couvre déjà de nombreux fondamentaux techniques. Ce projet aj
 Principaux avantages :
 
 - **Un seul audit pour SEO + GEO** : deux catégories dédiées dans le rapport Lighthouse.
-- **35 contrôles en mode Advanced** : métadonnées, canonical, hreflang, robots, directives d'indexation, données structurées, rendu JavaScript, robots.txt, sitemaps XML et llms.txt.
-- **28 contrôles en mode Basic** : utilisables comme plugins Lighthouse sans collecte réseau complémentaire.
+- **41 contrôles en mode Advanced** : métadonnées, canonical, hreflang, robots, directives d'indexation, données structurées, rendu JavaScript, robots.txt, sitemaps XML et llms.txt.
+- **34 contrôles en mode Basic** : utilisables comme plugins Lighthouse sans collecte réseau complémentaire.
 - **Rapports bilingues** : français ou anglais, sans modifier les identifiants techniques utilisés par les intégrations.
+- **GEO / AI readiness détaillé** : matrice des crawlers IA, entités JSON-LD, auteur/éditeur, dates, multimédia, contenu principal, agent-readiness et contrôles Bing/Copilot.
 - **Diagnostic explicable** : chaque règle expose le constat, les éléments observés, la correction proposée et une référence documentaire.
 - **Références officielles** : Google Search Central, documentation Lighthouse, RFC 9309, W3C, OpenAI et autres sources pertinentes selon le contrôle.
 - **Pas de fausses règles SEO** : aucune pénalité arbitraire sur un nombre de mots, une longueur de titre, un nombre de H1 ou la présence d'un llms.txt.
@@ -47,7 +48,7 @@ Principaux avantages :
 | Sitemaps XML | — | ✅ |
 | llms.txt | — | ✅ |
 | Synthèse de couverture avancée | — | ✅ |
-| Nombre d'audits | **28** | **35** |
+| Nombre d'audits | **34** | **41** |
 
 Le mode **Advanced** est le mode par défaut du lanceur `lighthouse-seo-geo`. Le mode **Basic** est préférable lorsque l'on veut rester au plus proche du mécanisme standard des plugins Lighthouse ou éviter les requêtes complémentaires.
 
@@ -93,7 +94,7 @@ Le rapport conserve la catégorie SEO native de Lighthouse et ajoute les catégo
 <details>
 <summary><strong>Voir le diagnostic robots.txt par moteur</strong></summary>
 
-![Diagnostic robots.txt Googlebot Bingbot OAI-SearchBot GPTBot](docs/screenshots/robots-fr.png)
+![Matrice robots.txt Google, Bing, OpenAI, Anthropic et Perplexity](docs/screenshots/robots-fr.png)
 
 </details>
 
@@ -306,7 +307,7 @@ npm run test:integration
 npm run test:cli
 ```
 
-Le test d’intégration démarre un serveur local et exécute réellement Lighthouse/Chrome sur une page correcte, une page incorrecte et les plugins sans collecte avancée, dans les deux langues (six exécutions). Il vérifie les catégories, les 35/34 audits, les erreurs de collecte, les scores, le contenu ajouté par JavaScript et la distinction OAI-SearchBot/GPTBot. En conteneur uniquement, on peut définir `CHROME_NO_SANDBOX=1` pour ce test.
+Le test d’intégration démarre un serveur local et exécute réellement Lighthouse/Chrome sur une page correcte, une page incorrecte et les plugins sans collecte avancée, dans les deux langues (six exécutions). Il vérifie les catégories, les 41/34 audits, les erreurs de collecte, les scores, le contenu ajouté par JavaScript et la séparation Search / entraînement / accès utilisateur dans la matrice des robots IA. En conteneur uniquement, on peut définir `CHROME_NO_SANDBOX=1` pour ce test.
 
 La CI GitHub exécute les tests et conserve les rapports d’intégration comme artifacts pendant 7 jours. Aucune publication npm ni déploiement automatique.
 
