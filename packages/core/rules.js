@@ -11,8 +11,14 @@ export const sources = {
   hreflang: 'https://developers.google.com/search/docs/specialty/international/localized-versions',
   schema: 'https://developers.google.com/search/docs/appearance/structured-data/sd-policies',
   product: 'https://developers.google.com/search/docs/appearance/structured-data/product-snippet',
+  organization: 'https://developers.google.com/search/docs/appearance/structured-data/organization',
+  article: 'https://developers.google.com/search/docs/appearance/structured-data/article',
+  images: 'https://developers.google.com/search/docs/appearance/google-images',
+  video: 'https://developers.google.com/search/docs/appearance/video',
   content: 'https://developers.google.com/search/docs/fundamentals/creating-helpful-content',
   ai: 'https://developers.google.com/search/docs/appearance/ai-features',
+  aiGuide: 'https://developers.google.com/search/docs/fundamentals/ai-optimization-guide',
+  bing: 'https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a',
   lang: 'https://www.w3.org/International/questions/qa-html-language-declarations',
 };
 const row = (element, observation, correction = 'Aucune correction automatique proposée.', priority = 'Information') =>
@@ -22,6 +28,13 @@ const missing = message => result([row('Collecte', message, 'Relancer avec la co
   {scoreDisplayMode: 'informative', displayValue: 'Non vérifié'});
 const httpUrl = value => { try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; } };
 const hasType = (entity, names) => types(entity).some(t => names.includes(t));
+const values = value => value === undefined || value === null ? [] : Array.isArray(value) ? value : [value];
+const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const entityName = entity => clean(entity?.name || entity?.headline || entity?.['@id'] || '(sans nom)');
+const dateValue = value => {
+  const time = Date.parse(String(value || ''));
+  return Number.isFinite(time) ? time : null;
+};
 const definition = (id, title, failureTitle, description, source, run, weight = 0, artifacts = ['MainDocumentContent', 'URL']) =>
   ({id, title, failureTitle, description, source, run, weight, artifacts});
 
@@ -152,21 +165,152 @@ export const geoRules = [
         ...elements.map(n => row(location(n), 'data-nosnippet', 'Cette portion de contenu est exclue des extraits pour les moteurs qui prennent en charge cette directive.')),
         row('Périmètre', 'HTML initial et en-têtes observés ; les politiques varient selon le moteur.')]);
     }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
-  definition('geo-identity-signals', 'Identification de l’éditeur et des auteurs', undefined,
-    'Présence de déclarations, sans vérification de l’identité ni mesure d’autorité. Un auteur individuel n’est pas requis sur toutes les pages.', sources.content, m => {
-      const entities = m.entities.filter(e => hasType(e, ['Person', 'Organization', 'LocalBusiness']) || e.author || e.publisher);
-      return result(entities.length ? entities.map(e => row(types(e).join(', '), clean(e.name || e.headline || e['@id'] || 'Auteur/éditeur déclaré'),
-        'Vérifier que ces informations sont exactes et accessibles aux lecteurs.')) : [row('Identité', 'Aucun signal JSON-LD reconnu',
-        'Vérifier manuellement les mentions de l’entreprise ou de l’auteur si pertinentes. Leur absence en JSON-LD ne prouve pas leur absence sur le site.')]);
+  definition('geo-identity-signals', 'Entités d’identité déclarées', undefined,
+    'Inventorie les entités Person, Organization, LocalBusiness, WebSite et ProfilePage et leurs identifiants. L’absence d’un champ facultatif n’est pas une pénalité.', sources.organization, m => {
+      const entities = m.entities.filter(e => hasType(e, ['Person', 'Organization', 'LocalBusiness', 'WebSite', 'ProfilePage']));
+      if (!entities.length) return result([row('Identité', 'Aucune entité d’identité JSON-LD reconnue',
+        'Déclarer uniquement les entités réellement utiles et exactes ; leur absence en JSON-LD ne prouve pas une absence d’identité sur le site.')]);
+      return result(entities.map(e => {
+        const fields = ['@id', 'name', 'url', 'logo', 'sameAs', 'alternateName', 'address', 'telephone'].filter(k => e[k] !== undefined);
+        return row(types(e).join(', '), `${entityName(e)} — champs : ${fields.join(', ') || '(aucun champ d’identité complémentaire)'}`,
+          'Vérifier que les identifiants, URL et profils externes déclarés correspondent bien à la même entité.', 'Information');
+      }));
     }),
-  definition('geo-date-signals', 'Dates éditoriales déclarées', undefined,
-    'Inventaire des dates déclarées. Une date récente n’est pas en soi une preuve de qualité et aucune date n’est imposée aux pages intemporelles.', sources.content, m => {
-      const items = m.entities.flatMap(e => ['datePublished', 'dateModified'].filter(k => e[k]).map(k => row(types(e).join(', '), `${k} : ${e[k]}`,
-        'Vérifier la cohérence avec les dates visibles ; modifier la date uniquement après une réelle mise à jour.')));
-      return result(items.length ? items : [row('Dates', 'Aucune date éditoriale JSON-LD détectée', 'À vérifier uniquement si pertinent pour ce contenu.')]);
+  definition('geo-entity-linking', 'Relations entre les entités JSON-LD', undefined,
+    'Vérifie localement les relations author, publisher, isPartOf, brand, mainEntity et about, ainsi que les références @id résolubles dans le document.', sources.schema, m => {
+      const relations = ['author', 'publisher', 'isPartOf', 'brand', 'mainEntity', 'about'];
+      const items = [];
+      for (const record of m.entityRecords) {
+        for (const relation of relations) for (const raw of values(record.value[relation])) {
+          const resolved = isObject(raw) ? m.dereference(raw) : raw;
+          const idOnly = isObject(raw) && !!raw['@id'] && Object.keys(raw).every(k => ['@id', '@context'].includes(k));
+          const resolvedLocally = !idOnly || (isObject(resolved) && Object.keys(resolved).some(k => !['@id', '@context'].includes(k)));
+          const target = isObject(resolved) ? `${types(resolved).join(', ') || 'objet'} — ${entityName(resolved)}` : clean(resolved);
+          items.push(row(`${record.path}.${relation}`, target || '(vide)',
+            idOnly && !resolvedLocally ? 'La référence @id n’est pas résolue localement ; vérifier la cible et le graphe complet.' :
+              'Vérifier que la relation décrit bien le contenu visible et que les @id restent stables.', resolvedLocally ? 'Information' : 'À vérifier'));
+        }
+      }
+      return items.length ? result(items) : result([], null, {notApplicable: true});
     }),
-  definition('geo-content-review', 'Le contenu répond clairement au besoin du lecteur', undefined,
-    'Vérification manuelle : réponses précises, faits vérifiables, sources utiles et informations propres au sujet. Ni FAQ, ni longueur minimale, ni llms.txt imposés.', sources.ai,
+  definition('geo-author-publisher-consistency', 'Auteurs et éditeurs des contenus éditoriaux', undefined,
+    'Pour Article, NewsArticle et BlogPosting, inventorie les auteurs et l’éditeur sans imposer un auteur individuel aux autres types de page.', sources.article, m => {
+      const articles = m.entities.filter(e => hasType(e, ['Article', 'NewsArticle', 'BlogPosting']));
+      if (!articles.length) return result([], null, {notApplicable: true});
+      const items = [];
+      for (const article of articles) {
+        const authors = values(article.author);
+        const publishers = values(article.publisher);
+        items.push(row('Article', entityName(article), 'Vérifier la cohérence avec le titre et le contenu visibles.'));
+        if (!authors.length) items.push(row('author', 'Non déclaré dans ce bloc JSON-LD',
+          'Pour un contenu éditorial signé, déclarer l’auteur réel lorsque cela correspond au contenu visible.', 'À vérifier'));
+        for (const raw of authors) {
+          const author = isObject(raw) ? m.dereference(raw) : raw;
+          const detail = isObject(author) ? `${types(author).join(', ') || 'objet'} — ${entityName(author)} — url/sameAs : ${author.url || author.sameAs ? 'présent' : 'absent'}` : clean(author);
+          items.push(row('author', detail || '(vide)', 'Relier si possible l’auteur à une identité stable et exacte.', 'Information'));
+        }
+        if (!publishers.length) items.push(row('publisher', 'Non déclaré dans ce bloc JSON-LD',
+          'Déclarer l’éditeur uniquement lorsqu’il est applicable et identifiable.', 'À vérifier'));
+        for (const raw of publishers) {
+          const publisher = isObject(raw) ? m.dereference(raw) : raw;
+          const detail = isObject(publisher) ? `${types(publisher).join(', ') || 'objet'} — ${entityName(publisher)} — logo : ${publisher.logo ? 'présent' : 'absent'}` : clean(publisher);
+          items.push(row('publisher', detail || '(vide)', 'Vérifier la cohérence de l’éditeur et de son identité sur le site.', 'Information'));
+        }
+      }
+      return result(items);
+    }),
+  definition('geo-date-signals', 'Dates éditoriales déclarées et cohérentes', undefined,
+    'Contrôle la syntaxe et l’ordre datePublished/dateModified lorsque ces propriétés existent. Aucune date n’est imposée aux pages intemporelles.', sources.article, m => {
+      const items = [];
+      for (const e of m.entities) {
+        const published = dateValue(e.datePublished);
+        const modified = dateValue(e.dateModified);
+        for (const key of ['datePublished', 'dateModified']) if (e[key] !== undefined) {
+          const parsed = dateValue(e[key]);
+          items.push(row(types(e).join(', ') || 'Entité', `${key} : ${e[key]}`,
+            parsed === null ? 'Utiliser une date ISO 8601 valide et fidèle à la date visible.' : 'Vérifier la cohérence avec la date réellement affichée.',
+            parsed === null ? 'À vérifier' : 'Information'));
+        }
+        if (published !== null && modified !== null) items.push(row(types(e).join(', ') || 'Entité',
+          `dateModified ${modified >= published ? 'postérieure ou égale' : 'antérieure'} à datePublished`,
+          'dateModified ne devrait pas précéder datePublished pour le même contenu.', modified >= published ? 'Information' : 'À vérifier'));
+      }
+      return result(items.length ? items : [row('Dates', 'Aucune date éditoriale JSON-LD détectée',
+        'À vérifier uniquement si une date de publication ou de mise à jour est pertinente pour ce contenu.')]);
+    }),
+  definition('geo-multimodal-readiness', 'Contenu image et vidéo techniquement exploitable', undefined,
+    'Diagnostic des médias visibles et des entités ImageObject/VideoObject. Google recommande des images et vidéos pertinentes pour les expériences de recherche, sans exiger un quota.', sources.aiGuide, m => {
+      const images = m.all('img');
+      const videos = m.all('video');
+      const imageObjects = m.entities.filter(e => hasType(e, ['ImageObject']));
+      const videoObjects = m.entities.filter(e => hasType(e, ['VideoObject']));
+      const items = [];
+      if (images.length) {
+        const missingAlt = images.filter(n => attr(n, 'alt') === undefined).length;
+        const missingSource = images.filter(n => !clean(attr(n, 'src') || attr(n, 'srcset'))).length;
+        items.push(row('Images HTML', `${images.length} image(s) — alt absent : ${missingAlt} — source absente : ${missingSource}`,
+          'Conserver des médias pertinents, accessibles et techniquement récupérables ; un alt vide peut être correct pour une image décorative.',
+          missingAlt || missingSource ? 'À vérifier' : 'Information'));
+      }
+      if (videos.length) {
+        const noPoster = videos.filter(n => !clean(attr(n, 'poster'))).length;
+        const noSource = videos.filter(n => !clean(attr(n, 'src')) && !(n.childNodes || []).some(x => x.tagName === 'source' && clean(attr(x, 'src')))).length;
+        items.push(row('Vidéos HTML', `${videos.length} vidéo(s) — poster absent : ${noPoster} — source absente : ${noSource}`,
+          'Vérifier l’accessibilité de la vidéo, sa miniature et ses métadonnées lorsqu’elles sont pertinentes.', noSource ? 'À vérifier' : 'Information'));
+      }
+      items.push(row('Données structurées multimédias', `ImageObject : ${imageObjects.length} — VideoObject : ${videoObjects.length}`,
+        'Ajouter des données structurées seulement lorsqu’elles décrivent fidèlement un média présent ou pertinent.', 'Information'));
+      return result(items);
+    }),
+  definition('geo-main-content-readiness', 'Le contenu principal est identifiable', undefined,
+    'Diagnostic de structure : privilégie un contenu principal identifiable et un HTML lisible, sans exiger un balisage sémantique parfait ni un nombre minimal de mots.', sources.aiGuide, m => {
+      const mains = m.nodes.filter(n => n.tagName === 'main' || (attr(n, 'role') || '').toLowerCase() === 'main');
+      const headings = m.nodes.filter(n => /^h[1-6]$/.test(n.tagName));
+      return result([
+        row('Contenu principal', `${mains.length} zone(s) main/[role=main] — ${m.bodyText.length} caractères de texte de body`,
+          'Une zone principale claire facilite la navigation humaine et l’analyse par les outils ; son absence n’est pas à elle seule une erreur Google.',
+          mains.length === 1 ? 'Information' : 'À vérifier'),
+        row('Structure éditoriale', `${headings.length} titre(s) H1–H6`,
+          'Utiliser des titres descriptifs lorsque cela améliore la compréhension du contenu.', 'Information'),
+      ]);
+    }),
+  definition('geo-agentic-readiness', 'Contrôles interactifs compréhensibles par les agents et technologies d’assistance', undefined,
+    'Diagnostic des noms accessibles et des contrôles HTML. Les agents de navigateur peuvent exploiter le DOM, le rendu visuel et l’arbre d’accessibilité ; ce contrôle ne garantit pas leur réussite.', sources.aiGuide, m => {
+      const labels = new Map(m.all('label').filter(n => attr(n, 'for')).map(n => [attr(n, 'for'), clean(text(n))]));
+      const controls = m.nodes.filter(n => ['button', 'input', 'select', 'textarea'].includes(n.tagName) &&
+        !(n.tagName === 'input' && (attr(n, 'type') || '').toLowerCase() === 'hidden'));
+      const issues = [];
+      for (const n of controls) {
+        const labelled = clean(attr(n, 'aria-label') || (attr(n, 'aria-labelledby') ? 'aria-labelledby' : '') ||
+          labels.get(attr(n, 'id')) || (n.parentNode?.tagName === 'label' ? text(n.parentNode) : '') ||
+          (n.tagName === 'button' ? text(n) : '') || attr(n, 'value'));
+        if (!labelled) issues.push(row(location(n), `<${n.tagName}> sans nom accessible détectable`,
+          'Ajouter un label, un texte de bouton ou une relation ARIA adaptée.', 'À vérifier'));
+      }
+      for (const n of m.nodes.filter(n => ['div', 'span'].includes(n.tagName) && attr(n, 'onclick') !== undefined)) {
+        const role = (attr(n, 'role') || '').toLowerCase();
+        if (!['button', 'link'].includes(role)) issues.push(row(location(n), `<${n.tagName} onclick> sans rôle interactif explicite`,
+          'Préférer un élément HTML interactif natif ou fournir une sémantique et une navigation clavier correctes.', 'À vérifier'));
+      }
+      return result(issues.length ? issues : [row('Contrôles interactifs', `${controls.length} contrôle(s) ; aucune anomalie simple de nom accessible détectée.`,
+        'Compléter par un audit d’accessibilité pour les interactions complexes.', 'Information')]);
+    }),
+  definition('geo-bing-grounding-controls', 'Directives pouvant limiter Bing/Copilot et le grounding', undefined,
+    'Diagnostic spécifique à Bing : noindex, nosnippet, noarchive et nocache peuvent limiter l’indexation, les citations ou la profondeur de grounding selon la documentation Bing.', sources.bing, (m, context) => {
+      if (!context.response) return missing('En-têtes HTTP indisponibles pour le diagnostic Bing.');
+      const dirs = directives(m, context.response.responseHeaders || []).filter(d => ['*', 'bingbot'].includes(d.agent));
+      const relevant = dirs.filter(d => /\b(noindex|none|nosnippet|noarchive|nocache)\b/i.test(d.value));
+      const elements = m.nodes.filter(n => attr(n, 'data-nosnippet') !== undefined);
+      return result([
+        ...(relevant.length ? relevant.map(d => row(`${d.origin} [${d.agent}]`, d.value,
+          'Vérifier que cette restriction correspond à votre politique Bing/Copilot ; ne pas la retirer automatiquement.', 'À vérifier')) :
+          [row('Directives Bing', 'Aucune directive noindex/nosnippet/noarchive/nocache applicable détectée.',
+            'Aucune action nécessaire si cette politique correspond à votre objectif.', 'Information')]),
+        ...elements.map(n => row(location(n), 'data-nosnippet', 'Vérifier l’effet attendu sur les extraits et citations selon le moteur.', 'Information')),
+      ]);
+    }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
+  definition('geo-content-review', 'Qualité et valeur propre du contenu', undefined,
+    'Revue manuelle : contenu non générique, expérience ou expertise utile, faits vérifiables, sources lorsque pertinentes et réponse claire au besoin. Aucun quota de mots, FAQ ou llms.txt n’est imposé.', sources.aiGuide,
     () => result([], null, {scoreDisplayMode: 'manual'})),
 ];
 
