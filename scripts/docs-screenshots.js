@@ -27,8 +27,9 @@ function injectedHtml(html, selector, {openDetails = false} = {}) {
   let attempts = 0;
   const isolate = () => {
     const target = document.querySelector(cfg.selector);
-    if (!target) {
-      if (attempts++ < 40) setTimeout(isolate, 50);
+    const ready = target && (target.textContent || '').trim().length > 20;
+    if (!ready) {
+      if (attempts++ < 60) setTimeout(isolate, 75);
       return;
     }
     if (cfg.openDetails) target.querySelectorAll('details').forEach(node => { node.open = true; });
@@ -41,7 +42,7 @@ function injectedHtml(html, selector, {openDetails = false} = {}) {
       frame.style.cssText = 'box-sizing:border-box;max-width:1180px;margin:18px auto;padding:0 18px;background:#fff';
       frame.appendChild(clone);
       document.body.appendChild(frame);
-    }, 100);
+    }, 350);
   };
   isolate();
 })();
