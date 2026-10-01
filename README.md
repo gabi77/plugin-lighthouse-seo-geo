@@ -4,6 +4,7 @@
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-et-compatibilité)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-et-compatibilité)
 [![Audits](https://img.shields.io/badge/audits-35%20Advanced%20%7C%2028%20Basic-7b61ff)](#basic-ou-advanced-)
+[![Site crawl](https://img.shields.io/badge/site%20crawl-optionnel-2ea44f)](#crawl-inter-pages-optionnel)
 [![Langues](https://img.shields.io/badge/langues-FR%20%7C%20EN-007acc)](#langue-du-rapport)
 [![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#deux-usages--cli-dédiée-et-plugin-lighthouse)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
@@ -28,6 +29,7 @@ Principaux avantages :
 - **Pas de fausses règles SEO** : aucune pénalité arbitraire sur un nombre de mots, une longueur de titre, un nombre de H1 ou la présence d'un llms.txt.
 - **CLI autonome + plugin Lighthouse** : le même moteur peut être lancé directement ou intégré à Lighthouse.
 - **Sortie exploitable en CI/CD** : HTML pour l'analyse humaine et JSON pour l'automatisation.
+- **Contrôles inter-pages optionnels** : crawl borné pour tester les liens internes, les cibles canonical et la réciprocité hreflang.
 - **Couverture explicite** : conforme, anomalie, informatif, partiel, manuel, non applicable ou erreur d'exécution.
 - **Conçu pour évoluer** : les règles, traductions et référentiels sont séparés afin d'ajouter de nouveaux profils et contrôles sans casser les intégrations.
 
@@ -121,7 +123,8 @@ Chrome/Chromium doit être installé. Si nécessaire, définir `CHROME_PATH` ave
 
 - `reports/audit.report.html` : rapport à ouvrir dans le navigateur ;
 - `reports/audit.report.json` : résultats Lighthouse complets ;
-- `reports/audit.findings.json` : constats normalisés et couverture explicite (conforme au contrôle, anomalie, informatif, partiel, manuel, non applicable).
+- `reports/audit.findings.json` : constats normalisés et couverture explicite (conforme au contrôle, anomalie, informatif, partiel, manuel, non applicable) ;
+- `reports/audit.site.json` : diagnostic inter-pages, uniquement lorsque `--crawl` ou `--crawl-pages` est activé.
 
 Une nouvelle exécution remplace ces fichiers. Pour conserver plusieurs audits :
 
@@ -166,6 +169,29 @@ npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --loca
 Les deux usages partagent les mêmes règles. Le lanceur dédié ajoute l’export normalisé `audit.findings.json` aux rapports HTML/JSON ; Lighthouse direct utilise ses options de sortie natives. Chrome/Chromium est requis dans les deux cas.
 
 Codes de sortie CLI : `0` audit terminé, `1` paramètres/lancement/exécution interrompue, `2` rapport contenant un audit en erreur d’exécution. Une anomalie SEO ou un score faible ne fait pas sortir automatiquement en erreur.
+
+## Crawl inter-pages optionnel
+
+Le rapport Lighthouse reste centré sur l’URL auditée. Pour les contrôles qui nécessitent plusieurs pages, la CLI dispose maintenant d’un **crawl borné et optionnel**.
+
+```bash
+# Valeur par défaut : 20 pages, profondeur 1
+lighthouse-seo-geo https://www.lemonde.fr/ --crawl --output reports/lemonde
+
+# Réglage personnalisé
+lighthouse-seo-geo https://www.lemonde.fr/ --crawl-pages 10 --crawl-depth 2 --output reports/lemonde
+```
+
+Le réglage par défaut de `--crawl` est volontairement limité à **20 pages** et une profondeur de **1**. Le nombre de pages est ajustable entre **1 et 50** avec `--crawl-pages`, et la profondeur entre **0 et 3** avec `--crawl-depth`.
+
+Le fichier `audit.site.json` contrôle uniquement les pages HTTP(S) de la **même origine** effectivement visitées :
+
+- liens internes retournant un statut HTTP d’erreur ;
+- accessibilité des cibles canonical et détection des canonical qui redirigent ;
+- réciprocité hreflang sur les pages cibles ;
+- URL non vérifiées parce qu’elles dépassent les limites du crawl.
+
+Les cibles canonical ou hreflang externes sont signalées mais ne sont pas visitées automatiquement. Le crawl applique également un timeout, une taille maximale par page, une limite de redirections et une limite de liens analysés par page.
 
 ## Langue du rapport
 
@@ -279,31 +305,33 @@ Structure :
 
 Pour ajouter une règle, modifier `packages/core/rules.js` ou `packages/core/detailed-rules.js`, écrire les tests compléter les traductions dans `packages/core/i18n/en.json`, puis exécuter `npm run build` pour régénérer les modules anglais, les plugins et les référentiels. Ne pas modifier directement les dossiers `en/` générés. La génération traduit uniquement les littéraux du code, jamais les preuves extraites d’une page. Les règles doivent citer leur documentation officielle et distinguer exigences, recommandations et heuristiques.
 
-## Ce que le plugin ne fait pas encore
+## Périmètre et limites réelles
 
-Le plugin analyse aujourd’hui **une page à la fois**. Il complète Lighthouse avec des contrôles SEO et GEO avancés, mais il ne remplace pas encore un crawler SEO complet comme Screaming Frog, Sitebulb ou un audit Search Console.
+Plusieurs points précédemment présentés comme des limites sont déjà traités :
 
-Concrètement :
+- **JavaScript** : Lighthouse exécute la page et le plugin compare déjà le HTML initial avec le contenu et les métadonnées rendus ;
+- **données structurées** : le JSON-LD est déjà contrôlé sur la syntaxe, le contexte et plusieurs profils, notamment `Product`, `Offer`, `AggregateOffer`, `BreadcrumbList` et `Article` ;
+- **canonical** : les déclarations HTML et HTTP sont déjà comparées ; avec le crawl optionnel, la cible canonical de même origine peut maintenant être visitée et son statut vérifié ;
+- **hreflang** : les déclarations locales sont déjà vérifiées ; avec le crawl optionnel, le lien de retour peut maintenant être contrôlé sur les pages de même origine ;
+- **liens cassés** : avec le crawl optionnel, les liens internes effectivement visités sont vérifiés par leur statut HTTP.
 
-- il analyse l’URL demandée, mais ne parcourt pas automatiquement tout le site ;
-- il contrôle les canonical présentes sur la page et dans les en-têtes HTTP, mais ne va pas encore visiter la canonical cible pour vérifier son contenu ou son statut ;
-- il analyse les données structurées JSON-LD présentes sur la page, mais ne remplace pas un validateur exhaustif Schema.org ou Google Rich Results ;
-- il compare le HTML initial avec le contenu rendu par JavaScript, mais ne simule pas toutes les interactions utilisateur : clics, scroll, CMP, iframe, connexion, etc. ;
-- il lit `robots.txt`, les sitemaps et `llms.txt` avec des limites de sécurité afin d’éviter des téléchargements ou redirections sans fin ;
-- il peut déterminer ce que la page et les fichiers publics déclarent, mais il ne peut pas savoir si Google, Bing ou un robot IA a réellement indexé ou visité la page sans accès aux outils externes correspondants ;
-- la compatibilité est actuellement testée avec Lighthouse **13.5.0**. Une future version de Lighthouse devra être revalidée par les tests d’intégration.
+Les limites restantes sont plus précises :
+
+- le crawl reste **borné** : 20 pages par défaut, configurable jusqu’à 50 ; il ne remplace pas un crawler massif de plusieurs milliers de pages ;
+- le plugin ne clique pas automatiquement sur une CMP, ne remplit pas de formulaire, ne se connecte pas et n’interagit pas avec toutes les iframes ;
+- les contrôles Schema.org ne constituent pas une certification exhaustive de tous les types et ne peuvent pas vérifier la véracité métier des données ;
+- le plugin peut vérifier qu’une cible canonical répond correctement, mais il ne peut pas connaître **la canonical finalement retenue par Google** sans données Search Console ;
+- il peut analyser les directives publiques d’exploration et d’indexation, mais ne peut pas prouver qu’un robot Google, Bing ou IA a réellement crawlé ou indexé l’URL sans journaux ou API externes ;
+- la compatibilité est actuellement validée avec Lighthouse **13.5.0** et doit être retestée lors d’une montée de version.
 
 ### Évolutions prévues
 
-Le projet pourra ensuite ajouter :
+Les prochaines extensions pertinentes sont désormais :
 
-- un **crawl multi-pages limité** pour contrôler les canonical, hreflang et liens entre pages ;
-- la détection des liens cassés ;
-- la vérification de la réciprocité hreflang ;
-- des profils spécialisés pour les pages **produit**, **catégorie**, **article**, **local business**, etc. ;
-- davantage de contrôles Schema.org et données structurées ;
-- un historique permettant de comparer plusieurs audits dans le temps.
-
+- profils de données structurées supplémentaires, notamment **LocalBusiness** et d’autres types Google ;
+- crawl hreflang multi-origines uniquement en mode explicitement autorisé ;
+- historique et comparaison de rapports dans le temps ;
+- intégrations optionnelles Search Console ou journaux WAF/CDN lorsque les accès sont disponibles.
 
 ## Références
 
