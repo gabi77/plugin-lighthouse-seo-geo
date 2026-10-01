@@ -75,11 +75,11 @@ Lighthouse upgrades should be accompanied by integration tests to validate plugi
 
 ## Visual overview
 
-The screenshots below are **generated automatically by CI from the project's local integration fixtures**. They do not use any customer website, and therefore track the exact plugin version validated by the integration tests.
+The visuals below are **generated automatically by CI from the project's local integration fixtures**. The overview uses scores from the real Lighthouse JSON report; detailed views are screenshots of the HTML report. No customer website is used.
 
 ### Report overview
 
-![Lighthouse SEO and GEO overview](docs/screenshots/report-overview-en.png)
+![Lighthouse SEO and GEO overview](docs/screenshots/report-overview-en.svg)
 
 The report keeps Lighthouse's native SEO category and adds dedicated **Advanced SEO** and **GEO** categories.
 
