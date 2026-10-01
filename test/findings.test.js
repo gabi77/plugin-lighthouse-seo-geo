@@ -12,4 +12,6 @@ test('Coverage never presents informational or partially verified results as pas
   }});
   assert.deepEqual(report.coverage, {informatif:1,partiel:1,'conforme-au-controle':1,anomalie:1,'non-applicable':1,manuel:1});
   assert.equal(report.audits[0].score,null);
+  assert.equal(report.geoCoverage.manual.manual,1);
+  assert.equal(report.geoCoverage.technical.partial,0);
 });
