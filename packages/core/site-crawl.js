@@ -114,7 +114,13 @@ function inspectPage(page, origin, limits) {
   const contentText = clean(text(main || model.all('body')[0] || model.root)).slice(0, 200000);
   const entities = model.entityRecords.map(record => {
     const entity = record.value;
-    const id = entity['@id'] ? normalize(entity['@id'], model.baseUrl) : null;
+    let id = null;
+    if (entity['@id']) {
+      try {
+        const candidate = new URL(entity['@id'], model.baseUrl);
+        if (['http:', 'https:'].includes(candidate.protocol)) id = candidate.href;
+      } catch { /* invalid entity identifier */ }
+    }
     const entityTypes = values(entity['@type']).map(String);
     const name = clean(entity.name || entity.headline || '');
     if (!id && !name && !entityTypes.length) return null;
