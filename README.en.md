@@ -1,5 +1,14 @@
 # Lighthouse SEO & GEO
 
+[![Version](https://img.shields.io/badge/version-0.1.0-0969da)](#version-and-compatibility)
+[![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-and-compatibility)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-and-compatibility)
+[![Audits](https://img.shields.io/badge/audits-35%20Advanced%20%7C%2028%20Basic-7b61ff)](#basic-or-advanced)
+[![Languages](https://img.shields.io/badge/languages-FR%20%7C%20EN-007acc)](#install-and-run)
+[![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#two-entry-points-standalone-cli-and-lighthouse-plugins)
+[![License](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-CI%20%2B%20Chrome-2ea44f?logo=githubactions&logoColor=white)](#development-and-validation)
+
 [Français](README.md) · **English**
 
 **35 complementary audits**, French and English reports, two Lighthouse categories and an optional advanced collector. Requires **Node.js 22.19+** and Chrome/Chromium; tested with **Lighthouse 13.5.0**.
