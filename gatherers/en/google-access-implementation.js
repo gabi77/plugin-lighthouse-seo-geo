@@ -29,7 +29,7 @@ export default class GoogleAccess extends Audit {
       {element: "Indexing and citation", priority: "Unverified", observation: "Cannot be inferred from this audit", correction: "Use URL Inspection and Search Console reports for indexing status."},
     ];
     return {score: null, displayValue: google.allowed === undefined ? "Partial coverage: robots.txt unverified" : "Local prerequisites only",
-      details: table(items.map(item => ({...item, expected: "Distinguish crawling permission, indexing directives and actual indexing",
+      details: table(items.map(item => ({...item, basis: "Diagnostic or recommendation", expected: "Distinguish crawling permission, indexing directives and actual indexing",
         reference: {type: 'link', url: 'https://developers.google.com/search/docs/appearance/ai-features', text: 'Google Search Central'}})))};
   }
 }
