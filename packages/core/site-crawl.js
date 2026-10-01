@@ -3,7 +3,7 @@ import {attr, clean, documentModel, text} from './document.js';
 export const SITE_CRAWL_LIMITS = Object.freeze({
   pages: 20,
   depth: 1,
-  maxPages: 50,
+  maxPages: 20,
   maxDepth: 3,
   bytes: 2 * 1024 * 1024,
   redirects: 5,
