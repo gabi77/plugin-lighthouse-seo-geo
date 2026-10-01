@@ -51,8 +51,8 @@ try {
       assert.match(lhr.audits['geo-llms-file'].details.items[0].observation, language === 'fr' ? /facultatif/ : /optional/);
       assert.ok(lhr.audits['seo-sitemap-files'].details.items.some(i => i.observation.includes('urlset')));
       const rows = lhr.audits['geo-robots-access'].details.items;
-      assert.match(rows.find(r => r.element.startsWith('OAI-SearchBot')).observation, language === 'fr' ? /Autorisé/ : /Allowed/);
-      assert.match(rows.find(r => r.element.startsWith('GPTBot')).observation, language === 'fr' ? /Interdit/ : /Disallowed/);
+      assert.match(rows.find(r => r.element.includes('OAI-SearchBot')).observation, language === 'fr' ? /Autorisé/ : /Allowed/);
+      assert.match(rows.find(r => r.element.includes('GPTBot')).observation, language === 'fr' ? /Interdit/ : /Disallowed/);
       if (page === 'bad') assert.match(lhr.audits['geo-rendered-content'].details.items[1].observation, /contenu essentiel/);
       assert.equal(lhr.audits['seo-rendered-metadata-drift'].details.items.length, 6);
       assert.ok(lhr.audits['geo-google-access-summary'].details.items.some(i => i.priority === (language === 'fr' ? 'Non vérifié' : 'Unverified')));
