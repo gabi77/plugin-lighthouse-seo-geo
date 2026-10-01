@@ -51,7 +51,7 @@ test('crawl rejects unsafe budgets', async () => {
 });
 
 test('crawl reports near-duplicate content and conflicting repeated JSON-LD identities', async () => {
-  const repeated = Array.from({length: 45}, (_, i) => `atelier vélo réparation entretien conseil ${i % 5}`).join(' ');
+  const repeated = Array.from({length: 90}, (_, i) => `atelier${i} vélo${i} réparation${i} entretien${i} conseil${i}`).join(' ');
   const page = (name, link = '') => `<!doctype html><html><head><title>${name}</title>
     <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Organization','@id':'https://example.com/#org',name})}</script>
     </head><body><main><h1>${name}</h1><p>${repeated}</p>${link}</main></body></html>`;
