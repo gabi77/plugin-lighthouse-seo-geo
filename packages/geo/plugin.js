@@ -1,4 +1,7 @@
-export default {
+import {message} from 'lighthouse-seo-geo-core/i18n.js';
+const title = message('geo.category', "GEO", "GEO");
+const description = message('geo.description', "Score limité à HTTP/directives Google et extraits. Lire les diagnostics de couverture : aucun score prédictif de classement ou de citation IA.", "Score limited to HTTP/Google directives and snippets. Read coverage diagnostics: this is not a prediction of ranking or AI citation.");
+const plugin = {
   "audits": [
     {
       "path": "lighthouse-plugin-geo-audit/audits/geo-indexability.js"
@@ -20,8 +23,14 @@ export default {
     }
   ],
   "category": {
-    "title": "GEO",
-    "description": "Score limité à HTTP/directives Google et extraits. Lire les diagnostics de couverture : aucun score prédictif de classement ou de citation IA.",
+    "title": {
+      "i18nId": "lighthouse-seo-geo | geo.category",
+      "formattedDefault": "GEO"
+    },
+    "description": {
+      "i18nId": "lighthouse-seo-geo | geo.description",
+      "formattedDefault": "Score limited to HTTP/Google directives and snippets. Read coverage diagnostics: this is not a prediction of ranking or AI citation."
+    },
     "supportedModes": [
       "navigation"
     ],
@@ -53,3 +62,6 @@ export default {
     ]
   }
 };
+plugin.category.title = title;
+plugin.category.description = description;
+export default plugin;

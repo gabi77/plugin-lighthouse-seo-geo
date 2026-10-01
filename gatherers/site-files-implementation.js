@@ -1,0 +1,108 @@
+import {Audit} from 'lighthouse';
+import {table} from 'lighthouse-seo-geo-core';
+
+const labels = {
+  "OUTSIDE_ORIGIN": "Origine différente, non explorée",
+  "REDIRECT_WITHOUT_LOCATION": "Redirection sans destination",
+  "TOOL_SIZE_LIMIT": "Limite de taille de collecte dépassée",
+  "HTML_OR_CHALLENGE": "Réponse HTML ou challenge au lieu du fichier attendu",
+  "REDIRECT_LIMIT": "Limite de redirections dépassée",
+  "TIMEOUT": "Délai de collecte dépassé",
+  "NETWORK_DECODE_OR_DECOMPRESSION_ERROR": "Erreur réseau, de décodage ou de décompression",
+  "MALFORMED_LINE": "Ligne sans directive interprétable",
+  "EMPTY_USER_AGENT": "Groupe User-agent sans valeur",
+  "SITEMAP_NOT_ABSOLUTE_HTTP_URL": "Déclaration Sitemap sans URL absolue HTTP(S)",
+  "RULE_WITHOUT_USER_AGENT": "Règle sans groupe User-agent",
+  "PATH_WITHOUT_LEADING_SLASH": "Chemin sans barre oblique initiale",
+  "NOT_SUPPORTED_BY_GOOGLE": "Directive non prise en charge par Google dans robots.txt",
+  "UNRECOGNIZED_FIELD": "Champ non reconnu par ce contrôle",
+  "DTD_OR_ENTITY_UNSUPPORTED": "DTD ou entité non prise en charge par ce contrôle",
+  "INVALID_XML": "XML mal formé",
+  "UNSUPPORTED_ROOT_OR_NAMESPACE": "Racine ou espace de noms non pris en charge",
+  "TOO_MANY_ENTRIES": "Plus de 50 000 entrées",
+  "EMPTY_SITEMAP": "Aucune entrée de sitemap détectée",
+  "EXPECTED_ONE_LOC": "Une seule balise loc attendue par entrée",
+  "LOC_NOT_ABSOLUTE_HTTP_URL": "URL loc non absolue ou non HTTP(S)",
+  "LOC_HAS_FRAGMENT": "URL loc contenant un fragment",
+  "DUPLICATE_LOC": "URL loc répétée dans ce fichier",
+  "INVALID_LASTMOD_FORMAT": "Date lastmod invalide ou format non pris en charge",
+  "LINK_NOT_HTTP_URL": "Destination du lien non HTTP(S)",
+  "MISSING_LEADING_H1": "Titre H1 initial absent",
+  "MULTIPLE_H1": "Plusieurs titres H1",
+  "TOOL_CRAWL_LIMIT": "Limite de fichiers ou de profondeur atteinte"
+};
+const label = code => labels[code] ? `${labels[code]} [${code}]` : code;
+const stateLabel = state => ({ok: 'Récupéré', absent: 'Absent', unknown: 'Non vérifié'}[state] || state);
+
+const references = {
+  robots: 'https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec',
+  sitemap: 'https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap',
+  llms: 'https://llmstxt.org/',
+};
+const row = (element, observation, correction, priority = 'Information', source = references.sitemap) => ({
+  element, observation, priority, correction, basis: 'Diagnostic de fichier',
+  expected: 'Fichier interprétable ; les limites de collecte ne constituent pas une non-conformité du site',
+  reference: {type: 'link', url: source, text: source === references.llms ? 'Proposition llms.txt' : 'Google Search Central'},
+});
+export class RobotsFile extends Audit {
+  static get meta() { return {id: 'seo-robots-file', title: 'robots.txt : récupération et directives',
+    description: 'Contrôle les lignes, groupes User-agent, chemins et déclarations Sitemap. Un fichier absent n’est pas une erreur SEO. ' +
+      '[Documentation Google](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec).',
+    scoreDisplayMode: 'informative', requiredArtifacts: ['SeoGeoPage']}; }
+  static audit({SeoGeoPage: {robots, files}}) {
+    const items = [row(robots.url, `${stateLabel(robots.state)} — HTTP ${robots.status ?? '?'} — ${robots.reason || ''}`,
+      'Distinguer fichier absent, accès impossible et règles déclarées. Vérifier les décisions par robot dans le contrôle dédié.',
+      robots.state === 'unknown' ? 'Non vérifié' : 'Information', references.robots)];
+    for (const issue of files.robots.issues) items.push(row(`robots.txt:${issue.line}`, `${label(issue.code)}: ${issue.value || ''}`,
+      'Corriger les directives mal formées. Google ignore notamment noindex, crawl-delay et host dans robots.txt.', 'À vérifier', references.robots));
+    for (const d of files.robots.declarations) items.push(row(`robots.txt:${d.line}`, d.value,
+      'Déclarer une URL absolue de sitemap. Une déclaration inter-origine demande une vérification séparée.', d.url ? 'Information' : 'À vérifier', references.robots));
+    return {score: null, details: table(items), ...(items.length > 200 ? {warnings: ['Tableau limité à 200 éléments.']} : {})};
+  }
+}
+export class SitemapFiles extends Audit {
+  static get meta() { return {id: 'seo-sitemap-files', title: 'Sitemaps XML : découverte, structure et URL',
+    description: 'Explore les Sitemap de robots.txt, /sitemap.xml et /sitemaps.xml, avec index et gzip. ' +
+      'Limites : 6 fichiers, profondeur 1, 2 Mio par fichier ; les autres restent non vérifiés. ' +
+      '[Documentation Google](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).',
+    scoreDisplayMode: 'informative', requiredArtifacts: ['SeoGeoPage']}; }
+  static audit({SeoGeoPage: {files}}) {
+    const items = [];
+    for (const file of files.sitemaps) {
+      const p = file.inspection;
+      const issue = file.state === 'unknown' || p?.state === 'unknown';
+      items.push(row(file.url, `${stateLabel(file.state)} — ${label(file.reason) || p?.kind || ''} — ${p?.entries.length ?? 0} entrées`,
+        file.state === 'absent' ? 'Absent à cet emplacement ; un sitemap peut être déclaré ailleurs ou soumis dans Search Console.' :
+          'Vérifier la structure et les URL listées ; les pages cibles ne sont pas visitées.', issue ? 'Non vérifié' : 'Information'));
+      for (const item of p?.issues || []) items.push(row(`${file.url}:${item.line || '?'}`, `${label(item.code)}: ${item.value ?? ''}`,
+        'Utiliser des URL absolues, un XML valide et des dates exactes. Les extensions images/vidéo ne sont pas validées.',
+        p.state === 'unknown' ? 'Non vérifié' : 'À vérifier'));
+      if (p?.kind === 'urlset') items.push(row(file.url, p.pageListed ? 'La page auditée figure dans ce fichier' : 'La page auditée ne figure pas dans ce fichier',
+        'L’absence dans un fichier ne prouve pas l’absence dans tous les sitemaps et n’empêche pas à elle seule l’indexation.'));
+    }
+    for (const skipped of files.skipped) items.push(row(skipped.url, label(skipped.reason),
+      'Vérifier ce fichier séparément : le contrôle ne couvre que la collecte bornée sur la même origine.', 'Non vérifié'));
+    items.push(row('Périmètre', 'XML urlset/sitemapindex ; pas de crawl des URL de contenu',
+      'Google autorise jusqu’à 50 000 entrées et 50 Mo non compressés par sitemap ; la limite de cet outil est volontairement plus basse.'));
+    return {score: null, details: table(items), ...(items.length > 200 ? {warnings: ['Tableau limité à 200 éléments.']} : {})};
+  }
+}
+export class LlmsFile extends Audit {
+  static get meta() { return {id: 'geo-llms-file', title: 'llms.txt : diagnostic facultatif',
+    description: 'Vérifie /llms.txt s’il existe : Markdown, titre initial et liens HTTP(S). Absence sans pénalité. ' +
+      'Ce fichier n’est pas une exigence de Google Search ni une garantie de citation IA. ' +
+      '[Proposition llms.txt](https://llmstxt.org/) · [Google](https://developers.google.com/search/docs/appearance/ai-features).',
+    scoreDisplayMode: 'informative', requiredArtifacts: ['SeoGeoPage']}; }
+  static audit({SeoGeoPage: {files: {llms}}}) {
+    const items = [row(llms.url, llms.state === 'absent' ? 'Absent — fichier facultatif' : `${stateLabel(llms.state)} — ${label(llms.reason) || ''}`,
+      'La recherche est limitée à /llms.txt ; les fichiers de sous-répertoires ne sont pas découverts automatiquement.',
+      llms.state === 'unknown' ? 'Non vérifié' : 'Information', references.llms)];
+    if (llms.inspection) {
+      items.push(row('Markdown', `${llms.inspection.title} — ${llms.inspection.links.length} liens`,
+        'Le titre H1 initial est requis par la proposition ; résumé et sections supplémentaires restent facultatifs.', 'Information', references.llms));
+      for (const issue of llms.inspection.issues) items.push(row('llms.txt', `${label(issue.code)}: ${issue.value || ''}`,
+        'Vérifier le format Markdown et les destinations. Les liens ne sont pas visités ; le contenu n’est jamais exécuté.', 'À vérifier', references.llms));
+    }
+    return {score: null, details: table(items), ...(items.length > 200 ? {warnings: ['Tableau limité à 200 éléments.']} : {})};
+  }
+}

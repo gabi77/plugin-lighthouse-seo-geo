@@ -1,5 +1,6 @@
 import {Gatherer} from 'lighthouse';
 import {fetchRobots} from 'lighthouse-seo-geo-core/robots.js';
+import {collectSiteFiles} from 'lighthouse-seo-geo-core/site-files.js';
 
 export default class SeoGeoPage extends Gatherer {
   meta = {supportedModes: ['navigation']};
@@ -15,6 +16,7 @@ export default class SeoGeoPage extends Gatherer {
       headings: [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].slice(0, 200)
         .map(n => ({tag: n.tagName, text: n.innerText.slice(0, 300)})),
     }), {args: [], useIsolation: true});
-    return {rendered, robots: await fetchRobots(rendered.url)};
+    const robots = await fetchRobots(rendered.url);
+    return {rendered, robots, files: await collectSiteFiles(rendered.url, robots)};
   }
 }

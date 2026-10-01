@@ -1,11 +1,12 @@
 // Keep verification coverage separate from Lighthouse's numeric score.
 export function findingsReport(lhr) {
+  const english = !String(lhr.configSettings?.locale || 'fr').startsWith('fr');
   const audits = Object.values(lhr.audits).filter(a => /^(seo-|geo-)/.test(a.id));
   const status = a => {
     if (a.scoreDisplayMode === 'error') return 'erreur-execution';
     if (a.scoreDisplayMode === 'notApplicable') return 'non-applicable';
     if (a.scoreDisplayMode === 'manual') return 'manuel';
-    if (a.details?.items?.some(i => i.priority === 'Non vérifié') || /non vérifié|partielle/i.test(a.displayValue || '')) return 'partiel';
+    if (a.details?.items?.some(i => ['Non vérifié', 'Unverified'].includes(i.priority)) || /non vérifié|partielle|unverified|partial/i.test(a.displayValue || '')) return 'partiel';
     if (a.scoreDisplayMode === 'informative') return 'informatif';
     return a.score === 1 ? 'conforme-au-controle' : 'anomalie';
   };
@@ -13,8 +14,9 @@ export function findingsReport(lhr) {
     score: ['binary', 'numeric'].includes(a.scoreDisplayMode) ? a.score : null,
     explanation: a.description, error: a.errorMessage, warnings: a.warnings || [], findings: a.details?.items || []}));
   return {schemaVersion: 1, url: lhr.finalDisplayedUrl, fetchedAt: lhr.fetchTime, lighthouseVersion: lhr.lighthouseVersion,
-    scope: 'Page publique indexable ; HTML initial, HTTP et collecte complémentaire si activée. Aucune garantie de classement, d’indexation ou de citation IA.',
+    language: english ? 'en' : 'fr',
+    scope: english ? 'Public indexable page; initial HTML, HTTP and additional collection when enabled. No guarantee of ranking, indexing or AI citation.' : 'Page publique indexable ; HTML initial, HTTP et collecte complémentaire si activée. Aucune garantie de classement, d’indexation ou de citation IA.',
     coverage: results.reduce((counts, a) => ({...counts, [a.status]: (counts[a.status] || 0) + 1}), {}),
-    truncation: 'Les tableaux sont limités à 200 éléments par audit ; voir les avertissements. Les conclusions utilisent tous les éléments analysés.',
+    truncation: english ? 'Tables are limited to 200 items per audit; see warnings. Conclusions use all analyzed items.' : 'Les tableaux sont limités à 200 éléments par audit ; voir les avertissements. Les conclusions utilisent tous les éléments analysés.',
     audits: results};
 }

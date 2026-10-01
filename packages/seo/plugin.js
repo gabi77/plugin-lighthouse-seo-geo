@@ -1,4 +1,7 @@
-export default {
+import {message} from 'lighthouse-seo-geo-core/i18n.js';
+const title = message('seo.category', "SEO avancé", "Advanced SEO");
+const description = message('seo.description', "Contrôles techniques et diagnostics détaillés. Le score ne couvre que les règles applicables et vérifiables, pas tout le référencement.", "Detailed technical checks and diagnostics. The score covers only applicable and verifiable rules, not all SEO.");
+const plugin = {
   "audits": [
     {
       "path": "lighthouse-plugin-seo-advanced/audits/seo-title-details.js"
@@ -68,8 +71,14 @@ export default {
     }
   ],
   "category": {
-    "title": "SEO avancé",
-    "description": "Contrôles techniques et diagnostics détaillés. Le score ne couvre que les règles applicables et vérifiables, pas tout le référencement.",
+    "title": {
+      "i18nId": "lighthouse-seo-geo | seo.category",
+      "formattedDefault": "Advanced SEO"
+    },
+    "description": {
+      "i18nId": "lighthouse-seo-geo | seo.description",
+      "formattedDefault": "Detailed technical checks and diagnostics. The score covers only applicable and verifiable rules, not all SEO."
+    },
     "supportedModes": [
       "navigation"
     ],
@@ -165,3 +174,6 @@ export default {
     ]
   }
 };
+plugin.category.title = title;
+plugin.category.description = description;
+export default plugin;

@@ -314,19 +314,31 @@ Vérification manuelle : réponses précises, faits vérifiables, sources utiles
 
 ## Collecte avancée
 
+### seo-robots-file
+
+Récupération, syntaxe des directives, groupes et déclarations Sitemap. Diagnostic hors score. [Référence](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec).
+
+### seo-sitemap-files
+
+Sitemaps déclarés et chemins usuels, index et gzip ; 6 fichiers, profondeur 1, 2 Mio par fichier. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
+
+### geo-llms-file
+
+Diagnostic facultatif du Markdown à /llms.txt. Aucune exigence Google ni garantie de citation. Diagnostic hors score. [Référence](https://llmstxt.org/).
+
 ### geo-robots-access
 
-Décisions robots.txt par agent, indépendamment du WAF et des droits d’entraînement. Diagnostic hors score. [Documentation Google](https://developers.google.com/search/docs/crawling-indexing/robots/intro).
+Décisions robots.txt par agent, indépendamment du WAF et des droits d’entraînement. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/crawling-indexing/robots/intro).
 
 ### geo-rendered-content
 
-Texte initial/rendu ; la différence ne prouve pas une perte d’indexation. Diagnostic hors score. [Documentation Google](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics).
+Texte initial/rendu ; la différence ne prouve pas une perte d’indexation. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics).
 
 ### seo-rendered-metadata-drift
 
-Title, description, directives robots/Googlebot, canonical et nombre de blocs JSON-LD avant/après JavaScript. Diagnostic hors score. [Documentation Google](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics).
+Title, description, directives robots/Googlebot, canonical et nombre de blocs JSON-LD avant/après JavaScript. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics).
 
 ### geo-google-access-summary
 
-Synthèse HTTP/robots/noindex et limites de couverture. Indexation réelle non vérifiée. Diagnostic hors score. [Documentation Google](https://developers.google.com/search/docs/appearance/ai-features).
+Synthèse HTTP/robots/noindex et limites de couverture. Indexation réelle non vérifiée. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/appearance/ai-features).
 

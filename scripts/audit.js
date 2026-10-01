@@ -7,15 +7,16 @@ import advanced from '../config/advanced.js';
 import basic from '../config/basic.js';
 import {findingsReport} from './findings.js';
 
-export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = []} = {}) {
+export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr'} = {}) {
+  if (!['fr', 'en'].includes(language)) throw new Error('Unsupported language: use fr or en.');
   const target = new URL(url);
   if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) {
-    throw new Error('Fournir une URL HTTP(S) sans identifiants.');
+    throw new Error(language === 'fr' ? 'Fournir une URL HTTP(S) sans identifiants.' : 'Provide an HTTP(S) URL without credentials.');
   }
   const chrome = await launch({chromeFlags: ['--headless=new', ...chromeFlags]});
   try {
-    const result = await lighthouse(target.href, {port: chrome.port, output: ['html', 'json'], logLevel: 'error'}, basicMode ? basic : advanced);
-    if (!result || result.lhr.runtimeError) throw new Error(result?.lhr.runtimeError?.message || 'Rapport absent');
+    const result = await lighthouse(target.href, {port: chrome.port, locale: language === 'fr' ? 'fr' : 'en-US', output: ['html', 'json'], logLevel: 'error'}, basicMode ? basic : advanced);
+    if (!result || result.lhr.runtimeError) throw new Error(result?.lhr.runtimeError?.message || (language === 'fr' ? 'Rapport absent' : 'Missing report'));
     const directory = resolve(output);
     await mkdir(directory, {recursive: true});
     await writeFile(resolve(directory, 'audit.report.html'), result.report[0]);
@@ -29,25 +30,29 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [url, ...args] = process.argv.slice(2);
-  const outputIndex = args.indexOf('--output');
-  const known = args.filter((_, i) => i !== outputIndex + 1 || outputIndex === -1);
-  if (!url || known.some(a => !['--basic', '--output', '--no-sandbox'].includes(a)) || (outputIndex >= 0 && !args[outputIndex + 1])) {
-    console.error('Usage : npm run audit -- https://example.com [--basic] [--output reports/site] [--no-sandbox]');
-    process.exitCode = 1;
-  } else {
-    try {
-      const output = outputIndex >= 0 ? args[outputIndex + 1] : 'reports';
-      const result = await auditUrl(url, {basicMode: args.includes('--basic'), output,
-        chromeFlags: args.includes('--no-sandbox') ? ['--no-sandbox'] : []});
-      const errors = Object.values(result.lhr.audits).filter(a => a.scoreDisplayMode === 'error');
-      console.log(`Rapports HTML et JSON : ${resolve(output)}`);
-      if (errors.length) {
-        console.error(`${errors.length} audit(s) en erreur : ${errors.map(e => e.id).join(', ')}`);
-        process.exitCode = 2;
-      }
-    } catch (error) {
-      console.error(error.message);
-      process.exitCode = 1;
+  const options = {output: 'reports', language: 'fr', chromeFlags: []};
+  try {
+    if (!url) throw new Error('Missing URL');
+    for (let i = 0; i < args.length; i++) {
+      const flag = args[i];
+      if (flag === '--basic') options.basicMode = true;
+      else if (flag === '--no-sandbox') options.chromeFlags.push('--no-sandbox');
+      else if (['--lang', '--output'].includes(flag)) {
+        const value = args[++i];
+        if (!value || value.startsWith('--')) throw new Error(`Missing value: ${flag}`);
+        options[flag === '--lang' ? 'language' : 'output'] = value;
+      } else throw new Error(`Unknown option: ${flag}`);
     }
+    const result = await auditUrl(url, options);
+    const errors = Object.values(result.lhr.audits).filter(a => a.scoreDisplayMode === 'error');
+    console.log(`${options.language === 'fr' ? 'Rapports HTML et JSON' : 'HTML and JSON reports'}: ${resolve(options.output)}`);
+    if (errors.length) {
+      console.error(`${errors.length} ${options.language === 'fr' ? 'audit(s) en erreur' : 'audit error(s)'}: ${errors.map(e => e.id).join(', ')}`);
+      process.exitCode = 2;
+    }
+  } catch (error) {
+    console.error(error.message);
+    console.error('Usage: npm run audit -- https://example.com [--lang fr|en] [--basic] [--output reports/site] [--no-sandbox]');
+    process.exitCode = 1;
   }
 }
