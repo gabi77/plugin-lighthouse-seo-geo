@@ -8,7 +8,7 @@ const response = (body, status = 200, headers = {'content-type': 'text/html; cha
 test('default crawl budget is 20 pages at depth 1', () => {
   assert.equal(SITE_CRAWL_LIMITS.pages, 20);
   assert.equal(SITE_CRAWL_LIMITS.depth, 1);
-  assert.equal(SITE_CRAWL_LIMITS.maxPages, 50);
+  assert.equal(SITE_CRAWL_LIMITS.maxPages, 20);
 });
 
 test('bounded crawl checks broken internal links, canonical target and reciprocal hreflang', async () => {
@@ -46,6 +46,6 @@ test('crawl respects page limits without claiming unvisited links are broken', a
 });
 
 test('crawl rejects unsafe budgets', async () => {
-  await assert.rejects(() => crawlSite('https://example.com/', {maxPages: 51}), /between 1 and 50/);
+  await assert.rejects(() => crawlSite('https://example.com/', {maxPages: 21}), /between 1 and 20/);
   await assert.rejects(() => crawlSite('https://example.com/', {maxDepth: 4}), /between 0 and 3/);
 });
