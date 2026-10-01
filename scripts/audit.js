@@ -6,8 +6,9 @@ import {launch} from 'chrome-launcher';
 import advanced from '../config/advanced.js';
 import basic from '../config/basic.js';
 import {findingsReport} from './findings.js';
+import {crawlSite} from '../packages/core/site-crawl.js';
 
-export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr'} = {}) {
+export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr', crawlPages = 0, crawlDepth = 1} = {}) {
   if (!['fr', 'en'].includes(language)) throw new Error('Unsupported language: use fr or en.');
   const target = new URL(url);
   if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) {
@@ -22,7 +23,12 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     await writeFile(resolve(directory, 'audit.report.html'), result.report[0]);
     await writeFile(resolve(directory, 'audit.report.json'), result.report[1]);
     await writeFile(resolve(directory, 'audit.findings.json'), JSON.stringify(findingsReport(result.lhr), null, 2));
-    return result;
+    let siteAudit;
+    if (crawlPages > 0) {
+      siteAudit = await crawlSite(result.lhr.finalDisplayedUrl, {maxPages: crawlPages, maxDepth: crawlDepth});
+      await writeFile(resolve(directory, 'audit.site.json'), JSON.stringify(siteAudit, null, 2));
+    }
+    return siteAudit ? {...result, siteAudit} : result;
   } finally {
     await chrome.kill();
   }
