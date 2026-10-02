@@ -9,6 +9,9 @@ export {seoRules, geoRules};
 // (detailed-rules.js) une ligne positive.
 const PRIORITY_CODES = {'Erreur': 'error', 'Élevée': 'error', 'Avertissement': 'warning', 'À vérifier': 'review', 'Information': 'info', 'Non vérifié': 'unverified', 'Conforme': 'pass'};
 export const priorityCode = label => PRIORITY_CODES[label];
+// Calculé ici, pas chez chaque appelant : toute ligne passée à table() porte
+// priorityCode, qu'elle vienne du moteur de règles ou d'un diagnostic avancé
+// (gatherers/*-implementation.js) qui construit ses items directement.
 export const table = items => Audit.makeTableDetails([
   {key: 'priority', valueType: 'text', label: 'Priorité'},
   {key: 'priorityCode', valueType: 'text', label: 'Code de priorité'},
@@ -18,7 +21,7 @@ export const table = items => Audit.makeTableDetails([
   {key: 'expected', valueType: 'text', label: 'Attendu / critère'},
   {key: 'correction', valueType: 'text', label: 'Action conseillée'},
   {key: 'reference', valueType: 'link', label: 'Documentation'},
-], items.slice(0, 200));
+], items.slice(0, 200).map(item => ({...item, priorityCode: priorityCode(item.priority) ?? 'info'})));
 
 const models = new WeakMap();
 export function makeAudit(rule) {
@@ -44,7 +47,6 @@ export function makeAudit(rule) {
       }
       const {items, ...out} = rule.run(model, {response});
       const enriched = items.map(item => ({...item,
-        priorityCode: priorityCode(item.priority) ?? 'info',
         expected: item.expected || rule.description,
         basis: item.basis || rule.basis || (rule.weight ? 'Contrôle technique local' : 'Diagnostic ou recommandation'),
         reference: {type: 'link', url: rule.source, text: rule.source.includes('developers.google.com') ? 'Google Search Central' : 'Documentation officielle'},
