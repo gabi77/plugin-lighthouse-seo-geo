@@ -4,8 +4,15 @@ import {documentModel} from './document.js';
 import {seoRules, geoRules} from './rules.js';
 
 export {seoRules, geoRules};
+// Code stable de la priorité : le libellé est traduit, le code ne l'est jamais.
+// Les clés sont des littéraux : le build anglais les traduit avec les libellés.
+// « Élevée » (rules.js) marque un vrai problème, comme « Erreur » ; « Conforme »
+// (detailed-rules.js) une ligne positive.
+const PRIORITY_CODES = {"Error": 'error', "High": 'error', "Warning": 'warning', "Review": 'review', "Information": 'info', "Unverified": 'unverified', "Pass": 'pass'};
+export const priorityCode = label => PRIORITY_CODES[label];
 export const table = items => Audit.makeTableDetails([
   {key: 'priority', valueType: 'text', label: "Priority"},
+  {key: 'priorityCode', valueType: 'text', label: "Priority code"},
   {key: 'basis', valueType: 'text', label: "Check basis"},
   {key: 'element', valueType: 'text', label: "Element / evidence"},
   {key: 'observation', valueType: 'text', label: 'Observation'},
@@ -38,6 +45,7 @@ export function makeAudit(rule) {
       }
       const {items, ...out} = rule.run(model, {response});
       const enriched = items.map(item => ({...item,
+        priorityCode: priorityCode(item.priority) ?? 'info',
         expected: item.expected || rule.description,
         basis: item.basis || rule.basis || (rule.weight ? "Local technical check" : "Diagnostic or recommendation"),
         reference: {type: 'link', url: rule.source, text: rule.source.includes('developers.google.com') ? 'Google Search Central' : "Official documentation"},
