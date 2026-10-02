@@ -3,15 +3,25 @@ import {documentModel} from './document.js';
 import {seoRules, geoRules} from './rules.js';
 
 export {seoRules, geoRules};
+// Code stable de la priorité : le libellé est traduit, le code ne l'est jamais.
+// Les clés sont des littéraux : le build anglais les traduit avec les libellés.
+// « Élevée » (rules.js) marque un vrai problème, comme « Erreur » ; « Conforme »
+// (detailed-rules.js) une ligne positive.
+const PRIORITY_CODES = {'Erreur': 'error', 'Élevée': 'error', 'Avertissement': 'warning', 'À vérifier': 'review', 'Information': 'info', 'Non vérifié': 'unverified', 'Conforme': 'pass'};
+export const priorityCode = label => PRIORITY_CODES[label];
+// Calculé ici, pas chez chaque appelant : toute ligne passée à table() porte
+// priorityCode, qu'elle vienne du moteur de règles ou d'un diagnostic avancé
+// (gatherers/*-implementation.js) qui construit ses items directement.
 export const table = items => Audit.makeTableDetails([
   {key: 'priority', valueType: 'text', label: 'Priorité'},
+  {key: 'priorityCode', valueType: 'text', label: 'Code de priorité'},
   {key: 'basis', valueType: 'text', label: 'Nature du contrôle'},
   {key: 'element', valueType: 'text', label: 'Élément / preuve'},
   {key: 'observation', valueType: 'text', label: 'Observation'},
   {key: 'expected', valueType: 'text', label: 'Attendu / critère'},
   {key: 'correction', valueType: 'text', label: 'Action conseillée'},
   {key: 'reference', valueType: 'link', label: 'Documentation'},
-], items.slice(0, 200));
+], items.slice(0, 200).map(item => ({...item, priorityCode: priorityCode(item.priority) ?? 'info'})));
 
 const models = new WeakMap();
 export function makeAudit(rule) {

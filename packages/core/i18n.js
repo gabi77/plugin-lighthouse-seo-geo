@@ -8,6 +8,9 @@ export const languageOf = (artifacts, context) =>
 export function message(id, fr, en) {
   const i18nId = `lighthouse-seo-geo | ${id}`;
   registerLocaleData('fr', {...locales.fr, [i18nId]: {message: escapeIcuMessage(fr)}});
+  // L'anglais doit être une langue ENREGISTRÉE : `formattedDefault` ne survit
+  // pas à `swapLocale`, qui laisserait sinon les chaînes en français.
+  registerLocaleData('en-US', {...locales['en-US'], [i18nId]: {message: escapeIcuMessage(en)}});
   return {i18nId, formattedDefault: en};
 }
 export function bilingualAudit(Fr, En) {
