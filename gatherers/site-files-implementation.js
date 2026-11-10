@@ -1,4 +1,5 @@
 import {Audit} from 'lighthouse';
+import {nativeLlmsFile} from 'lighthouse-seo-geo-core/site-files.js';
 import {table} from 'lighthouse-seo-geo-core';
 
 const labels = {
@@ -92,8 +93,9 @@ export class LlmsFile extends Audit {
     description: 'Vérifie /llms.txt s’il existe : Markdown, titre initial et liens HTTP(S). Absence sans pénalité. ' +
       'Ce fichier n’est pas une exigence de Google Search ni une garantie de citation IA. ' +
       '[Proposition llms.txt](https://llmstxt.org/) · [Google](https://developers.google.com/search/docs/appearance/ai-features).',
-    scoreDisplayMode: 'informative', requiredArtifacts: ['SeoGeoPage']}; }
-  static audit({SeoGeoPage: {files: {llms}}}) {
+    scoreDisplayMode: 'informative', requiredArtifacts: ['URL', 'LlmsTxt']}; }
+  static audit({URL, LlmsTxt}) {
+    const llms = nativeLlmsFile(URL.finalDisplayedUrl, LlmsTxt);
     const items = [row(llms.url, llms.state === 'absent' ? 'Absent — fichier facultatif' : `${stateLabel(llms.state)} — ${label(llms.reason) || ''}`,
       'La recherche est limitée à /llms.txt ; les fichiers de sous-répertoires ne sont pas découverts automatiquement.',
       llms.state === 'unknown' ? 'Non vérifié' : 'Information', references.llms)];

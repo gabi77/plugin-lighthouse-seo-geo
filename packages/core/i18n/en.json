@@ -436,5 +436,15 @@
   "Documentation ": "Documentation ",
   "Vérifier la politique officielle du fournisseur et les journaux WAF/CDN : les accès déclenchés par un utilisateur peuvent suivre des règles différentes du crawl automatique.": "Check the provider's official policy and WAF/CDN logs: user-triggered access may follow different rules from automated crawling.",
   "Comparer cette décision à votre politique de visibilité et d’utilisation des contenus. Vérifier séparément IP, WAF/CDN et logs des robots réels.": "Compare this decision with your visibility and content-use policy. Check IPs, WAF/CDN and actual robot logs separately.",
-  " agents documentés": " documented agents"
+  " agents documentés": " documented agents",
+  "Une seule déclaration du titre HTML dans le head": "One HTML title declaration in the head",
+  "Plusieurs titres HTML dans le head": "Multiple HTML titles in the head",
+  "Une seule déclaration de description dans le HTML initial": "One description declaration in the initial HTML",
+  "Plusieurs descriptions dans le HTML initial": "Multiple descriptions in the initial HTML",
+  "Voir le contrôle Lighthouse natif.": "See the native Lighthouse audit.",
+  "Indexabilité Google : diagnostic SEO associé": "Google indexability: related SEO diagnostic",
+  "Consulter seo-indexability-details pour le statut HTTP et les directives applicables à Googlebot.": "See seo-indexability-details for HTTP status and directives applicable to Googlebot.",
+  "Prérequis partagé avec la catégorie SEO avancé.": "Prerequisite shared with the Advanced SEO category.",
+  "Même offre, même prix et même devise.": "Same offer, price and currency.",
+  "Vérifier le prix affiché pour cette offre et cette variante.": "Check the displayed price for this offer and variant."
 }

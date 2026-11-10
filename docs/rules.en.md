@@ -6,7 +6,7 @@ Each rule exposes evidence, a criterion, a suggested action and an official refe
 
 ## seo-title-details
 
-**The HTML title is unique and populated**
+**One HTML title declaration in the head**
 
 Checks initial HTML. Length is informative: no arbitrary character limit.
 
@@ -16,7 +16,7 @@ Checks initial HTML. Length is informative: no arbitrary character limit.
 
 ## seo-description-details
 
-**The description is unique and populated**
+**One description declaration in the initial HTML**
 
 The description may be used to generate a snippet; it does not guarantee the snippet displayed by the search engine.
 
@@ -70,7 +70,7 @@ Inspects anchors in initial HTML. Does not visit targets or claim to detect all 
 
 HTML/accessibility best practice. Google does not determine the content language solely from this attribute.
 
-- Treatment: scored, weight 1; confirmed errors only.
+- Treatment: informational or manual; excluded from score.
 - Scope: initial HTML.
 - [Official documentation](https://www.w3.org/International/questions/qa-html-language-declarations).
 
@@ -226,12 +226,12 @@ Google specifies no mandatory Article property in this documentation. Guidance o
 
 ## geo-indexability
 
-**No local Google indexing obstacle detected**
+**Google indexability: related SEO diagnostic**
 
-Technical prerequisite for a public page: HTTP 200 and no noindex applicable to Googlebot. Does not guarantee any AI citation.
+See seo-indexability-details for HTTP status and directives applicable to Googlebot.
 
-- Treatment: scored, weight 3; confirmed errors only.
-- Scope: initial HTML and observed HTTP response.
+- Treatment: informational or manual; excluded from score.
+- Scope: initial HTML.
 - [Official documentation](https://developers.google.com/search/docs/appearance/ai-features).
 
 ## geo-snippet-eligibility

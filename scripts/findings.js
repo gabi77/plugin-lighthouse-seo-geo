@@ -1,4 +1,13 @@
 // Keep verification coverage separate from Lighthouse's numeric score.
+const nativeAudits = {
+  'seo-title-details': ['document-title'], 'seo-description-details': ['meta-description'],
+  'seo-indexability-details': ['is-crawlable', 'http-status-code'], 'geo-indexability': ['is-crawlable'],
+  'seo-canonical-details': ['canonical'], 'seo-canonical-http-consistency': ['canonical'],
+  'seo-canonical-placement': ['canonical'], 'seo-language-details': ['html-has-lang', 'html-lang-valid'],
+  'seo-hreflang-details': ['hreflang'], 'seo-hreflang-self-reference': ['hreflang'],
+  'seo-image-alternatives': ['image-alt'], 'seo-link-details': ['link-text', 'crawlable-anchors'],
+  'seo-anchor-specificity': ['link-text'], 'seo-robots-file': ['robots-txt'], 'geo-llms-file': ['llms-txt'],
+};
 export function findingsReport(lhr) {
   const english = !String(lhr.configSettings?.locale || 'fr').startsWith('fr');
   const audits = Object.values(lhr.audits).filter(a => /^(seo-|geo-)/.test(a.id));
@@ -12,6 +21,9 @@ export function findingsReport(lhr) {
   };
   const results = audits.map(a => ({id: a.id, title: a.title, status: status(a), scoreDisplayMode: a.scoreDisplayMode,
     score: ['binary', 'numeric'].includes(a.scoreDisplayMode) ? a.score : null,
+    relatedNativeAudits: (nativeAudits[a.id] || []).map(id => ({id, available: !!lhr.audits[id],
+      score: lhr.audits[id]?.score ?? null, mode: lhr.audits[id]?.scoreDisplayMode ?? null})),
+    ...(a.id === 'geo-indexability' ? {sourceAudit: 'seo-indexability-details'} : {}),
     explanation: a.description, error: a.errorMessage, warnings: a.warnings || [], findings: a.details?.items || []}));
 
   const geoGroups = {
@@ -26,7 +38,7 @@ export function findingsReport(lhr) {
     const rows = results.filter(a => ids.includes(a.id));
     return {
       checks: rows.length,
-      verified: rows.filter(a => !['partiel', 'manuel', 'erreur-execution', 'non-applicable'].includes(a.status)).length,
+      verified: rows.filter(a => !a.sourceAudit && !['partiel', 'manuel', 'erreur-execution', 'non-applicable'].includes(a.status)).length,
       partial: rows.filter(a => a.status === 'partiel').length,
       manual: rows.filter(a => a.status === 'manuel').length,
       anomalies: rows.filter(a => a.status === 'anomalie').length,

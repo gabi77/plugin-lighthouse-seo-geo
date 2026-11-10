@@ -1,6 +1,6 @@
 # Lighthouse SEO & GEO
 
-[![Version](https://img.shields.io/badge/version-0.2.0-0969da)](#version-and-compatibility)
+[![Version](https://img.shields.io/badge/version-0.3.0-0969da)](#version-and-compatibility)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-and-compatibility)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-and-compatibility)
 [![Audits](https://img.shields.io/badge/audits-41%20Advanced%20%7C%2034%20Basic-7b61ff)](#basic-or-advanced)
@@ -34,6 +34,14 @@ Key advantages:
 - **Explicit coverage states**: passed, anomaly, informational, partial, manual, not applicable or execution error.
 - **Designed to evolve** with separated rules, translations and reference catalogs.
 
+### Quick reading in 0.3.0
+
+![Pass · Error · Warning · Review · Information · Unverified](docs/status-en.svg)
+
+✓ Pass · ✖ Error · ⚠ Warning · ◇ Review · ⓘ Information · ? Unverified. Exports keep their stable priority codes.
+
+With `--crawl`, open `audit.site.html` for broken destinations, sources and anchors, canonical and alternate targets, repeated metadata and sample coverage. `audit.site.json` retains the detailed evidence. The llms.txt check reuses the response collected by Lighthouse.
+
 ### Basic or Advanced?
 
 | Feature | Basic | Advanced |
@@ -54,7 +62,7 @@ Key advantages:
 
 ## Version and compatibility
 
-The current project version is **0.2.0**. It is an initial functional release: APIs, rules and report generation are already tested, but the project is not yet considered a stable 1.0 release and is not yet published on npm.
+The current project version is **0.3.0**. It is an initial functional release: APIs, rules and report generation are already tested, but the project is not yet considered a stable 1.0 release and is not yet published on npm.
 
 Currently validated compatibility:
 
@@ -223,7 +231,7 @@ Rich-result requirements, recommendations and editorial heuristics are distingui
 
 All three file diagnostics are informational and excluded from scores. A sitemap can have any filename or be submitted separately in Search Console. Absence from conventional paths does not prove that no sitemap exists. The tool does not crawl listed content URLs, validate image/video extensions, or prove the truthfulness of modification dates. Its collection budget is intentionally lower than Google's 50,000-entry / 50 MB uncompressed limit.
 
-Retrieval uses a diagnostic User-Agent and no browser cookies. Inaccessible files, HTML challenges, network failures and unsupported formats remain explicitly unverified. An allow rule does not prove that the WAF/CDN permits actual robot IP addresses. Search, training and user-triggered policies are kept separate. Blocking GPTBot, ClaudeBot or Google-Extended is not treated as a GEO score failure.
+Robots and sitemap retrieval uses a diagnostic User-Agent and no browser cookies. Inaccessible files, HTML challenges, network failures and unsupported formats remain explicitly unverified. An allow rule does not prove that the WAF/CDN permits actual robot IP addresses. Search, training and user-triggered policies are kept separate. Blocking GPTBot, ClaudeBot or Google-Extended is not treated as a GEO score failure.
 
 References: [Google robots.txt specification](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec), [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap), [llms.txt proposal](https://llmstxt.org/), [Google AI features](https://developers.google.com/search/docs/appearance/ai-features).
 
@@ -231,7 +239,7 @@ References: [Google robots.txt specification](https://developers.google.com/craw
 
 The scored profile assumes a **public page intended for indexing**. An intentional `noindex` on an account, basket or staging page therefore fails that indexing check; this does not recommend removing it without considering the page's purpose.
 
-The advanced SEO score measures only the listed automated checks. The GEO score covers **two observable Google prerequisites**: HTTP/indexing directives and snippet eligibility. A score of 100 does not mean the page is indexed, cited or optimized for every AI system. Editorial advice, robots policies and the site-file diagnostics do not contribute to this score.
+Google indexability is scored once in Advanced SEO. GEO references that diagnostic and scores only Google snippet directives. A score of 100 can therefore coexist with an indexing block. Scores before 0.3.0 use different weights.
 
 There are no arbitrary word-count, title-length, H1, FAQ or external-source quotas. Authors and dates depend on context. Missing JSON-LD declarations do not prove that the information is missing from the visible page. Structured-data checks do not provide exhaustive rich-result certification.
 

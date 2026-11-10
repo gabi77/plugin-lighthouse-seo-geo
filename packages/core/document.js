@@ -53,7 +53,9 @@ export function documentModel(html, url) {
       Object.keys(r.value).some(k => k !== '@id' && k !== '@context'));
     return candidates.length === 1 ? {...candidates[0].value, ...value} : value;
   };
-  return {root, nodes, all, metas, links, json, entities, entityRecords, dereference, url, baseUrl,
+  const head = all('head')[0];
+  const titles = all('title').filter(node => node.parentNode === head && node.namespaceURI === 'http://www.w3.org/1999/xhtml');
+  return {root, nodes, all, titles, metas, links, json, entities, entityRecords, dereference, url, baseUrl,
     resolve: value => resolve(value, baseUrl),
     bodyText: clean(text(all('body')[0] || root))};
 }

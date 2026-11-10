@@ -60,7 +60,7 @@ test('JSON-LD graph: local @id resolution and JSON property path', () => {
   const html = schema({'@graph':[{'@type':'Product',name:'Objet',offers:{'@id':'#offer'}},{'@type':'Offer','@id':'#offer',price:0}]});
   const r=run('seo-product-offer-prices', html);
   assert.equal(r.score,1);
-  assert.match(r.items[0].element,/JSON-LD\[0\]\$\.@graph\[0\]\.offers\[0\]/);
+  assert.match(r.items[0].element,/JSON-LD\[0\]\$\.@graph\[1\]\.price$/);
 });
 test('Unsupported contexts and unresolved references never turn into a perfect score', () => {
   assert.equal(run('seo-product-required-fields', ld({'@context':'https://other.example/context','@type':'Product',name:'Objet',offers:{price:5}})).scoreDisplayMode,'informative');

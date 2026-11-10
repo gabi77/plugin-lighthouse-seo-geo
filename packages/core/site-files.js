@@ -14,7 +14,7 @@ export async function fetchSiteFile(requestedUrl, origin, fetcher = fetch) {
   try {
     for (let hop = 0; hop <= FILE_LIMITS.redirects; hop++) {
       const response = await fetcher(url, {redirect: 'manual', signal,
-        headers: {'User-Agent': 'LighthouseSeoGeoAudit/0.2 (site-files)', Accept: 'application/xml,text/plain,text/markdown,*/*;q=0.1'}});
+        headers: {'User-Agent': 'LighthouseSeoGeoAudit/0.3 (site-files)', Accept: 'application/xml,text/plain,text/markdown,*/*;q=0.1'}});
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         const location = response.headers.get('location');
         await response.body?.cancel();
@@ -137,13 +137,24 @@ export function inspectLlms(body, url) {
   return {title: first?.type === 'heading' ? first.text : '', headings: headings.length, links, issues};
 }
 
-export async function collectSiteFiles(pageUrl, robots, fetcher = fetch) {
+export function nativeLlmsFile(pageUrl, artifact) {
+  const url = new URL('/llms.txt', pageUrl).href;
+  const {status, content, headers} = artifact;
+  if (status === 404 || status === 410) return {url, state: 'absent'};
+  if (status !== 200 || typeof content !== 'string') return {url, state: 'unknown', reason: status ? `HTTP_${status}` : 'NETWORK_DECODE_OR_DECOMPRESSION_ERROR'};
+  if (Buffer.byteLength(content) > FILE_LIMITS.bytes) return {url, state: 'unknown', reason: 'TOOL_SIZE_LIMIT'};
+  const mime = Object.entries(headers || {}).find(([name]) => name.toLowerCase() === 'content-type')?.[1];
+  if (/text\/html/i.test(mime || '') || /^\s*<(?:!doctype\s+html|html)\b/i.test(content)) return {url, state: 'unknown', reason: 'HTML_OR_CHALLENGE'};
+  return {url, state: 'ok', inspection: inspectLlms(content, url)};
+}
+
+export async function collectSiteFiles(pageUrl, robots, fetcher = fetch, {includeLlms = true} = {}) {
   const origin = new URL(pageUrl).origin;
   const robotInspection = robots.state === 'ok' ? inspectRobots(robots.body) : {declarations: [], issues: []};
   const queue = [...robotInspection.declarations.filter(d => d.url).map(d => ({url: d.url, depth: 0, source: 'robots.txt'})),
     ...['/sitemap.xml', '/sitemaps.xml'].map(path => ({url: origin + path, depth: 0, source: 'conventional-path'}))];
   const sitemaps = [], skipped = [], seen = new Set(); let fetched = 0;
-  const llmsPromise = fetchSiteFile(origin + '/llms.txt', origin, fetcher);
+  const llmsPromise = includeLlms ? fetchSiteFile(origin + '/llms.txt', origin, fetcher) : null;
   while (queue.length) {
     const item = queue.shift();
     if (seen.has(item.url)) continue;
@@ -159,5 +170,5 @@ export async function collectSiteFiles(pageUrl, robots, fetcher = fetch) {
   }
   const llms = await llmsPromise;
   return {robots: robotInspection, sitemaps, skipped, limits: FILE_LIMITS,
-    llms: {...llms, body: undefined, inspection: llms.state === 'ok' ? inspectLlms(llms.body, llms.url) : undefined}};
+    llms: llms && {...llms, body: undefined, inspection: llms.state === 'ok' ? inspectLlms(llms.body, llms.url) : undefined}};
 }

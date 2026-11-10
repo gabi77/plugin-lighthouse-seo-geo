@@ -55,7 +55,7 @@ export async function runCli(args = process.argv.slice(2), {runAudit, stdout = c
     const {lhr, siteAudit} = await audit(url, options);
     const errors = Object.values(lhr.audits).filter(a => a.scoreDisplayMode === 'error');
     stdout(`${options.language === 'fr' ? 'Rapports HTML et JSON' : 'HTML and JSON reports'}: ${resolve(options.output)}`);
-    if (siteAudit) stdout(`${options.language === 'fr' ? 'Crawl inter-pages' : 'Cross-page crawl'}: ${resolve(options.output, 'audit.site.json')}`);
+    if (siteAudit) stdout(`${options.language === 'fr' ? 'Crawl inter-pages' : 'Cross-page crawl'}: ${resolve(options.output, 'audit.site.html')}`);
     if (errors.length) {
       stderr(`${errors.length} ${options.language === 'fr' ? 'audit(s) en erreur' : 'audit error(s)'}: ${errors.map(e => e.id).join(', ')}`);
       return 2;

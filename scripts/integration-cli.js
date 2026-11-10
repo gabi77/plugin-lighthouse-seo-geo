@@ -26,6 +26,9 @@ try {
     assert.ok((await readFile(join(directory,mode,'audit.report.html'),'utf8')).includes('<html'));
     if (crawl) {
       const site=JSON.parse(await readFile(join(directory,mode,'audit.site.json'),'utf8'));
+      const summary = await readFile(join(directory, mode, 'audit.site.html'), 'utf8');
+      assert.ok(summary.includes('Cross-page diagnostics'));
+      assert.ok(report.siteCoverage);
       assert.equal(site.summary.pagesFetched,3); assert.equal(site.summary.brokenInternalLinks,0);
     }
     console.log(`CLI OK: ${mode}, ${language}, ${count} audits${crawl ? ', bounded site crawl' : ''}, external working directory`);

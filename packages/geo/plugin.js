@@ -1,6 +1,6 @@
 import {message} from 'lighthouse-seo-geo-core/i18n.js';
 const title = message('geo.category', "GEO", "GEO");
-const description = message('geo.description', "Score limité à HTTP/directives Google et extraits. Lire les diagnostics de couverture : aucun score prédictif de classement ou de citation IA.", "Score limited to HTTP/Google directives and snippets. Read coverage diagnostics: this is not a prediction of ranking or AI citation.");
+const description = message('geo.description', "Score limité aux directives d’extraits Google. Indexabilité documentée dans SEO avancé. Lire les diagnostics de couverture : aucun score prédictif de classement ou de citation IA.", "Score limited to Google snippet directives. Indexability is reported under Advanced SEO. Read coverage diagnostics: this is not a prediction of ranking or AI citation.");
 const plugin = {
   "audits": [
     {
@@ -47,7 +47,7 @@ const plugin = {
     },
     "description": {
       "i18nId": "lighthouse-seo-geo | geo.description",
-      "formattedDefault": "Score limited to HTTP/Google directives and snippets. Read coverage diagnostics: this is not a prediction of ranking or AI citation."
+      "formattedDefault": "Score limited to Google snippet directives. Indexability is reported under Advanced SEO. Read coverage diagnostics: this is not a prediction of ranking or AI citation."
     },
     "supportedModes": [
       "navigation"
@@ -55,7 +55,7 @@ const plugin = {
     "auditRefs": [
       {
         "id": "geo-indexability",
-        "weight": 3
+        "weight": 0
       },
       {
         "id": "geo-snippet-eligibility",
