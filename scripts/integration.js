@@ -5,6 +5,7 @@ import {auditUrl} from './audit.js';
 
 const good = await readFile(new URL('../test/fixtures/good.html', import.meta.url));
 const bad = await readFile(new URL('../test/fixtures/bad.html', import.meta.url));
+const scrollFixture = await readFile(new URL('../test/fixtures/early-scroll.html',import.meta.url));
 const server = createServer((req, res) => {
   if (req.url === '/robots.txt') {
     res.writeHead(200, {'content-type': 'text/plain'});
@@ -16,7 +17,7 @@ const server = createServer((req, res) => {
     res.writeHead(404); res.end();
   } else {
     res.writeHead(200, {'content-type': 'text/html', ...(req.url === '/bad' ? {'X-Robots-Tag': 'noindex'} : {})});
-    res.end(req.url === '/bad' ? bad : good);
+    res.end(req.url === '/early-scroll' ? scrollFixture : req.url === '/bad' ? bad : good);
   }
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -28,8 +29,8 @@ try {
     assert.ok(lhr.categories['lighthouse-plugin-seo-advanced']);
     assert.ok(lhr.categories['lighthouse-plugin-geo-audit']);
     assert.equal(lhr.categories['lighthouse-plugin-geo-audit'].score, 1);
-    const custom = Object.values(lhr.audits).filter(a => /^(seo-|geo-)/.test(a.id));
-    assert.equal(custom.length, basicMode ? 34 : 41);
+    const custom = Object.values(lhr.audits).filter(a => /^(seo-|geo-|perf-)/.test(a.id));
+    assert.equal(custom.length, basicMode ? 34 : 42);
     const normalized = JSON.parse(await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.findings.json`, 'utf8'));
     assert.equal(normalized.audits.length, custom.length);
     const executionErrors = normalized.audits.filter(a => a.status === 'erreur-execution');
@@ -60,6 +61,13 @@ try {
     }
     console.log(`OK : ${page}, ${basicMode ? 'plugins seuls' : 'collecte avancée'}, ${custom.length} audits`);
   }
+  const timeline = await auditUrl(url+'/early-scroll', {output:'reports/integration-scroll',
+    chromeFlags:process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
+  const snap = timeline.artifacts.LcpTimeline;
+  assert.equal(snap.firstMandatory.element, 'div#carousel');
+  assert.equal(snap.firstMandatory.offscreen, true);
+  assert.ok(snap.firstCandidate === null || snap.firstMandatory.time < snap.firstCandidate);
+  console.log('OK: mandatory offscreen scroll captured before first candidate');
 } finally {
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));

@@ -10,6 +10,8 @@ export function siteSummary(site, language) {
       `<tr>${row.map(cell => `<td>${escape(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
     : `<p>${t('Aucun constat dans cet échantillon.', 'No findings in this sample.')}</p>`}</section>`;
   const labels = {
+    'http-error':t('Erreur HTTP','HTTP error'), redirect:t('Redirection','Redirect'), 'robots-block':t('Exploration bloquée','Crawling blocked'),
+    'canonical-other':t('Autre canonical','Different canonical'), mismatch:t('Écart','Mismatch'), consistent:t('Cohérent','Consistent'),
     noindex: 'noindex', redirected: t('Redirection','Redirect'), error: t('Erreur HTTP','HTTP error'),
     'missing-return-link': t('Retour absent','Missing return link'),
     'unverified-limit': t('Limite du crawl','Crawl limit'), 'unverified-external-origin': t('Origine externe','External origin'),
@@ -21,6 +23,14 @@ export function siteSummary(site, language) {
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:80rem;margin:auto;padding:2rem;color:#172639}section{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{padding:.65rem;border-bottom:1px solid #cdd6df;text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:pre-line}th{background:#eef3f7}h2{font-size:1.2rem;margin-top:2rem}</style>
 <h1>${title}</h1><p>${escape(site.startUrl)}</p>
 <p>ⓘ ${t('Cibles découvertes','Discovered targets')}: ${summary.discoveredTargets} · ${t('Vérifiées','Verified')}: ${summary.verifiedTargets} · ${t('Non vérifiées','Unverified')}: ${summary.unverifiedTargets}</p>
+${site.sitemapCoverage?.available ? `<p>${t('Sitemap · URL déclarées dans les fichiers lus','Sitemap · URLs declared in parsed files')}: ${site.sitemapCoverage.declared} · HTTP: ${site.sitemapCoverage.attempted} · HTML: ${site.sitemapCoverage.htmlChecked}</p>` : ''}
+${site.sitemapCoverage?.available ? section('Sitemap → HTTP → canonical → robots',['URL','HTTP','Canonical','Robots',t('Constat','Finding')],site.sitemapChecks.map(p=>
+  [p.url,[...p.redirects.map(r=>r.status+' → '+r.to),p.status].join('\n'),p.canonical.join('\n'),[...p.directives.map(d=>d.origin+' '+d.value),
+  'Googlebot: '+(p.finalCrawlAllowed ?? '?')].join('\n'),p.codes.map(code=>labels[code] || code).join(', ') || t('Aucun écart observé','No observed mismatch')])) : ''}
+${section(t('Pagination · liens HTML','Pagination · HTML links'),[source,target,'Canonical',t('Nouveaux produits identifiés','New product IDs')],site.pagination.map(p=>[p.source,p.target,p.canonical.join('\n'),(p.newProductIds?.length === 0 ? '0' : p.newProductIds?.join('\n')) ?? t('Non vérifié','Unverified')]))}
+${section(t('Boutons sans lien de pagination reconnu','Buttons without a recognized pagination link'),['URL',t('Libellé','Label')],site.loadMoreControls.map(p=>[p.url,p.labels.join(', ')]))}
+${site.assessments.some(p=>p.rule) ? section(t('Intentions déclarées','Declared intents'),['URL',t('Préfixe','Prefix'),'Indexable',t('Résultat','Result')],site.assessments.filter(p=>p.rule).map(p=>[p.url,p.rule.pathPrefix,p.rule.indexable,labels[p.intent] || p.intent])) : ''}
+${site.comparison ? section(t('Changements observés','Observed changes'),['URL',t('Champ','Field'),t('Avant','Before'),t('Après','After')],site.comparison.changes.map(c=>[c.url,c.field,JSON.stringify(c.before),JSON.stringify(c.after)])) + `<p>${t('URL non recomparées','URLs not compared')}: ${site.comparison.unverified.length}</p>` : ''}
 ${section(t('✖ Destinations en erreur','✖ Broken destinations'),[target,'HTTP',source,t('Ancres','Anchors')],site.brokenDestinations.map(x =>
   [x.target,x.status,x.occurrences.map(o=>o.source).join('\n'),x.occurrences.map(o=>o.anchors.join(', ')).join('\n')]))}
 ${site.entryCanonical ? `<p><strong>${t('Canonical de la page auditée','Audited page canonical')}</strong><br>${escape(site.entryCanonical.url)}<br>${escape(site.entryCanonical.observation)}</p>` : ''}

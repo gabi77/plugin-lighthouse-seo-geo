@@ -1,5 +1,6 @@
 import {attr, clean, directives, documentModel, text} from './document.js';
 
+import {sitemapIndex, validateProfile, assessPage, googlePolicy, nextPage} from './first-run.js';
 import {httpLinks} from './detailed-rules.js';
 
 export const SITE_CRAWL_LIMITS = Object.freeze({
@@ -56,7 +57,7 @@ async function fetchPage(url, origin, fetcher, limits) {
         redirect: 'manual',
         signal: AbortSignal.timeout(limits.timeoutMs),
         headers: {
-          'user-agent': 'lighthouse-seo-geo/0.3.0 (+bounded-site-crawl)',
+          'user-agent': 'lighthouse-seo-geo/0.4.0 (+bounded-site-crawl)',
           accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
         },
       });
@@ -125,6 +126,8 @@ function inspectPage(page, origin, limits) {
     if (!anchors.has(url)) anchors.set(url, new Set());
     anchors.get(url).add(clean(text(node)).slice(0, 200));
   }
+  const explicitNext = new Set(model.all('a').filter(node => (attr(node,'rel') || '').toLowerCase().split(/\s+/).includes('next'))
+    .map(node => normalize(attr(node,'href'),model.baseUrl)));
   const uniqueLinks = [...anchors.keys()].slice(0, limits.linksPerPage);
   const main = model.all('main')[0] || model.nodes.find(node => (attr(node, 'role') || '').toLowerCase() === 'main');
   const contentText = clean(text(main || model.all('body')[0] || model.root)).slice(0, 200000);
@@ -146,6 +149,11 @@ function inspectPage(page, origin, limits) {
   return {
     title: clean(text(model.titles[0] || {nodeName: '#text', value: ''})),
     description: clean(model.metas.find(meta => meta.name === 'description')?.content),
+    productIds: [...new Set(model.entityRecords.filter(r => r.schemaContext && [].concat(r.value['@type']).includes('Product'))
+      .map(r => r.value.sku || r.value['@id'] || r.value.url).filter(Boolean).map(String))],
+    nextLinks: uniqueLinks.filter(url => nextPage(page.finalUrl,url) || explicitNext.has(url)),
+    loadMore: model.all('button').map(node => clean(text(node))).filter(label =>
+      /^(afficher plus|voir plus|charger plus|show more|load more)(?: de produits| products)?$/i.test(label)).slice(0,5),
     declarations, blocking, anchors, canonical,
     hreflang,
     links: uniqueLinks,
@@ -181,6 +189,7 @@ const publicPage = page => ({
 export async function crawlSite(startUrl, {
   maxPages = SITE_CRAWL_LIMITS.pages,
   maxDepth = SITE_CRAWL_LIMITS.depth,
+  files, robots, profile = [],
   fetcher = fetch,
   limits = {},
 } = {}) {
@@ -206,6 +215,14 @@ export async function crawlSite(startUrl, {
     queue.push({url: target, depth, source, kind});
   };
 
+  validateProfile(profile);
+  const listed = sitemapIndex(files);
+  const candidates = [...listed.keys()].filter(url => sameOrigin(url,origin) && url !== start && !new URL(url).hash);
+  const sampleSize = Math.min(candidates.length, Math.ceil((maxPages - 1) / 3));
+  for (let i = 0; i < sampleSize; i++) {
+    const url = candidates[Math.floor(i * candidates.length / sampleSize)];
+    enqueue(url, 0, start, 'sitemap');
+  }
   while (queue.length && pages.length < maxPages) {
     const item = queue.shift();
     const fetched = await fetchPage(item.url, origin, fetcher, effective);
@@ -215,6 +232,7 @@ export async function crawlSite(startUrl, {
 
     if (fetched.state === 'ok' && item.depth < maxDepth) {
       // Canonical and hreflang targets have priority over ordinary internal links.
+      for (const target of page.nextLinks) enqueue(target, item.depth + 1, page.finalUrl, 'pagination');
       for (const target of page.canonical) enqueue(target, item.depth + 1, page.finalUrl, 'canonical');
       for (const alt of page.hreflang) enqueue(alt.url, item.depth + 1, page.finalUrl, 'hreflang');
       for (const target of page.internalLinks) enqueue(target, item.depth + 1, page.finalUrl, 'link');
@@ -359,6 +377,15 @@ export async function crawlSite(startUrl, {
     for (const [value, urls] of byValue) if (urls.length > 1) duplicateMetadata.push({field, value, urls});
   }
 
+  const policy = googlePolicy(robots,start);
+  const assessments = pages.map(page => assessPage(page,policy,profile));
+  const sitemapChecks = assessments.filter(page => listed.has(page.url)).map(page => ({...page, sitemaps:[...listed.get(page.url)]}));
+  const pagination = pages.filter(page => page.state === 'ok').flatMap(page => page.nextLinks.map(url => {
+    const next = byRequested.get(url);
+    const comparable = !!page.productIds.length && !!next?.productIds?.length;
+    return {source:page.finalUrl, target:url, htmlLink:true, state:next?.state || 'unvisited',
+      canonical:next?.canonical || [], newProductIds:comparable ? next.productIds.filter(id => !page.productIds.includes(id)) : null};
+  }));
   const skipped = queue.map(item => ({...item, reason: 'PAGE_LIMIT'}));
 
   return {
@@ -381,6 +408,10 @@ export async function crawlSite(startUrl, {
       entityConflicts: entityConflicts.length,
       skippedByPageLimit: skipped.length,
     },
+    assessments, pagination, sitemapChecks,
+    loadMoreControls:pages.filter(p => p.loadMore?.length && !p.nextLinks.length).map(p => ({url:p.finalUrl,labels:p.loadMore})),
+    sitemapCoverage:{available:!!files, declared:listed.size, attempted:sitemapChecks.length,
+      htmlChecked:sitemapChecks.filter(p=>p.state==='ok').length, skippedFiles:files?.skipped?.length ?? null},
     pages: pages.map(publicPage),
     duplicateMetadata,
     brokenDestinations: [...groups.values()],

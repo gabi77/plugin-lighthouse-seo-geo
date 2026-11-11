@@ -15,7 +15,7 @@ test('README and CLI counts stay synchronized with generated plugin/config audit
   const en = read('README.en.md');
 
   assert.equal(basic, 34);
-  assert.equal(advancedCount, 41);
+  assert.equal(advancedCount, 42);
 
   assert.match(fr, new RegExp(`audits-${advancedCount}%20Advanced%20%7C%20${basic}%20Basic`));
   assert.ok(fr.includes(`**${advancedCount} contrôles en mode Advanced**`));

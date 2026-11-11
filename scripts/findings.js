@@ -1,5 +1,6 @@
 // Keep verification coverage separate from Lighthouse's numeric score.
 const nativeAudits = {
+  'perf-lcp-scroll-snap':['largest-contentful-paint'],
   'seo-title-details': ['document-title'], 'seo-description-details': ['meta-description'],
   'seo-indexability-details': ['is-crawlable', 'http-status-code'], 'geo-indexability': ['is-crawlable'],
   'seo-canonical-details': ['canonical'], 'seo-canonical-http-consistency': ['canonical'],
@@ -10,7 +11,7 @@ const nativeAudits = {
 };
 export function findingsReport(lhr) {
   const english = !String(lhr.configSettings?.locale || 'fr').startsWith('fr');
-  const audits = Object.values(lhr.audits).filter(a => /^(seo-|geo-)/.test(a.id));
+  const audits = Object.values(lhr.audits).filter(a => /^(seo-|geo-|perf-)/.test(a.id));
   const status = a => {
     if (a.scoreDisplayMode === 'error') return 'erreur-execution';
     if (a.scoreDisplayMode === 'notApplicable') return 'non-applicable';
@@ -52,6 +53,10 @@ export function findingsReport(lhr) {
     scope: english ? 'Public indexable page; initial HTML, HTTP and additional collection when enabled. No guarantee of ranking, indexing or AI citation.' : 'Page publique indexable ; HTML initial, HTTP et collecte complémentaire si activée. Aucune garantie de classement, d’indexation ou de citation IA.',
     coverage: results.reduce((counts, a) => ({...counts, [a.status]: (counts[a.status] || 0) + 1}), {}),
     geoCoverage,
+    ...(lhr.audits['perf-lcp-scroll-snap'] ? {lcp:{
+      milliseconds:lhr.audits['largest-contentful-paint']?.numericValue ?? null,
+      error:lhr.audits['largest-contentful-paint']?.errorMessage ?? null,
+      observation:lhr.audits['perf-lcp-scroll-snap'].displayValue}} : {}),
     truncation: english ? 'Tables are limited to 200 items per audit; see warnings. Conclusions use all analyzed items.' : 'Les tableaux sont limités à 200 éléments par audit ; voir les avertissements. Les conclusions utilisent tous les éléments analysés.',
     audits: results};
 }
