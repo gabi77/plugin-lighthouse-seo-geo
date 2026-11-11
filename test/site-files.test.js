@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {fetchRobots,robotDecisions} from '../packages/core/robots.js';
 import {gzipSync} from 'node:zlib';
 import {inspectRobots, inspectSitemap, inspectLlms, fetchSiteFile, collectSiteFiles, FILE_LIMITS} from '../packages/core/site-files.js';
 const page = 'https://example.com/page';
@@ -73,4 +74,14 @@ test('sitemap discovery respects file and depth budgets',async()=>{
   const r=await collectSiteFiles(page,{state:'absent'},async url=>url.endsWith('llms.txt')?new Response('',{status:404}):new Response(index));
   assert.equal(r.sitemaps.length,FILE_LIMITS.files);
   assert.ok(r.skipped.some(x=>x.reason==='TOOL_CRAWL_LIMIT'));
+});
+
+test('License is case-insensitive metadata, independent of access rules', async () => {
+  const body = 'LiCeNsE: https://example.com/license';
+  const artifact = await fetchRobots(page, async () => new Response(body));
+  assert.equal(artifact.state, 'ok');
+  assert.deepEqual(inspectRobots(body).issues, []);
+  const restricted = body + '\nUser-agent: GPTBot\nDisallow: /';
+  assert.deepEqual(inspectRobots(restricted).issues, []);
+  assert.equal(robotDecisions({...artifact,body:restricted},page).find(d=>d.token === 'GPTBot').allowed,false);
 });

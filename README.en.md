@@ -1,7 +1,7 @@
 # Lighthouse SEO & GEO
 
-[![Version](https://img.shields.io/badge/version-0.4.0-0969da)](#version-and-compatibility)
-[![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-and-compatibility)
+[![Version](https://img.shields.io/badge/version-0.4.1-0969da)](#version-and-compatibility)
+[![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#version-and-compatibility)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-and-compatibility)
 [![Audits](https://img.shields.io/badge/audits-42%20Advanced%20%7C%2034%20Basic-7b61ff)](#basic-or-advanced)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optional-2ea44f)](#optional-cross-page-crawl)
@@ -12,7 +12,7 @@
 
 [Français](README.md) · **English**
 
-**42 complementary audits**, French and English reports, two plugin categories (Advanced SEO and GEO) and a **Performance · LCP** section in Advanced mode. Requires **Node.js 22.19+** and Chrome/Chromium; tested with **Lighthouse 13.5.0**.
+**42 complementary audits**, French and English reports, two plugin categories (Advanced SEO and GEO) and a **Performance · LCP** section in Advanced mode. Requires **Node.js 22.19+** and Chrome/Chromium; tested with **Lighthouse 13.6.0**.
 
 ## Why use Lighthouse SEO & GEO?
 
@@ -33,6 +33,10 @@ Key advantages:
 - **Optional cross-page checks**: bounded crawling for internal links, canonical targets and reciprocal hreflang.
 - **Explicit coverage states**: passed, anomaly, informational, partial, manual, not applicable or execution error.
 - **Designed to evolve** with separated rules, translations and reference catalogs.
+
+### Compatibility in 0.4.1
+
+Lighthouse 13.6.0 recognizes the `License:` extension directive. The plugin distinguishes it from access rules. An HTTP 429 for `robots.txt` or `llms.txt` reports unverified content. A native 429 for `robots.txt` suppresses the additional plugin request.
 
 ### New in 0.4.0
 
@@ -75,12 +79,12 @@ With `--crawl`, open `audit.site.html` for broken destinations, sources and anch
 
 ## Version and compatibility
 
-The current project version is **0.4.0**. It is an initial functional release: APIs, rules and report generation are already tested, but the project is not yet considered a stable 1.0 release and is not yet published on npm.
+The current project version is **0.4.1**. It is an initial functional release: APIs, rules and report generation are already tested, but the project is not yet considered a stable 1.0 release and is not yet published on npm.
 
 Currently validated compatibility:
 
 - Node.js **22.19 or newer**;
-- Lighthouse **13.5.0**;
+- Lighthouse **13.6.0**;
 - locally installed Chrome or Chromium;
 - Linux/macOS/Windows execution where Chrome is available;
 - `CHROME_PATH` can explicitly select the Chrome executable;
@@ -90,12 +94,12 @@ Lighthouse upgrades should be accompanied by integration tests to validate plugi
 
 ### Install a specific version
 
-After tests pass on `main`, CI creates an annotated Git tag from the version in `package.json`: `0.4.0` becomes `v0.4.0`. Subsequent commits with the same version keep the existing tag on its original commit.
+After tests pass on `main`, CI creates an annotated Git tag from the version in `package.json`: `0.4.1` becomes `v0.4.1`. Subsequent commits with the same version keep the existing tag on its original commit.
 
 Once the tag is available on GitHub:
 
 ```bash
-git clone --branch v0.4.0 --depth 1 https://github.com/gabi77/plugin-lighthouse-seo-geo.git
+git clone --branch v0.4.1 --depth 1 https://github.com/gabi77/plugin-lighthouse-seo-geo.git
 cd plugin-lighthouse-seo-geo
 npm ci
 node bin/lighthouse-seo-geo.js --version
@@ -303,7 +307,7 @@ npm run test:integration
 npm run test:cli
 ```
 
-Unit tests cover HTML rules, localization, file parsing, retrieval failures, gzip and discovery budgets. Integration tests run real Lighthouse/Chrome against local correct and incorrect fixtures, and basic mode, in both languages: six runs with 42 Advanced or 34 Basic audits, plus a seventh navigation to check an offscreen carousel scroll. For containerized integration tests only, set `CHROME_NO_SANDBOX=1` if needed. GitHub CI retains integration reports for seven days; it does not publish packages or deploy anything.
+Unit tests cover HTML rules, localization, file parsing, retrieval failures, gzip and discovery budgets. Integration tests run real Lighthouse/Chrome against local correct and incorrect fixtures, and basic mode, in both languages: six runs with 42 Advanced or 34 Basic audits, plus a seventh navigation to check an offscreen carousel scroll and two further navigations to verify HTTP 429 in French and English. For containerized integration tests only, set `CHROME_NO_SANDBOX=1` if needed. GitHub CI retains integration reports for seven days; it does not publish packages or deploy anything.
 
 Edit French rule implementations and `packages/core/i18n/en.json`, then run `npm run build`. English modules under `en/` are generated by translating source literals and template fragments, preserving interpolated page evidence. Do not edit generated modules directly. Audit languages are selected per invocation; concurrent reports do not share mutable language settings. Add appropriate tests and cite official documentation for new checks.
 
@@ -324,7 +328,7 @@ The remaining limits are more specific:
 - Schema.org checks are not an exhaustive certification of every type and cannot validate the factual correctness of business data;
 - the plugin can validate that a canonical target responds correctly, but cannot know **Google's selected canonical** without Search Console data;
 - it can inspect public crawling and indexing directives, but cannot prove that Google, Bing or an AI crawler actually crawled or indexed the URL without external logs or APIs;
-- compatibility is currently validated with Lighthouse **13.5.0** and must be retested for future Lighthouse versions.
+- compatibility is currently validated with Lighthouse **13.6.0** and must be retested for future Lighthouse versions.
 
 ### Planned extensions
 

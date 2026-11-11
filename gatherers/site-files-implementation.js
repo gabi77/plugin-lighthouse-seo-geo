@@ -3,6 +3,7 @@ import {nativeLlmsFile} from 'lighthouse-seo-geo-core/site-files.js';
 import {table} from 'lighthouse-seo-geo-core';
 
 const labels = {
+  "HTTP_429": "Collecte limitée par le serveur (HTTP 429), contenu non vérifié",
   "OUTSIDE_ORIGIN": "Origine différente, non explorée",
   "REDIRECT_WITHOUT_LOCATION": "Redirection sans destination",
   "TOOL_SIZE_LIMIT": "Limite de taille de collecte dépassée",

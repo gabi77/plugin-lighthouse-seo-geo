@@ -6,10 +6,16 @@ import {auditUrl} from './audit.js';
 const good = await readFile(new URL('../test/fixtures/good.html', import.meta.url));
 const bad = await readFile(new URL('../test/fixtures/bad.html', import.meta.url));
 const scrollFixture = await readFile(new URL('../test/fixtures/early-scroll.html',import.meta.url));
+let rateLimited = false;
+let diagnosticRetries = 0;
 const server = createServer((req, res) => {
+  if (rateLimited && ['/robots.txt','/llms.txt'].includes(req.url)) {
+    if (req.headers['user-agent']?.includes('robots-diagnostic')) diagnosticRetries++;
+    res.writeHead(429); res.end(); return;
+  }
   if (req.url === '/robots.txt') {
     res.writeHead(200, {'content-type': 'text/plain'});
-    res.end('User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nDisallow: /');
+    res.end('License: https://example.org/license\nUser-agent: *\nAllow: /\n\nUser-agent: GPTBot\nDisallow: /');
   } else if (req.url === '/sitemap.xml') {
     res.writeHead(200, {'content-type': 'application/xml'});
     res.end(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>http://${req.headers.host}/good</loc><lastmod>2026-09-30</lastmod></url></urlset>`);
@@ -68,6 +74,21 @@ try {
   assert.equal(snap.firstMandatory.offscreen, true);
   assert.ok(snap.firstCandidate === null || snap.firstMandatory.time < snap.firstCandidate);
   console.log('OK: mandatory offscreen scroll captured before first candidate');
+  rateLimited = true;
+  for (const language of ['fr','en']) {
+    const {lhr} = await auditUrl(url+'/good', {language,output:'reports/integration-429-'+language,
+      chromeFlags:process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
+    assert.equal(lhr.lighthouseVersion,'13.6.0');
+    assert.equal(lhr.audits['robots-txt'].score,0);
+    for (const id of ['seo-robots-file','geo-llms-file']) {
+      const row = lhr.audits[id].details.items[0];
+      assert.equal(row.priorityCode,'unverified');
+      assert.match(row.observation,language === 'fr' ? /Collecte limitée.*429/ : /rate-limited.*429/);
+    }
+    assert.ok(lhr.audits['geo-robots-access'].details.items.every(row => row.priorityCode === 'unverified'));
+  }
+  assert.equal(diagnosticRetries,0);
+  console.log('OK: HTTP 429 preserved in FR/EN without a second robots probe');
 } finally {
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));
