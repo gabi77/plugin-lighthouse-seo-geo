@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><title>Scroll timeline fixture</title>
+<style>
+body{height:3200px;background:#fff}#carousel{margin-top:2400px;display:flex;width:200px;overflow:auto;scroll-snap-type:x mandatory}
+.slide{flex:0 0 200px;height:60px;scroll-snap-align:start}
+</style>
+<main></main><div id="carousel"><div class="slide"></div><div class="slide"></div></div>
+<script>
+// Deliberately move an offscreen scroller. This verifies event capture, independently
+// of whether this Chrome version suppresses LCP for an automatic CSS re-snap.
+requestAnimationFrame(() => {document.querySelector('#carousel').scrollLeft=200;});
+setTimeout(() => {document.querySelector('main').textContent='Main content for the timeline';},450);
+</script></html>

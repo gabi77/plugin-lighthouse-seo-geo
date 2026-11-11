@@ -1,9 +1,9 @@
 # Lighthouse SEO & GEO
 
-[![Version](https://img.shields.io/badge/version-0.3.0-0969da)](#version-and-compatibility)
+[![Version](https://img.shields.io/badge/version-0.4.0-0969da)](#version-and-compatibility)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-and-compatibility)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-and-compatibility)
-[![Audits](https://img.shields.io/badge/audits-41%20Advanced%20%7C%2034%20Basic-7b61ff)](#basic-or-advanced)
+[![Audits](https://img.shields.io/badge/audits-42%20Advanced%20%7C%2034%20Basic-7b61ff)](#basic-or-advanced)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optional-2ea44f)](#optional-cross-page-crawl)
 [![Languages](https://img.shields.io/badge/languages-FR%20%7C%20EN-007acc)](#install-and-run)
 [![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#two-entry-points-standalone-cli-and-lighthouse-plugins)
@@ -12,7 +12,7 @@
 
 [Français](README.md) · **English**
 
-**41 complementary audits**, French and English reports, two Lighthouse categories and an optional advanced collector. Requires **Node.js 22.19+** and Chrome/Chromium; tested with **Lighthouse 13.5.0**.
+**42 complementary audits**, French and English reports, two Lighthouse categories and an optional advanced collector. Requires **Node.js 22.19+** and Chrome/Chromium; tested with **Lighthouse 13.5.0**.
 
 ## Why use Lighthouse SEO & GEO?
 
@@ -21,7 +21,7 @@ Native Lighthouse already covers many technical fundamentals. This project adds 
 Key advantages:
 
 - **SEO + GEO in one audit** with two dedicated Lighthouse categories.
-- **41 checks in Advanced mode**, covering metadata, canonical, hreflang, robots directives, indexability, structured data, JavaScript rendering, robots.txt, XML sitemaps and llms.txt.
+- **42 checks in Advanced mode**, covering metadata, canonical, hreflang, robots directives, indexability, structured data, JavaScript rendering, robots.txt, XML sitemaps and llms.txt.
 - **34 checks in Basic mode** usable as Lighthouse plugins without additional network collection.
 - **Bilingual reports** in French or English while keeping stable machine identifiers.
 - **Detailed GEO / AI readiness** covering AI crawler policies, JSON-LD entities, author/publisher signals, dates, multimodal content, main-content structure, agentic readiness and Bing/Copilot controls.
@@ -33,6 +33,18 @@ Key advantages:
 - **Optional cross-page checks**: bounded crawling for internal links, canonical targets and reciprocal hreflang.
 - **Explicit coverage states**: passed, anomaly, informational, partial, manual, not applicable or execution error.
 - **Designed to evolve** with separated rules, translations and reference catalogs.
+
+### New in 0.4.0
+
+Advanced mode adds **Performance · LCP** to the Lighthouse report. Compare the native metric with the timeline of LCP candidates and scroll events, including offscreen carousels. The diagnostic flags mandatory scrolling before the first observed candidate and user input. Scripted scrolling and CSS re-snapping can produce identical evidence. Repeat comparable loads with snap enabled later near the viewport, after load or on interaction, and check touch behavior. [Gabriel’s case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory) · [Chrome re-snapping after layout changes](https://web.dev/articles/snap-after-layout).
+
+With `--crawl`, `audit.site.html` connects parsed sitemap entries to HTTP, redirects, canonical declarations and Googlebot directives within the existing 20-page budget. Pagination checks follow HTML anchors with rel=next or successive p/page parameters. New product IDs require identifiable JSON-LD Product entities on both pages. Recognized load-more buttons without a recognized link are manual checks.
+
+An optional `--profile profile.json` accepts `[{"pathPrefix":"/products/","indexable":true}]`. The first matching prefix wins. Use `--baseline previous/audit.site.json` (0.4+, same entry URL) for an optional comparison. First-run checks need no history. The CLI evaluates intent and changes against fetched pages. Basic mode leaves sitemap and robots policy unverified.
+
+```bash
+npm run audit -- https://www.lemonde.fr/ --lang en --crawl --output reports/first
+```
 
 ### Quick reading in 0.3.0
 
@@ -56,13 +68,13 @@ With `--crawl`, open `audit.site.html` for broken destinations, sources and anch
 | XML sitemaps | — | ✅ |
 | llms.txt | — | ✅ |
 | Advanced coverage summary | — | ✅ |
-| Audit count | **34** | **41** |
+| Audit count | **34** | **42** |
 
 **Advanced** is the default mode of the `lighthouse-seo-geo` launcher. **Basic** is useful when you want to stay closer to the standard Lighthouse plugin mechanism or avoid additional requests.
 
 ## Version and compatibility
 
-The current project version is **0.3.0**. It is an initial functional release: APIs, rules and report generation are already tested, but the project is not yet considered a stable 1.0 release and is not yet published on npm.
+The current project version is **0.4.0**. It is an initial functional release: APIs, rules and report generation are already tested, but the project is not yet considered a stable 1.0 release and is not yet published on npm.
 
 Currently validated compatibility:
 
@@ -167,7 +179,7 @@ lighthouse-seo-geo --version
 
 The npm global executable directory must be on your `PATH` and writable for `npm link`. Running the file with `node` requires no global installation. Keep the repository and its dependencies: the linked command uses them. This package is not published on npm yet; do not assume `npx lighthouse-seo-geo` will download this project.
 
-`npm run audit -- <URL> ...` remains supported. Options can precede or follow the URL. `--mode advanced` (default) runs 41 audits, including site-file diagnostics; `--mode basic` runs 34 plugin audits; `--basic` remains an alias. Both modes support `--lang fr|en`.
+`npm run audit -- <URL> ...` remains supported. Options can precede or follow the URL. `--mode advanced` (default) runs 42 audits, including site-file diagnostics; `--mode basic` runs 34 plugin audits; `--basic` remains an alias. Both modes support `--lang fr|en`.
 
 **2. Plugins within Lighthouse**, from the repository:
 

@@ -408,3 +408,6 @@ Title, description, directives robots/Googlebot, canonical et nombre de blocs JS
 
 Synthèse HTTP/robots/noindex et limites de couverture. Indexation réelle non vérifiée. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/appearance/ai-features).
 
+### perf-lcp-scroll-snap
+
+Chronologie passive des défilements et candidats LCP, hors score. [Étude de cas](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).

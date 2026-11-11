@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.4.0 — 2026-11-11
+
+- Include the native LCP and a bilingual, unscored early-scroll timeline in Advanced mode.
+- Cross-check a bounded sitemap sample, HTTP, canonical and Googlebot directives on first use.
+- Inspect category pagination and optional page-intent profiles. Compare two saved crawl reports when requested.
+
 ## 0.3.0 — 2026-11-10
 
 - Google indexability is scored once. GEO retains the existing audit ID as a reference and scores snippet restrictions. Historical scores use different weights.

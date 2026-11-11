@@ -31,8 +31,9 @@ for (const [id, scope, source] of [
   ['geo-google-access-summary', 'Synthèse HTTP/robots/noindex et limites de couverture. Indexation réelle non vérifiée.', 'https://developers.google.com/search/docs/appearance/ai-features'],
 ]) doc += `### ${id}\n\n${scope} Diagnostic hors score. [Référence](${source}).\n\n`;
 mkdirSync('docs', {recursive: true});
+doc += '### perf-lcp-scroll-snap\n\nChronologie passive des défilements et candidats LCP, hors score. [Étude de cas](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).\n';
 writeFileSync('docs/rules.md', doc);
-console.log(`${seoRules.length + geoRules.length} règles de plugins, 7 diagnostics avancés ; catalogue mis à jour.`);
+console.log(`${seoRules.length + geoRules.length} règles de plugins, 8 diagnostics avancés ; catalogue mis à jour.`);
 
 const {seoRules: englishSeo, geoRules: englishGeo} = await import('../packages/core/en/rules.js');
 let englishDoc = '# Audit catalog\n\n[Français](rules.md) · English\n\nEach rule exposes evidence, a criterion, a suggested action and an official reference. Weights are plugin choices, not Google scores. Rich-result requirements are not universal SEO obligations. External JSON-LD contexts and aliases are not expanded. Partial checks remain explicit.\n\n';
@@ -46,4 +47,5 @@ for (const file of ['robots', 'rendered', 'metadata-drift', 'google-access']) {
 }
 const siteAudits = await import('../gatherers/en/site-files-implementation.js');
 for (const audit of Object.values(siteAudits)) englishDoc += `### ${audit.meta.id}\n\n**${audit.meta.title}**\n\n${audit.meta.description} Informational; excluded from score.\n\n`;
+englishDoc += '### perf-lcp-scroll-snap\n\nPassive scroll and LCP candidate timeline, unscored. [Case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).\n';
 writeFileSync('docs/rules.en.md', englishDoc);

@@ -1,9 +1,9 @@
 # Lighthouse SEO & GEO
 
-[![Version](https://img.shields.io/badge/version-0.3.0-0969da)](#version-et-compatibilité)
+[![Version](https://img.shields.io/badge/version-0.4.0-0969da)](#version-et-compatibilité)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-et-compatibilité)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-et-compatibilité)
-[![Audits](https://img.shields.io/badge/audits-41%20Advanced%20%7C%2034%20Basic-7b61ff)](#basic-ou-advanced-)
+[![Audits](https://img.shields.io/badge/audits-42%20Advanced%20%7C%2034%20Basic-7b61ff)](#basic-ou-advanced-)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optionnel-2ea44f)](#crawl-inter-pages-optionnel)
 [![Langues](https://img.shields.io/badge/langues-FR%20%7C%20EN-007acc)](#langue-du-rapport)
 [![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#deux-usages--cli-dédiée-et-plugin-lighthouse)
@@ -12,7 +12,7 @@
 
 **Français** · [English](README.en.md)
 
-Version approfondie : **41 audits complémentaires**, rapports en français et en anglais, deux catégories Lighthouse et une collecte avancée facultative. Compatible avec Node.js **22.19+** et testé avec Lighthouse **13.5.0**.
+Version approfondie : **42 audits complémentaires**, rapports en français et en anglais, deux catégories Lighthouse et une collecte avancée facultative. Compatible avec Node.js **22.19+** et testé avec Lighthouse **13.5.0**.
 
 ## Pourquoi utiliser Lighthouse SEO & GEO ?
 
@@ -21,7 +21,7 @@ Lighthouse natif couvre déjà de nombreux fondamentaux techniques. Ce projet aj
 Principaux avantages :
 
 - **Un seul audit pour SEO + GEO** : deux catégories dédiées dans le rapport Lighthouse.
-- **41 contrôles en mode Advanced** : métadonnées, canonical, hreflang, robots, directives d'indexation, données structurées, rendu JavaScript, robots.txt, sitemaps XML et llms.txt.
+- **42 contrôles en mode Advanced** : métadonnées, canonical, hreflang, robots, directives d'indexation, données structurées, rendu JavaScript, robots.txt, sitemaps XML et llms.txt.
 - **34 contrôles en mode Basic** : utilisables comme plugins Lighthouse sans collecte réseau complémentaire.
 - **Rapports bilingues** : français ou anglais, sans modifier les identifiants techniques utilisés par les intégrations.
 - **GEO / AI readiness détaillé** : matrice des crawlers IA, entités JSON-LD, auteur/éditeur, dates, multimédia, contenu principal, agent-readiness et contrôles Bing/Copilot.
@@ -33,6 +33,20 @@ Principaux avantages :
 - **Contrôles inter-pages optionnels** : crawl borné pour tester les liens internes, les cibles canonical et la réciprocité hreflang.
 - **Couverture explicite** : conforme, anomalie, informatif, partiel, manuel, non applicable ou erreur d'exécution.
 - **Conçu pour évoluer** : les règles, traductions et référentiels sont séparés afin d'ajouter de nouveaux profils et contrôles sans casser les intégrations.
+
+### Nouveautés 0.4.0
+
+Le mode Advanced ajoute **Performance · LCP** au rapport Lighthouse. La métrique native et une chronologie en millisecondes permettent de rapprocher les candidats LCP des premiers défilements, y compris dans un carrousel hors écran. Une entrée utilisateur observée avant le défilement écarte le signal « défilement mandatory précoce ». Le diagnostic est informatif. Un scroll JavaScript et un recalage CSS peuvent produire la même observation.
+
+Pour vérifier l’hypothèse, comparer plusieurs chargements dans les mêmes conditions, puis différer l’activation du snap jusqu’à l’approche du carrousel avec IntersectionObserver. Pour un carrousel déjà visible, tester l’activation après chargement ou interaction. Vérifier que le geste tactile reste utilisable. [Étude de cas de Gabriel](https://www.gabi77.com/no-lcp-scroll-snap-mandatory) · [Chrome et le recalage après changement de mise en page](https://web.dev/articles/snap-after-layout).
+
+Avec `--crawl`, le rapport `audit.site.html` croise les URL des sitemaps lus, leur réponse HTTP, les redirections, les canonical et les directives Googlebot. Le budget de 20 pages inclut l’échantillon sitemap. Les contrôles de pagination suivent les ancres HTML `rel=next` et les paramètres successifs `p` ou `page`. Les nouveaux produits sont identifiés lorsque les deux pages exposent des identifiants Product en JSON-LD. Un bouton reconnu sans lien identifié appelle une vérification manuelle.
+
+Le fichier facultatif `--profile profil.json` contient par exemple `[{"pathPrefix":"/produits/","indexable":true}]`. La première règle de préfixe applicable est utilisée. Pour comparer deux collectes sur la même URL de départ, ajouter `--baseline ancien/audit.site.json` (format 0.4+). Sans historique, la totalité des contrôles du premier passage reste disponible. Les profils et la comparaison utilisent les réponses du crawl CLI. En mode Basic, sitemap et politique robots restent non vérifiés.
+
+```bash
+npm run audit -- https://www.lemonde.fr/ --lang fr --crawl --output reports/premier
+```
 
 ### Lecture rapide en 0.3.0
 
@@ -56,13 +70,13 @@ Avec `--crawl`, ouvrir `audit.site.html` pour retrouver les destinations en erre
 | Sitemaps XML | — | ✅ |
 | llms.txt | — | ✅ |
 | Synthèse de couverture avancée | — | ✅ |
-| Nombre d'audits | **34** | **41** |
+| Nombre d'audits | **34** | **42** |
 
 Le mode **Advanced** est le mode par défaut du lanceur `lighthouse-seo-geo`. Le mode **Basic** est préférable lorsque l'on veut rester au plus proche du mécanisme standard des plugins Lighthouse ou éviter les requêtes complémentaires.
 
 ## Version et compatibilité
 
-La version actuelle du projet est **0.3.0**. Il s'agit d'une première version fonctionnelle : l'API, les règles et le format de rapport sont déjà testés, mais le projet n'est pas encore considéré comme une version 1.0 stable et n'est pas encore publié sur npm.
+La version actuelle du projet est **0.4.0**. Il s'agit d'une première version fonctionnelle : l'API, les règles et le format de rapport sont déjà testés, mais le projet n'est pas encore considéré comme une version 1.0 stable et n'est pas encore publié sur npm.
 
 Compatibilité actuellement validée :
 
@@ -173,7 +187,7 @@ lighthouse-seo-geo --version
 
 Le dossier des exécutables globaux npm doit être dans le `PATH` et accessible en écriture pour `npm link`. L’exécution avec `node` reste disponible sans installation globale. Conserver le dépôt et ses dépendances : la commande liée les utilise. Le paquet n’est pas encore publié sur npm ; ne pas supposer qu’un `npx lighthouse-seo-geo` téléchargera ce projet.
 
-`npm run audit -- <URL> ...` reste compatible. Les options peuvent précéder ou suivre l’URL. `--mode advanced` (défaut) active les 41 audits et les fichiers du site ; `--mode basic` active les 34 audits des plugins ; `--basic` reste un alias. Les deux modes prennent en charge `--lang fr|en`.
+`npm run audit -- <URL> ...` reste compatible. Les options peuvent précéder ou suivre l’URL. `--mode advanced` (défaut) active les 42 audits et les fichiers du site ; `--mode basic` active les 34 audits des plugins ; `--basic` reste un alias. Les deux modes prennent en charge `--lang fr|en`.
 
 **2. Plugin dans Lighthouse**, depuis le dépôt :
 
@@ -315,7 +329,7 @@ npm run test:integration
 npm run test:cli
 ```
 
-Le test d’intégration démarre un serveur local et exécute réellement Lighthouse/Chrome sur une page correcte, une page incorrecte et les plugins sans collecte avancée, dans les deux langues (six exécutions). Il vérifie les catégories, les 41/34 audits, les erreurs de collecte, les scores, le contenu ajouté par JavaScript et la séparation Search / entraînement / accès utilisateur dans la matrice des robots IA. En conteneur uniquement, on peut définir `CHROME_NO_SANDBOX=1` pour ce test.
+Le test d’intégration démarre un serveur local et exécute réellement Lighthouse/Chrome sur une page correcte, une page incorrecte et les plugins sans collecte avancée, dans les deux langues (six exécutions). Il vérifie les catégories, les 42/34 audits, les erreurs de collecte, les scores, le contenu ajouté par JavaScript et la séparation Search / entraînement / accès utilisateur dans la matrice des robots IA. En conteneur uniquement, on peut définir `CHROME_NO_SANDBOX=1` pour ce test.
 
 La CI GitHub exécute les tests et conserve les rapports d’intégration comme artifacts pendant 7 jours. Aucune publication npm ni déploiement automatique.
 
