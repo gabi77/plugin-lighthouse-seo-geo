@@ -12,7 +12,7 @@
 
 [Français](README.md) · **English**
 
-**42 complementary audits**, French and English reports, two Lighthouse categories and an optional advanced collector. Requires **Node.js 22.19+** and Chrome/Chromium; tested with **Lighthouse 13.5.0**.
+**42 complementary audits**, French and English reports, two plugin categories (Advanced SEO and GEO) and a **Performance · LCP** section in Advanced mode. Requires **Node.js 22.19+** and Chrome/Chromium; tested with **Lighthouse 13.5.0**.
 
 ## Why use Lighthouse SEO & GEO?
 
@@ -46,7 +46,7 @@ An optional `--profile profile.json` accepts `[{"pathPrefix":"/products/","index
 npm run audit -- https://www.lemonde.fr/ --lang en --crawl --output reports/first
 ```
 
-### Quick reading in 0.3.0
+### Reading report priorities
 
 ![Pass · Error · Warning · Review · Information · Unverified](docs/status-en.svg)
 
@@ -68,6 +68,7 @@ With `--crawl`, open `audit.site.html` for broken destinations, sources and anch
 | XML sitemaps | — | ✅ |
 | llms.txt | — | ✅ |
 | Advanced coverage summary | — | ✅ |
+| Performance · LCP and scroll timeline | — | ✅ |
 | Audit count | **34** | **42** |
 
 **Advanced** is the default mode of the `lighthouse-seo-geo` launcher. **Basic** is useful when you want to stay closer to the standard Lighthouse plugin mechanism or avoid additional requests.
@@ -95,7 +96,7 @@ The visuals below are **generated automatically by CI from the project's local i
 
 ![Lighthouse SEO and GEO overview](docs/screenshots/report-overview-en.svg)
 
-The report keeps Lighthouse's native SEO category and adds dedicated **Advanced SEO** and **GEO** categories.
+The report keeps Lighthouse's native SEO category and adds dedicated **Advanced SEO** and **GEO** categories. Advanced mode also includes **Performance · LCP**.
 
 <details>
 <summary><strong>Show the Advanced SEO category</strong></summary>
@@ -153,11 +154,11 @@ These URLs are usage examples, not published test results. Set `CHROME_PATH` to 
 - `audit.report.html`: Lighthouse report for your browser;
 - `audit.report.json`: complete Lighthouse results;
 - `audit.findings.json`: normalized findings and verification coverage;
-- `audit.site.json`: cross-page diagnostics generated only when `--crawl` or `--crawl-pages` is enabled.
+- `audit.site.html` and `audit.site.json`: readable crawl summary and detailed evidence. The CLI writes both with `--crawl`, `--crawl-pages`, `--profile` or `--baseline`. A profile or baseline alone limits the crawl to the entry URL.
 
 Repeating a run in the same output directory overwrites its reports. French is the launcher's default. `--lang en` selects English categories, titles, explanations, table headings, observations and corrections. Quoted page evidence retains its original language. Programmatic callers can use `auditUrl(url, {language: 'en', output: 'reports/site'})` from `scripts/audit.js`.
 
-`--basic` runs the 34 plugin audits without the custom collector or additional requests for robots.txt, sitemaps or llms.txt. Advanced mode adds seven diagnostics and supports navigation audits only. It does not automatically integrate into Chrome DevTools or PageSpeed Insights. `--no-sandbox` is available explicitly for containers that require it; it is not enabled by default.
+`--basic` runs the 34 plugin audits without the custom collector or additional requests for robots.txt, sitemaps or llms.txt. Advanced mode adds eight diagnostics and supports navigation audits only. It does not automatically integrate into Chrome DevTools or PageSpeed Insights. `--no-sandbox` is available explicitly for containers that require it; it is not enabled by default.
 
 ## Two entry points: standalone CLI and Lighthouse plugins
 
@@ -241,7 +242,7 @@ Rich-result requirements, recommendations and editorial heuristics are distingui
 | XML sitemaps | robots.txt declarations, `/sitemap.xml`, `/sitemaps.xml`, indexes, gzip, XML namespace, absolute URLs, duplicate entries, fragments, `lastmod` dates and presence of the audited URL | Six fetched files total, one index level, 2 MiB decompressed per file, eight seconds and five redirects per fetch. Cross-origin and over-budget files remain unverified. |
 | `llms.txt` | Optional root `/llms.txt`, Markdown parsing, initial H1 and HTTP(S) links | Linked pages are not fetched. No score penalty when missing and no guarantee of AI citation. |
 
-All three file diagnostics are informational and excluded from scores. A sitemap can have any filename or be submitted separately in Search Console. Absence from conventional paths does not prove that no sitemap exists. The tool does not crawl listed content URLs, validate image/video extensions, or prove the truthfulness of modification dates. Its collection budget is intentionally lower than Google's 50,000-entry / 50 MB uncompressed limit.
+All three file diagnostics are informational and excluded from scores. A sitemap can have any filename or be submitted separately in Search Console. Absence from conventional paths does not prove that no sitemap exists. Advanced CLI crawls can visit a sample of listed URLs within the page budget. XML checks exclude image/video extensions and cannot establish whether modification dates are accurate. Its collection budget is intentionally lower than Google's 50,000-entry / 50 MB uncompressed limit.
 
 Robots and sitemap retrieval uses a diagnostic User-Agent and no browser cookies. Inaccessible files, HTML challenges, network failures and unsupported formats remain explicitly unverified. An allow rule does not prove that the WAF/CDN permits actual robot IP addresses. Search, training and user-triggered policies are kept separate. Blocking GPTBot, ClaudeBot or Google-Extended is not treated as a GEO score failure.
 
@@ -278,7 +279,7 @@ npx lighthouse https://www.lemonde.fr/ --config-path=./config/basic.js --locale=
 npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --locale=fr --output=html --output=json --output-path=./reports/advanced
 ```
 
-`lighthouse-plugin-seo-advanced` and `lighthouse-plugin-geo-audit` are local npm workspace modules sharing `lighthouse-seo-geo-core`. **They are not published on npm yet.** Advanced configuration composes their audits directly and adds the seven custom diagnostics.
+`lighthouse-plugin-seo-advanced` and `lighthouse-plugin-geo-audit` are local npm workspace modules sharing `lighthouse-seo-geo-core`. **They are not published on npm yet.** Advanced configuration composes their audits directly and adds the eight custom diagnostics.
 
 ## Development and validation
 
@@ -289,7 +290,7 @@ npm run test:integration
 npm run test:cli
 ```
 
-Unit tests cover HTML rules, localization, file parsing, retrieval failures, gzip and discovery budgets. Integration tests run real Lighthouse/Chrome against local correct and incorrect fixtures, and basic mode, in both languages: six runs, 35 advanced or 28 basic audits. For containerized integration tests only, set `CHROME_NO_SANDBOX=1` if needed. GitHub CI retains integration reports for seven days; it does not publish packages or deploy anything.
+Unit tests cover HTML rules, localization, file parsing, retrieval failures, gzip and discovery budgets. Integration tests run real Lighthouse/Chrome against local correct and incorrect fixtures, and basic mode, in both languages: six runs with 42 Advanced or 34 Basic audits, plus a seventh navigation to check an offscreen carousel scroll. For containerized integration tests only, set `CHROME_NO_SANDBOX=1` if needed. GitHub CI retains integration reports for seven days; it does not publish packages or deploy anything.
 
 Edit French rule implementations and `packages/core/i18n/en.json`, then run `npm run build`. English modules under `en/` are generated by translating source literals and template fragments, preserving interpolated page evidence. Do not edit generated modules directly. Audit languages are selected per invocation; concurrent reports do not share mutable language settings. Add appropriate tests and cite official documentation for new checks.
 
@@ -318,7 +319,6 @@ The most relevant next steps are now:
 
 - additional structured-data profiles such as **LocalBusiness** and other Google-supported types;
 - cross-origin hreflang crawling only in an explicitly authorized mode;
-- report history and comparison over time;
 - optional Search Console or WAF/CDN log integrations when access is available.
 
 [Official Lighthouse plugin documentation](https://github.com/GoogleChrome/lighthouse/blob/main/docs/plugins.md). MIT license: [LICENSE](LICENSE).
