@@ -3,7 +3,14 @@
 **Français** · [English](README.en.md)
 
 [![Version](https://img.shields.io/badge/version-0.4.1-0969da)](CHANGELOG.md)
+[![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#installer-et-lancer-le-premier-audit)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Audits](https://img.shields.io/badge/audits-42%20Advanced%20%7C%2034%20Basic-7b61ff)](#choisir-le-mode)
+[![Site crawl](https://img.shields.io/badge/site%20crawl-optionnel-2ea44f)](#explorer-plusieurs-pages-et-comparer-deux-passages)
+[![Langues](https://img.shields.io/badge/langues-FR%20%7C%20EN-007acc)](README.en.md)
+[![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#choisir-le-mode)
+[![License](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-CI%20%2B%20Chrome-2ea44f?logo=githubactions&logoColor=white)](#développement-et-versions)
 
 Le plugin complète Lighthouse par des diagnostics de référencement technique, d’accès des moteurs et assistants IA (GEO), et de mesure du Largest Contentful Paint (LCP). Il permet par exemple de suivre une URL déclarée dans un sitemap jusqu’à sa destination finale et de retrouver l’en-tête HTTP qui y impose un `noindex`.
 
