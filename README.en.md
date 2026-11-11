@@ -3,7 +3,14 @@
 [Français](README.md) · **English**
 
 [![Version](https://img.shields.io/badge/version-0.4.1-0969da)](CHANGELOG.md)
+[![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#install-and-run-your-first-audit)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#install-and-run-your-first-audit)
 [![Audits](https://img.shields.io/badge/audits-42%20Advanced%20%7C%2034%20Basic-7b61ff)](#choose-a-mode)
+[![Site crawl](https://img.shields.io/badge/site%20crawl-optional-2ea44f)](#crawl-multiple-pages-and-compare-runs)
+[![Languages](https://img.shields.io/badge/languages-FR%20%7C%20EN-007acc)](README.md)
+[![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#choose-a-mode)
+[![License](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-CI%20%2B%20Chrome-2ea44f?logo=githubactions&logoColor=white)](#development-and-versions)
 
 The plugin extends Lighthouse with technical SEO checks, diagnostics for search engines and AI assistants (GEO), and a Largest Contentful Paint (LCP) timeline. For example, you can trace a URL listed in a sitemap to its final destination and identify the HTTP header that sets `noindex`.
 
