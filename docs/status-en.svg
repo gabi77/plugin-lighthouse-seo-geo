@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 52" role="img"><title>Pass · Error · Warning · Review · Information · Unverified</title><rect width="720" height="52" rx="8" fill="#f3f5f7"/>
+<g transform="translate(12,0)" fill="#166349" font-family="system-ui,sans-serif"><text y="33" font-size="20">✓</text><text x="24" y="31" font-size="12" font-weight="600">Pass</text></g>
+<g transform="translate(131,0)" fill="#a82f33" font-family="system-ui,sans-serif"><text y="33" font-size="20">✖</text><text x="24" y="31" font-size="12" font-weight="600">Error</text></g>
+<g transform="translate(250,0)" fill="#865416" font-family="system-ui,sans-serif"><text y="33" font-size="20">⚠</text><text x="24" y="31" font-size="12" font-weight="600">Warning</text></g>
+<g transform="translate(369,0)" fill="#5e4889" font-family="system-ui,sans-serif"><text y="33" font-size="20">◇</text><text x="24" y="31" font-size="12" font-weight="600">Review</text></g>
+<g transform="translate(488,0)" fill="#205c88" font-family="system-ui,sans-serif"><text y="33" font-size="20">ⓘ</text><text x="24" y="31" font-size="12" font-weight="600">Information</text></g>
+<g transform="translate(607,0)" fill="#46576a" font-family="system-ui,sans-serif"><text y="33" font-size="20">?</text><text x="24" y="31" font-size="12" font-weight="600">Unverified</text></g>
+</svg>

@@ -1,6 +1,6 @@
 # Lighthouse SEO & GEO
 
-[![Version](https://img.shields.io/badge/version-0.2.0-0969da)](#version-et-compatibilité)
+[![Version](https://img.shields.io/badge/version-0.3.0-0969da)](#version-et-compatibilité)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-et-compatibilité)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-et-compatibilité)
 [![Audits](https://img.shields.io/badge/audits-41%20Advanced%20%7C%2034%20Basic-7b61ff)](#basic-ou-advanced-)
@@ -34,6 +34,14 @@ Principaux avantages :
 - **Couverture explicite** : conforme, anomalie, informatif, partiel, manuel, non applicable ou erreur d'exécution.
 - **Conçu pour évoluer** : les règles, traductions et référentiels sont séparés afin d'ajouter de nouveaux profils et contrôles sans casser les intégrations.
 
+### Lecture rapide en 0.3.0
+
+![Conforme · Erreur · Avertissement · À vérifier · Information · Non vérifié](docs/status-fr.svg)
+
+✓ Conforme · ✖ Erreur · ⚠ Avertissement · ◇ À vérifier · ⓘ Information · ? Non vérifié. Les exports conservent les codes de priorité.
+
+Avec `--crawl`, ouvrir `audit.site.html` pour retrouver les destinations en erreur, les sources et ancres, les canonical et variantes à examiner, les métadonnées répétées et la couverture observée. `audit.site.json` conserve les preuves détaillées. Le contrôle de llms.txt utilise la réponse collectée par Lighthouse.
+
 ### Basic ou Advanced ?
 
 | Fonction | Basic | Advanced |
@@ -54,7 +62,7 @@ Le mode **Advanced** est le mode par défaut du lanceur `lighthouse-seo-geo`. Le
 
 ## Version et compatibilité
 
-La version actuelle du projet est **0.2.0**. Il s'agit d'une première version fonctionnelle : l'API, les règles et le format de rapport sont déjà testés, mais le projet n'est pas encore considéré comme une version 1.0 stable et n'est pas encore publié sur npm.
+La version actuelle du projet est **0.3.0**. Il s'agit d'une première version fonctionnelle : l'API, les règles et le format de rapport sont déjà testés, mais le projet n'est pas encore considéré comme une version 1.0 stable et n'est pas encore publié sur npm.
 
 Compatibilité actuellement validée :
 
@@ -282,7 +290,7 @@ Les règles analysent le **HTML initial** sauf mention explicite du rendu. Les l
 
 Le profil est celui d’une **page publique destinée à l’indexation**. Un `noindex` légitime sur une page de compte, de panier ou de staging échouera donc au contrôle d’indexabilité : ce n’est pas une recommandation de le retirer sans contexte.
 
-Le score SEO avancé mesure seulement les contrôles automatisables listés. Le score GEO mesure **deux prérequis Google observables** : réponse HTTP/directives d’indexation et autorisation des extraits. **100/100 ne signifie pas « optimisé pour toutes les IA »**, ni indexé, ni cité. Les diagnostics robots et les conseils éditoriaux ne participent pas à ce score. Le test d’indexabilité est volontairement rappelé dans les deux catégories.
+L’indexabilité Google est notée une fois en SEO avancé. Le volet GEO renvoie à ce diagnostic et sa note mesure uniquement les directives d’extraits Google. Une note de 100 peut donc coexister avec un blocage d’indexation. Les notes antérieures à 0.3.0 utilisent un autre barème.
 
 Aucun quota de mots, de H1, de FAQ, de sources externes ou de longueur de titre n’est imposé. L’absence de `llms.txt` n’est pas pénalisée. Les dates/auteurs sont contextualisés ; leur absence dans le JSON-LD ne prouve pas leur absence sur la page. Les champs suggérés pour Product, Article ou Organization ne constituent pas une validation exhaustive des résultats enrichis.
 

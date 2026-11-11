@@ -11,12 +11,12 @@ const run = (id, html, context = {}) => [...seoRules, ...geoRules].find(r => r.i
 
 test('Title: entities, empty, duplicate and no arbitrary length cap', () => {
   assert.equal(run('seo-title-details', '<title>A &amp; B</title>').score, 1);
-  assert.equal(run('seo-title-details', '<title> </title>').score, 0);
+  assert.equal(run('seo-title-details', '<title> </title>').score, null);
   assert.equal(run('seo-title-details', '<title>A</title><title>B</title>').score, 0);
   assert.equal(run('seo-title-details', `<title>${'A'.repeat(200)}</title>`).score, 1);
 });
 test('Descriptions: duplicate and whitespace-only fail', () => {
-  assert.equal(run('seo-description-details', '<meta name="DESCRIPTION" content="   ">').score, 0);
+  assert.equal(run('seo-description-details', '<meta name="DESCRIPTION" content="   ">').score, null);
   assert.equal(run('seo-description-details', '<meta name="description" content="Bonjour">').score, 1);
 });
 test('Canonical: base URL, external canonical, invalid scheme and fragment', () => {

@@ -190,7 +190,11 @@ export const detailedSeoRules = [
 
   rule('seo-product-offer-prices', 'Product : prix des Offer et AggregateOffer', references.product, m => schemaCheck(m, ['Product'], (e, path, items) => {
     arr(e.offers).forEach((raw, i) => {
-      const offer = m.dereference(raw), p = `${path}.offers[${i}]`;
+      const offer = m.dereference(raw);
+      const definition = raw?.['@id'] && Object.keys(raw).length === 1 && offer !== raw
+        ? m.entityRecords.find(r => r.value['@id'] && m.resolve(r.value['@id']) === m.resolve(raw['@id'])) : null;
+      const p = definition ? `${location(definition.node)} · ${definition.path}` :
+        Array.isArray(e.offers) ? `${path}.offers[${i}]` : `${path}.offers`;
       if (!isObject(offer) || !types(offer).some(t => ['Offer', 'AggregateOffer'].includes(t))) {
         items.push(finding(p, raw, 'Offer ou AggregateOffer résoluble', 'Compléter le type ou résoudre la référence @id.', 'Non vérifié', 'Limite de couverture')); return;
       }
@@ -198,10 +202,10 @@ export const detailedSeoRules = [
       const spec = m.dereference(offer.priceSpecification);
       const price = aggregate ? offer.lowPrice : offer.price ?? spec?.price;
       const valid = (typeof price === 'number' && Number.isFinite(price) || typeof price === 'string' && /^\d+(?:\.\d+)?$/.test(price)) && Number(price) >= 0;
-      items.push(finding(`${p}.${aggregate ? 'lowPrice' : 'price ou priceSpecification.price'}`, price,
+      items.push(finding(`${p}.${aggregate ? 'lowPrice' : offer.price != null || !spec ? 'price' : 'priceSpecification.price'}`, price,
         'Nombre positif ou nul, séparateur décimal point', 'Déclarer le prix réel ; 0 est accepté pour un produit gratuit.', valid ? 'Conforme' : 'Erreur'));
       const currency = offer.priceCurrency ?? spec?.priceCurrency;
-      items.push(finding(`${p}.priceCurrency`, currency, 'Code de devise sur 3 lettres (syntaxe uniquement)',
+      items.push(finding(`${p}.${offer.priceCurrency != null || !spec ? 'priceCurrency' : 'priceSpecification.priceCurrency'}`, currency, 'Code de devise sur 3 lettres (syntaxe uniquement)',
         'Utiliser le code ISO 4217 correspondant, par exemple EUR.', /^[A-Z]{3}$/.test(currency || '') ? 'Conforme' : aggregate ? 'Erreur' : 'Avertissement',
         aggregate ? 'Exigence Google' : 'Recommandation Google pour Product snippets'));
     });

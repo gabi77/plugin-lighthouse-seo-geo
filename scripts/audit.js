@@ -6,6 +6,7 @@ import {launch} from 'chrome-launcher';
 import advanced from '../config/advanced.js';
 import basic from '../config/basic.js';
 import {findingsReport} from './findings.js';
+import {siteSummary} from './site-summary.js';
 import {crawlSite} from '../packages/core/site-crawl.js';
 
 export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr', crawlPages = 0, crawlDepth = 1} = {}) {
@@ -22,12 +23,18 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     await mkdir(directory, {recursive: true});
     await writeFile(resolve(directory, 'audit.report.html'), result.report[0]);
     await writeFile(resolve(directory, 'audit.report.json'), result.report[1]);
-    await writeFile(resolve(directory, 'audit.findings.json'), JSON.stringify(findingsReport(result.lhr), null, 2));
+    const findings = findingsReport(result.lhr);
     let siteAudit;
     if (crawlPages > 0) {
       siteAudit = await crawlSite(result.lhr.finalDisplayedUrl, {maxPages: crawlPages, maxDepth: crawlDepth});
+      const drift = result.lhr.audits['seo-rendered-metadata-drift']?.details?.items;
+      const canonical = drift?.find(row => row.element === 'canonical');
+      if (canonical) siteAudit.entryCanonical = {url: result.lhr.finalDisplayedUrl, observation: canonical.observation};
+      findings.siteCoverage = siteAudit.summary;
+      await writeFile(resolve(directory, 'audit.site.html'), siteSummary(siteAudit, language));
       await writeFile(resolve(directory, 'audit.site.json'), JSON.stringify(siteAudit, null, 2));
     }
+    await writeFile(resolve(directory, 'audit.findings.json'), JSON.stringify(findings, null, 2));
     return siteAudit ? {...result, siteAudit} : result;
   } finally {
     await chrome.kill();

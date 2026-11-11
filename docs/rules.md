@@ -6,7 +6,7 @@ Les contextes JSON-LD externes, alias et vocabulaires personnalisés ne sont pas
 
 ## seo-title-details
 
-**Le titre HTML est unique et renseigné**
+**Une seule déclaration du titre HTML dans le head**
 
 Contrôle du HTML initial. La longueur est informative : aucune limite arbitraire de caractères.
 
@@ -17,7 +17,7 @@ Contrôle du HTML initial. La longueur est informative : aucune limite arbitrair
 
 ## seo-description-details
 
-**La description est unique et renseignée**
+**Une seule déclaration de description dans le HTML initial**
 
 La description peut servir à produire un extrait ; elle ne garantit pas celui affiché par le moteur.
 
@@ -76,7 +76,7 @@ Inspecte les ancres du HTML initial. Ne visite pas les cibles et ne prétend pas
 
 Bonne pratique HTML/accessibilité. Google ne détermine pas la langue du contenu uniquement à partir de cet attribut.
 
-- Traitement : noté, poids 1 ; erreurs certaines uniquement.
+- Traitement : informatif ou manuel, hors score.
 - Périmètre : HTML initial.
 - [Documentation officielle](https://www.w3.org/International/questions/qa-html-language-declarations).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
@@ -248,12 +248,12 @@ Google ne définit pas de propriété obligatoire pour Article dans cette docume
 
 ## geo-indexability
 
-**Aucun obstacle local à l’indexation Google détecté**
+**Indexabilité Google : diagnostic SEO associé**
 
-Prérequis technique pour une page publique : HTTP 200 et absence de noindex applicable à Googlebot. Ne garantit aucune citation par une IA.
+Consulter seo-indexability-details pour le statut HTTP et les directives applicables à Googlebot.
 
-- Traitement : noté, poids 3 ; erreurs certaines uniquement.
-- Périmètre : HTML initial et réponse HTTP observée.
+- Traitement : informatif ou manuel, hors score.
+- Périmètre : HTML initial.
 - [Documentation officielle](https://developers.google.com/search/docs/appearance/ai-features).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
 

@@ -40,19 +40,19 @@ const definition = (id, title, failureTitle, description, source, run, weight = 
   ({id, title, failureTitle, description, source, run, weight, artifacts});
 
 export const seoRules = [
-  definition('seo-title-details', "The HTML title is unique and populated", "The HTML title is missing, empty or duplicated",
+  definition('seo-title-details', "One HTML title declaration in the head", "Multiple HTML titles in the head",
     "Checks initial HTML. Length is informative: no arbitrary character limit.", sources.title, m => {
-      const titles = m.all('title');
-      return result(titles.length ? titles.map(n => row(location(n), `${clean(text(n))} (${clean(text(n)).length} characters)`,
-        "Keep a unique, descriptive title specific to the page.")) : [row('title', "Missing", "Add <title>A descriptive title</title>.", "High")],
-      titles.length === 1 && !!clean(text(titles[0])) ? 1 : 0);
+      const titles = m.titles;
+      if (!titles.length || (titles.length === 1 && !clean(text(titles[0])))) return result([row('document-title', "See the native Lighthouse audit.")], null, {notApplicable: true});
+      return result(titles.map(n => row(location(n), `${clean(text(n))} (${clean(text(n)).length} characters)`,
+        "Keep a unique, descriptive title specific to the page.", titles.length > 1 ? "Error" : "Pass")), titles.length === 1 ? 1 : 0);
     }, 2),
-  definition('seo-description-details', "The description is unique and populated", "The description is missing, empty or duplicated",
+  definition('seo-description-details', "One description declaration in the initial HTML", "Multiple descriptions in the initial HTML",
     "The description may be used to generate a snippet; it does not guarantee the snippet displayed by the search engine.", sources.snippet, m => {
       const metas = m.metas.filter(x => x.name === 'description');
-      return result(metas.length ? metas.map(x => row(location(x.node), `${x.content} (${x.content.length} characters)`,
-        "Write a unique description that accurately reflects the content.")) : [row('meta description', "Missing", "Add a relevant description.", "Advice")],
-      metas.length === 1 && !!clean(metas[0].content) ? 1 : 0);
+      if (!metas.length || (metas.length === 1 && !clean(metas[0].content))) return result([row('meta-description', "See the native Lighthouse audit.")], null, {notApplicable: true});
+      return result(metas.map(x => row(location(x.node), `${x.content} (${x.content.length} characters)`,
+        "Write a unique description that accurately reflects the content.", metas.length > 1 ? "Error" : "Pass")), metas.length === 1 ? 1 : 0);
     }, 1),
   definition('seo-canonical-details', "The declared HTML canonical is usable", "The HTML canonical is empty, invalid or duplicated",
     "Checks the local HTML declaration. The target and HTTP canonicals are not checked; an external canonical can be legitimate.", sources.canonical, m => {
@@ -99,8 +99,8 @@ export const seoRules = [
       const lang = attr(m.all('html')[0], 'lang') || '';
       let valid = false;
       try { valid = !!lang && Intl.getCanonicalLocales(lang).length === 1; } catch { /* invalid BCP 47 */ }
-      return result([row('html[lang]', lang || "(missing)", "Declare the actual language, for example <html lang=\"en\">.")], valid ? 1 : 0);
-    }, 1),
+      return result([row('html[lang]', lang || "(missing)", "Declare the actual language, for example <html lang=\"en\">.", valid ? "Pass" : "Review")], null);
+    }),
   definition('seo-hreflang-details', "Local hreflang declarations are usable", "Some local hreflang declarations are invalid",
     "Checks languages and absolute HTTP(S) URLs. Reciprocal links and target status require a separate crawl.", sources.hreflang, m => {
       const links = m.links.filter(l => l.rel.includes('alternate') && l.hreflang !== undefined);
@@ -143,10 +143,9 @@ export const seoRules = [
 ];
 
 export const geoRules = [
-  {...seoRules.find(r => r.id === 'seo-indexability-details'), id: 'geo-indexability',
-    title: "No local Google indexing obstacle detected",
-    description: "Technical prerequisite for a public page: HTTP 200 and no noindex applicable to Googlebot. Does not guarantee any AI citation.",
-    source: sources.ai},
+  definition('geo-indexability', "Google indexability: related SEO diagnostic", undefined,
+    "See seo-indexability-details for HTTP status and directives applicable to Googlebot.", sources.ai,
+    () => result([row('seo-indexability-details', "Prerequisite shared with the Advanced SEO category.")])),
   definition('geo-snippet-eligibility', "Google snippets are not fully disabled", "Google snippets are fully disabled",
     "Profile: public page intended for Google's AI features. An intentional restriction remains legitimate; the score measures only this technical prerequisite.", sources.ai, (m, context) => {
       if (!context.response) return missing("Main response headers unavailable.");

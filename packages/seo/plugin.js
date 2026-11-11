@@ -109,7 +109,7 @@ const plugin = {
       },
       {
         "id": "seo-language-details",
-        "weight": 1
+        "weight": 0
       },
       {
         "id": "seo-hreflang-details",

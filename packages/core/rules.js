@@ -39,19 +39,19 @@ const definition = (id, title, failureTitle, description, source, run, weight = 
   ({id, title, failureTitle, description, source, run, weight, artifacts});
 
 export const seoRules = [
-  definition('seo-title-details', 'Le titre HTML est unique et renseigné', 'Le titre HTML est absent, vide ou multiple',
+  definition('seo-title-details', 'Une seule déclaration du titre HTML dans le head', 'Plusieurs titres HTML dans le head',
     'Contrôle du HTML initial. La longueur est informative : aucune limite arbitraire de caractères.', sources.title, m => {
-      const titles = m.all('title');
-      return result(titles.length ? titles.map(n => row(location(n), `${clean(text(n))} (${clean(text(n)).length} caractères)`,
-        'Conserver un titre unique, descriptif et propre à la page.')) : [row('title', 'Absent', 'Ajouter <title>Un titre descriptif</title>.', 'Élevée')],
-      titles.length === 1 && !!clean(text(titles[0])) ? 1 : 0);
+      const titles = m.titles;
+      if (!titles.length || (titles.length === 1 && !clean(text(titles[0])))) return result([row('document-title', 'Voir le contrôle Lighthouse natif.')], null, {notApplicable: true});
+      return result(titles.map(n => row(location(n), `${clean(text(n))} (${clean(text(n)).length} caractères)`,
+        'Conserver un titre unique, descriptif et propre à la page.', titles.length > 1 ? 'Erreur' : 'Conforme')), titles.length === 1 ? 1 : 0);
     }, 2),
-  definition('seo-description-details', 'La description est unique et renseignée', 'La description est absente, vide ou multiple',
+  definition('seo-description-details', 'Une seule déclaration de description dans le HTML initial', 'Plusieurs descriptions dans le HTML initial',
     'La description peut servir à produire un extrait ; elle ne garantit pas celui affiché par le moteur.', sources.snippet, m => {
       const metas = m.metas.filter(x => x.name === 'description');
-      return result(metas.length ? metas.map(x => row(location(x.node), `${x.content} (${x.content.length} caractères)`,
-        'Rédiger une description unique et fidèle au contenu.')) : [row('meta description', 'Absente', 'Ajouter une description pertinente.', 'Conseil')],
-      metas.length === 1 && !!clean(metas[0].content) ? 1 : 0);
+      if (!metas.length || (metas.length === 1 && !clean(metas[0].content))) return result([row('meta-description', 'Voir le contrôle Lighthouse natif.')], null, {notApplicable: true});
+      return result(metas.map(x => row(location(x.node), `${x.content} (${x.content.length} caractères)`,
+        'Rédiger une description unique et fidèle au contenu.', metas.length > 1 ? 'Erreur' : 'Conforme')), metas.length === 1 ? 1 : 0);
     }, 1),
   definition('seo-canonical-details', 'La canonical HTML déclarée est exploitable', 'La canonical HTML est vide, invalide ou multiple',
     'Vérifie la déclaration HTML locale. La cible et les canonical HTTP ne sont pas vérifiées ; une canonical externe peut être légitime.', sources.canonical, m => {
@@ -98,8 +98,8 @@ export const seoRules = [
       const lang = attr(m.all('html')[0], 'lang') || '';
       let valid = false;
       try { valid = !!lang && Intl.getCanonicalLocales(lang).length === 1; } catch { /* invalid BCP 47 */ }
-      return result([row('html[lang]', lang || '(absent)', 'Déclarer la langue réelle, par exemple <html lang="fr">.')], valid ? 1 : 0);
-    }, 1),
+      return result([row('html[lang]', lang || '(absent)', 'Déclarer la langue réelle, par exemple <html lang="fr">.', valid ? 'Conforme' : 'À vérifier')], null);
+    }),
   definition('seo-hreflang-details', 'Les déclarations hreflang locales sont exploitables', 'Des déclarations hreflang locales sont invalides',
     'Vérifie langues et URL absolues HTTP(S). La réciprocité et le statut des cibles nécessitent un crawl séparé.', sources.hreflang, m => {
       const links = m.links.filter(l => l.rel.includes('alternate') && l.hreflang !== undefined);
@@ -142,10 +142,9 @@ export const seoRules = [
 ];
 
 export const geoRules = [
-  {...seoRules.find(r => r.id === 'seo-indexability-details'), id: 'geo-indexability',
-    title: 'Aucun obstacle local à l’indexation Google détecté',
-    description: 'Prérequis technique pour une page publique : HTTP 200 et absence de noindex applicable à Googlebot. Ne garantit aucune citation par une IA.',
-    source: sources.ai},
+  definition('geo-indexability', 'Indexabilité Google : diagnostic SEO associé', undefined,
+    'Consulter seo-indexability-details pour le statut HTTP et les directives applicables à Googlebot.', sources.ai,
+    () => result([row('seo-indexability-details', 'Prérequis partagé avec la catégorie SEO avancé.')])),
   definition('geo-snippet-eligibility', 'Les extraits Google ne sont pas entièrement désactivés', 'Les extraits Google sont entièrement désactivés',
     'Profil : page publique destinée aux fonctionnalités IA de Google. Une restriction volontaire reste légitime ; le score mesure uniquement ce prérequis technique.', sources.ai, (m, context) => {
       if (!context.response) return missing('En-têtes de la réponse principale indisponibles.');

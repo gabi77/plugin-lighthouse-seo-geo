@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.3.0 — 2026-11-10
+
+- Google indexability is scored once. GEO retains the existing audit ID as a reference and scores snippet restrictions. Historical scores use different weights.
+- Document titles exclude SVG titles. Missing or empty titles/descriptions defer to native checks. Duplicate declarations retain page-level evidence.
+- FR/EN status icons accompany textual priorities. The JSON retains original codes and records related native audits.
+- The optional crawl provides an HTML summary and JSON evidence for canonical targets, noindex, redirects, hreflang returns, broken destinations and repeated metadata.
+- The advanced profile reuses the native llms.txt artifact and checks visible prices when a single identified offer supplies comparable values.
+
 ## 0.2.0 — 2026-10-01
 
 ### Added

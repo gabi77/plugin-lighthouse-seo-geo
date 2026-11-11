@@ -14,15 +14,18 @@ export const priorityCode = label => PRIORITY_CODES[label];
 // priorityCode, qu'elle vienne du moteur de règles ou d'un diagnostic avancé
 // (gatherers/*-implementation.js) qui construit ses items directement.
 export const table = items => Audit.makeTableDetails([
-  {key: 'priority', valueType: 'text', label: "Priority"},
-  {key: 'priorityCode', valueType: 'text', label: "Priority code"},
+  {key: 'priorityLabel', valueType: 'text', label: "Priority"},
   {key: 'basis', valueType: 'text', label: "Check basis"},
   {key: 'element', valueType: 'text', label: "Element / evidence"},
   {key: 'observation', valueType: 'text', label: 'Observation'},
   {key: 'expected', valueType: 'text', label: "Expected / criterion"},
   {key: 'correction', valueType: 'text', label: "Suggested action"},
   {key: 'reference', valueType: 'link', label: 'Documentation'},
-], items.slice(0, 200).map(item => ({...item, priorityCode: priorityCode(item.priority) ?? 'info'})));
+], items.slice(0, 200).map(item => {
+  const code = priorityCode(item.priority) ?? 'info';
+  const icons = {error: '✖', warning: '⚠', review: '◇', info: 'ⓘ', unverified: '?', pass: '✓'};
+  return {...item, priorityCode: code, priorityLabel: `${icons[code]} ${item.priority}`};
+}));
 
 const models = new WeakMap();
 export function makeAudit(rule) {

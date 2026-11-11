@@ -1,4 +1,6 @@
-import {attr, clean, documentModel, text} from './document.js';
+import {attr, clean, directives, documentModel, text} from './document.js';
+
+import {httpLinks} from './detailed-rules.js';
 
 export const SITE_CRAWL_LIMITS = Object.freeze({
   pages: 20,
@@ -54,7 +56,7 @@ async function fetchPage(url, origin, fetcher, limits) {
         redirect: 'manual',
         signal: AbortSignal.timeout(limits.timeoutMs),
         headers: {
-          'user-agent': 'lighthouse-seo-geo/0.2.0 (+bounded-site-crawl)',
+          'user-agent': 'lighthouse-seo-geo/0.3.0 (+bounded-site-crawl)',
           accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
         },
       });
@@ -95,6 +97,7 @@ async function fetchPage(url, origin, fetcher, limits) {
       status: response.status,
       contentType,
       redirects,
+      headers: Array.from(response.headers, ([name, value]) => ({name, value})),
       html: new TextDecoder('utf-8').decode(bytes),
     };
   }
@@ -104,12 +107,25 @@ async function fetchPage(url, origin, fetcher, limits) {
 
 function inspectPage(page, origin, limits) {
   const model = documentModel(page.html, page.finalUrl);
-  const canonical = model.links.filter(link => link.rel.includes('canonical'))
-    .map(link => normalize(link.href, model.baseUrl)).filter(Boolean);
+  const declarations = [
+    ...model.links.filter(link => link.rel.includes('canonical')).map(link => ({source: 'HTML', href: link.href, base: model.baseUrl})),
+    ...httpLinks(page.headers).filter(link => link.rel.includes('canonical')).map(link => ({source: 'HTTP Link', href: link.href, base: page.finalUrl})),
+  ].map(({source, href, base}) => ({source, href, url: href.trim() ? normalize(href, base) : null}));
+  const canonical = [...new Set(declarations.map(link => link.url).filter(Boolean))];
+  const blocking = directives(model, page.headers).filter(d => ['*', 'googlebot'].includes(d.agent)
+    && d.tokens.some(token => ['noindex', 'none'].includes(token)));
   const hreflang = model.links.filter(link => link.rel.includes('alternate') && link.hreflang !== undefined)
     .map(link => ({language: link.hreflang, url: normalize(link.href, model.baseUrl)})).filter(link => link.url);
-  const links = model.all('a').map(node => normalize(attr(node, 'href'), model.baseUrl)).filter(Boolean);
-  const uniqueLinks = [...new Set(links)].slice(0, limits.linksPerPage);
+  const anchors = new Map();
+  for (const node of model.all('a')) {
+    const href = attr(node, 'href');
+    if (href === undefined) continue;
+    const url = normalize(href, model.baseUrl);
+    if (!url) continue;
+    if (!anchors.has(url)) anchors.set(url, new Set());
+    anchors.get(url).add(clean(text(node)).slice(0, 200));
+  }
+  const uniqueLinks = [...anchors.keys()].slice(0, limits.linksPerPage);
   const main = model.all('main')[0] || model.nodes.find(node => (attr(node, 'role') || '').toLowerCase() === 'main');
   const contentText = clean(text(main || model.all('body')[0] || model.root)).slice(0, 200000);
   const entities = model.entityRecords.map(record => {
@@ -128,11 +144,12 @@ function inspectPage(page, origin, limits) {
   }).filter(Boolean);
 
   return {
-    title: clean(text(model.all('title')[0] || {nodeName: '#text', value: ''})),
-    canonical,
+    title: clean(text(model.titles[0] || {nodeName: '#text', value: ''})),
+    description: clean(model.metas.find(meta => meta.name === 'description')?.content),
+    declarations, blocking, anchors, canonical,
     hreflang,
     links: uniqueLinks,
-    linksTruncated: Math.max(0, new Set(links).size - uniqueLinks.length),
+    linksTruncated: Math.max(0, anchors.size - uniqueLinks.length),
     internalLinks: uniqueLinks.filter(url => sameOrigin(url, origin)),
     contentText,
     entities,
@@ -151,6 +168,8 @@ const publicPage = page => ({
   redirects: page.redirects || [],
   contentType: page.contentType || null,
   title: page.title || '',
+  description: page.description || '',
+  canonicalDeclarations: page.declarations || [],
   canonical: page.canonical || [],
   hreflang: page.hreflang || [],
   links: page.links || [],
@@ -216,7 +235,7 @@ export async function crawlSite(startUrl, {
     for (const target of page.internalLinks) {
       const checked = resolvePage(target);
       if (!checked) unverifiedLinks.push({source: page.finalUrl, target, reason: 'NOT_FETCHED_WITHIN_LIMITS'});
-      else if (checked.state === 'error') brokenLinks.push({source: page.finalUrl, target, status: checked.status});
+      else if (checked.state === 'error') brokenLinks.push({source: page.finalUrl, target, status: checked.status, anchors: [...page.anchors.get(target)]});
       else if (checked.state === 'unknown') unverifiedLinks.push({source: page.finalUrl, target, reason: checked.reason || 'UNKNOWN'});
     }
   }
@@ -235,7 +254,11 @@ export async function crawlSite(startUrl, {
       else canonicalChecks.push({
         source: page.finalUrl,
         target,
-        status: checked.redirects?.length ? 'redirected' : 'ok',
+        status: checked.blocking?.length ? 'noindex' : checked.redirects?.length ? 'redirected' : 'ok',
+        declarations: page.declarations.filter(link => link.url === target),
+        redirects: checked.redirects,
+        targetCanonical: checked.canonical ?? null,
+        targetBlocking: checked.blocking ?? null,
         httpStatus: checked.status,
         finalUrl: checked.finalUrl,
       });
@@ -269,6 +292,8 @@ export async function crawlSite(startUrl, {
           target: alt.url,
           status: reciprocal ? 'ok' : 'missing-return-link',
           reciprocal,
+          targetCanonical: checked.canonical,
+          returnLinks: checked.hreflang.filter(link => link.url === sourceUrl),
         });
       }
     }
@@ -306,6 +331,34 @@ export async function crawlSite(startUrl, {
     if (names.length > 1 || typeSets.length > 1) entityConflicts.push({id, names, typeSets, occurrences});
   }
 
+  const discovered = new Set([start]);
+  for (const page of pages.filter(p => p.state === 'ok')) {
+    for (const url of [...page.internalLinks, ...page.canonical, ...page.hreflang.map(link => link.url)]) discovered.add(url);
+  }
+  const verified = [...discovered].filter(url => {
+    const target = resolvePage(url);
+    return target && target.state !== 'unknown';
+  }).length;
+  const groups = new Map();
+  for (const link of brokenLinks) {
+    if (!groups.has(link.target)) groups.set(link.target, {target: link.target, status: link.status, occurrences: []});
+    groups.get(link.target).occurrences.push({source: link.source, anchors: link.anchors});
+  }
+  const samples = new Map();
+  for (const page of pages.filter(p => p.state === 'ok' && !p.blocking.length && p.canonical.length <= 1)) {
+    if (!page.canonical.length || page.canonical[0] === page.finalUrl) samples.set(page.finalUrl, page);
+  }
+  const duplicateMetadata = [];
+  for (const field of ['title', 'description']) {
+    const byValue = new Map();
+    for (const [url, page] of samples) {
+      if (!page[field]) continue;
+      if (!byValue.has(page[field])) byValue.set(page[field], []);
+      byValue.get(page[field]).push(url);
+    }
+    for (const [value, urls] of byValue) if (urls.length > 1) duplicateMetadata.push({field, value, urls});
+  }
+
   const skipped = queue.map(item => ({...item, reason: 'PAGE_LIMIT'}));
 
   return {
@@ -314,19 +367,23 @@ export async function crawlSite(startUrl, {
     origin,
     limits: effective,
     summary: {
+      discoveredTargets: discovered.size, verifiedTargets: verified, unverifiedTargets: discovered.size - verified,
+      metadataSamplePages: samples.size,
       pagesFetched: pages.length,
       pagesOk: pages.filter(p => p.state === 'ok').length,
       brokenInternalLinks: brokenLinks.length,
       unverifiedInternalLinks: unverifiedLinks.length,
-      canonicalTargetsChecked: canonicalChecks.length,
-      canonicalIssues: canonicalChecks.filter(x => ['error', 'redirected'].includes(x.status)).length,
-      hreflangTargetsChecked: hreflangChecks.length,
+      canonicalTargetsChecked: canonicalChecks.filter(x => !x.status.startsWith('unverified')).length,
+      canonicalIssues: canonicalChecks.filter(x => ['error', 'redirected', 'noindex'].includes(x.status)).length,
+      hreflangTargetsChecked: hreflangChecks.filter(x => !x.status.startsWith('unverified')).length,
       hreflangIssues: hreflangChecks.filter(x => ['error', 'missing-return-link'].includes(x.status)).length,
       nearDuplicatePairs: contentSimilarity.filter(pair => pair.review).length,
       entityConflicts: entityConflicts.length,
       skippedByPageLimit: skipped.length,
     },
     pages: pages.map(publicPage),
+    duplicateMetadata,
+    brokenDestinations: [...groups.values()],
     brokenLinks,
     unverifiedLinks: unverifiedLinks.slice(0, 500),
     canonicalChecks,

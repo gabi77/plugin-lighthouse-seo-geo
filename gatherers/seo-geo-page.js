@@ -12,11 +12,20 @@ export default class SeoGeoPage extends Gatherer {
       title: document.title,
       metas: [...document.querySelectorAll('meta[name]')].map(n => ({name: n.name.toLowerCase(), content: n.content})),
       canonicals: [...document.querySelectorAll('link[rel~="canonical"]')].map(n => n.href),
+      visibleOffers: [...document.querySelectorAll('[itemscope][itemid][itemtype]')].filter(scope =>
+        /^https?:\/\/schema\.org\/Offer$/.test(scope.getAttribute('itemtype'))).slice(0, 200).map(scope => {
+        const visibleValue = property => {
+          const nodes = [...scope.querySelectorAll(`[itemprop~="${property}"]`)].filter(node =>
+            node.closest('[itemscope]') === scope && node.checkVisibility({opacityProperty: true, visibilityProperty: true}));
+          return nodes.length === 1 ? nodes[0].innerText?.trim() : undefined;
+        };
+        return {id: scope.itemId, price: visibleValue('price'), currency: visibleValue('priceCurrency')};
+      }),
       jsonldCount: [...document.scripts].filter(n => n.type.trim().toLowerCase() === 'application/ld+json').length,
       headings: [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].slice(0, 200)
         .map(n => ({tag: n.tagName, text: n.innerText.slice(0, 300)})),
     }), {args: [], useIsolation: true});
     const robots = await fetchRobots(rendered.url);
-    return {rendered, robots, files: await collectSiteFiles(rendered.url, robots)};
+    return {rendered, robots, files: await collectSiteFiles(rendered.url, robots, fetch, {includeLlms: false})};
   }
 }
