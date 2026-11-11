@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.4.1 — 2026-11-11
+
+- Upgrade to Lighthouse 13.6.0. Recognize robots.txt License metadata and report 429 responses as rate-limited in French and English. Avoid refetching a rate-limited robots.txt.
+
 ## 0.4.0 — 2026-11-11
 
 - Include the native LCP and a bilingual, unscored early-scroll timeline in Advanced mode.

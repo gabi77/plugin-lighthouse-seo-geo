@@ -1,7 +1,7 @@
 # Lighthouse SEO & GEO
 
-[![Version](https://img.shields.io/badge/version-0.4.0-0969da)](#version-et-compatibilité)
-[![Lighthouse](https://img.shields.io/badge/Lighthouse-13.5.0-F44B21?logo=lighthouse&logoColor=white)](#version-et-compatibilité)
+[![Version](https://img.shields.io/badge/version-0.4.1-0969da)](#version-et-compatibilité)
+[![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#version-et-compatibilité)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#version-et-compatibilité)
 [![Audits](https://img.shields.io/badge/audits-42%20Advanced%20%7C%2034%20Basic-7b61ff)](#basic-ou-advanced-)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optionnel-2ea44f)](#crawl-inter-pages-optionnel)
@@ -12,7 +12,7 @@
 
 **Français** · [English](README.en.md)
 
-Version approfondie : **42 audits complémentaires**, rapports en français et en anglais, deux catégories de plugins (SEO avancé et GEO) et une section **Performance · LCP** en mode Advanced. Compatible avec Node.js **22.19+** et testé avec Lighthouse **13.5.0**.
+Version approfondie : **42 audits complémentaires**, rapports en français et en anglais, deux catégories de plugins (SEO avancé et GEO) et une section **Performance · LCP** en mode Advanced. Compatible avec Node.js **22.19+** et testé avec Lighthouse **13.6.0**.
 
 ## Pourquoi utiliser Lighthouse SEO & GEO ?
 
@@ -33,6 +33,10 @@ Principaux avantages :
 - **Contrôles inter-pages optionnels** : crawl borné pour tester les liens internes, les cibles canonical et la réciprocité hreflang.
 - **Couverture explicite** : conforme, anomalie, informatif, partiel, manuel, non applicable ou erreur d'exécution.
 - **Conçu pour évoluer** : les règles, traductions et référentiels sont séparés afin d'ajouter de nouveaux profils et contrôles sans casser les intégrations.
+
+### Compatibilité 0.4.1
+
+Lighthouse 13.6.0 reconnaît la directive d’extension `License:`. Le plugin la distingue des règles d’accès. Une réponse HTTP 429 de `robots.txt` ou `llms.txt` produit un diagnostic « contenu non vérifié ». Si Lighthouse reçoit déjà un 429 sur `robots.txt`, le plugin évite une nouvelle requête.
 
 ### Nouveautés 0.4.0
 
@@ -77,12 +81,12 @@ Le mode **Advanced** est le mode par défaut du lanceur `lighthouse-seo-geo`. Le
 
 ## Version et compatibilité
 
-La version actuelle du projet est **0.4.0**. Il s'agit d'une première version fonctionnelle : l'API, les règles et le format de rapport sont déjà testés, mais le projet n'est pas encore considéré comme une version 1.0 stable et n'est pas encore publié sur npm.
+La version actuelle du projet est **0.4.1**. Il s'agit d'une première version fonctionnelle : l'API, les règles et le format de rapport sont déjà testés, mais le projet n'est pas encore considéré comme une version 1.0 stable et n'est pas encore publié sur npm.
 
 Compatibilité actuellement validée :
 
 - Node.js **22.19 ou supérieur** ;
-- Lighthouse **13.5.0** ;
+- Lighthouse **13.6.0** ;
 - Chrome ou Chromium installé localement ;
 - exécution Linux/macOS/Windows possible dès lors que Chrome est accessible ;
 - `CHROME_PATH` permet de déclarer explicitement l'exécutable Chrome ;
@@ -92,12 +96,12 @@ Une montée de version de Lighthouse doit être accompagnée des tests d'intégr
 
 ### Installer une version précise
 
-Après validation des tests sur `main`, la CI crée un tag Git annoté à partir de la version du `package.json` : `0.4.0` donne `v0.4.0`. Les commits suivants qui conservent la même version laissent ce tag sur le commit déjà marqué.
+Après validation des tests sur `main`, la CI crée un tag Git annoté à partir de la version du `package.json` : `0.4.1` donne `v0.4.1`. Les commits suivants qui conservent la même version laissent ce tag sur le commit déjà marqué.
 
 Une fois le tag disponible sur GitHub :
 
 ```bash
-git clone --branch v0.4.0 --depth 1 https://github.com/gabi77/plugin-lighthouse-seo-geo.git
+git clone --branch v0.4.1 --depth 1 https://github.com/gabi77/plugin-lighthouse-seo-geo.git
 cd plugin-lighthouse-seo-geo
 npm ci
 node bin/lighthouse-seo-geo.js --version
@@ -344,7 +348,7 @@ npm run test:integration
 npm run test:cli
 ```
 
-Le test d’intégration démarre un serveur local et exécute réellement Lighthouse/Chrome sur une page correcte, une page incorrecte et les plugins sans collecte avancée, dans les deux langues. Une septième navigation vérifie la capture du défilement d’un carrousel hors écran. Il vérifie les catégories, les 42/34 audits, les erreurs de collecte, les scores, le contenu ajouté par JavaScript et la séparation Search / entraînement / accès utilisateur dans la matrice des robots IA. En conteneur uniquement, on peut définir `CHROME_NO_SANDBOX=1` pour ce test.
+Le test d’intégration démarre un serveur local et exécute réellement Lighthouse/Chrome sur une page correcte, une page incorrecte et les plugins sans collecte avancée, dans les deux langues. Une septième navigation vérifie la capture du défilement d’un carrousel hors écran. Deux navigations supplémentaires vérifient le HTTP 429 en français et en anglais. Le test vérifie les catégories, les 42/34 audits, les erreurs de collecte, les scores, le contenu ajouté par JavaScript et la séparation Search / entraînement / accès utilisateur dans la matrice des robots IA. En conteneur uniquement, on peut définir `CHROME_NO_SANDBOX=1` pour ce test.
 
 La CI GitHub exécute les tests et conserve les rapports d’intégration comme artifacts pendant 7 jours. Aucune publication npm ni déploiement automatique.
 
@@ -375,7 +379,7 @@ Les limites restantes sont plus précises :
 - les contrôles Schema.org ne constituent pas une certification exhaustive de tous les types et ne peuvent pas vérifier la véracité métier des données ;
 - le plugin peut vérifier qu’une cible canonical répond correctement, mais il ne peut pas connaître **la canonical finalement retenue par Google** sans données Search Console ;
 - il peut analyser les directives publiques d’exploration et d’indexation, mais ne peut pas prouver qu’un robot Google, Bing ou IA a réellement crawlé ou indexé l’URL sans journaux ou API externes ;
-- la compatibilité est actuellement validée avec Lighthouse **13.5.0** et doit être retestée lors d’une montée de version.
+- la compatibilité est actuellement validée avec Lighthouse **13.6.0** et doit être retestée lors d’une montée de version.
 
 ### Évolutions prévues
 

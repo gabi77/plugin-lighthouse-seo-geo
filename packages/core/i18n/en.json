@@ -446,5 +446,6 @@
   "Consulter seo-indexability-details pour le statut HTTP et les directives applicables à Googlebot.": "See seo-indexability-details for HTTP status and directives applicable to Googlebot.",
   "Prérequis partagé avec la catégorie SEO avancé.": "Prerequisite shared with the Advanced SEO category.",
   "Même offre, même prix et même devise.": "Same offer, price and currency.",
-  "Vérifier le prix affiché pour cette offre et cette variante.": "Check the displayed price for this offer and variant."
+  "Vérifier le prix affiché pour cette offre et cette variante.": "Check the displayed price for this offer and variant.",
+  "Collecte limitée par le serveur (HTTP 429), contenu non vérifié": "Collection rate-limited by the server (HTTP 429), content unverified"
 }

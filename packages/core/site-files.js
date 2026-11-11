@@ -54,6 +54,7 @@ export function inspectRobots(body) {
     if (!match) { issues.push({line: i + 1, code: 'MALFORMED_LINE', value: line}); continue; }
     const key = match[1].toLowerCase(), value = match[2].trim();
     if (key === 'user-agent') { group = !!value; if (!value) issues.push({line: i + 1, code: 'EMPTY_USER_AGENT', value}); }
+    else if (key === 'license') continue; // Extension metadata; never an access rule.
     else if (key === 'sitemap') {
       declarations.push({line: i + 1, value, url: absoluteHttp(value)});
       if (!absoluteHttp(value)) issues.push({line: i + 1, code: 'SITEMAP_NOT_ABSOLUTE_HTTP_URL', value});

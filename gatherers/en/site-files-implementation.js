@@ -4,6 +4,7 @@ import {nativeLlmsFile} from 'lighthouse-seo-geo-core/site-files.js';
 import {table} from "lighthouse-seo-geo-core/en/audit-engine.js";
 
 const labels = {
+  "HTTP_429": "Collection rate-limited by the server (HTTP 429), content unverified",
   "OUTSIDE_ORIGIN": "Different origin, not fetched",
   "REDIRECT_WITHOUT_LOCATION": "Redirect without destination",
   "TOOL_SIZE_LIMIT": "Collection size limit exceeded",

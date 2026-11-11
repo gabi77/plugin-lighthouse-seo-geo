@@ -1,10 +1,11 @@
 import {Gatherer} from 'lighthouse';
-import {fetchRobots} from 'lighthouse-seo-geo-core/robots.js';
+import RobotsTxt from 'lighthouse/core/gather/gatherers/seo/robots-txt.js';
+import {fetchRobots, rateLimitedRobots} from 'lighthouse-seo-geo-core/robots.js';
 import {collectSiteFiles} from 'lighthouse-seo-geo-core/site-files.js';
 
 export default class SeoGeoPage extends Gatherer {
-  meta = {supportedModes: ['navigation']};
-  async getArtifact({driver}) {
+  meta = {supportedModes: ['navigation'], dependencies: {RobotsTxt: RobotsTxt.symbol}};
+  async getArtifact({driver, dependencies}) {
     const rendered = await driver.executionContext.evaluate(() => ({
       url: location.href,
       // Snapshot only; no interaction, clicks or authenticated external requests.
@@ -25,7 +26,9 @@ export default class SeoGeoPage extends Gatherer {
       headings: [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].slice(0, 200)
         .map(n => ({tag: n.tagName, text: n.innerText.slice(0, 300)})),
     }), {args: [], useIsolation: true});
-    const robots = await fetchRobots(rendered.url);
+    // The native artifact has no redirect chain or anonymous-request guarantee.
+    // Keep the bounded public fetch for policy checks, but never retry a native 429.
+    const robots = dependencies.RobotsTxt.status === 429 ? rateLimitedRobots(rendered.url) : await fetchRobots(rendered.url);
     return {rendered, robots, files: await collectSiteFiles(rendered.url, robots, fetch, {includeLlms: false})};
   }
 }

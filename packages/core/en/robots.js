@@ -5,6 +5,11 @@ import {AI_AGENTS} from './ai-agents.js';
 export const agents = AI_AGENTS.map(agent => [agent.token, agent.purpose]);
 
 // An unavailable, challenged or malformed response must never become a pass.
+export function rateLimitedRobots(pageUrl) {
+  return {state: 'unknown', url: new URL('/robots.txt', pageUrl).href, status: 429,
+    reason: "Collection rate-limited by the server (HTTP 429), content unverified"};
+}
+
 export async function fetchRobots(pageUrl, fetcher = fetch) {
   const origin = new URL(pageUrl).origin;
   let url = new URL('/robots.txt', origin).href;
@@ -28,6 +33,7 @@ export async function fetchRobots(pageUrl, fetcher = fetch) {
       }
       if (res.status !== 200) {
         await res.body?.cancel();
+        if (res.status === 429) return {...rateLimitedRobots(pageUrl), url};
         return {state: 'unknown', status: res.status, url, reason: `HTTP ${res.status}`};
       }
       const parts = [];
@@ -44,7 +50,7 @@ export async function fetchRobots(pageUrl, fetcher = fetch) {
       }
       // A genuinely empty/comment-only file allows crawling; arbitrary text is unknown.
       const meaningful = body.split(/\r?\n/).map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
-      if (meaningful.length && !meaningful.some(l => /^(user-agent|sitemap)\s*:/i.test(l))) {
+      if (meaningful.length && !meaningful.some(l => /^(user-agent|sitemap|license)\s*:/i.test(l))) {
         return {state: 'unknown', url, reason: "Content not recognized as robots.txt"};
       }
       return {state: 'ok', status: 200, url, body};
