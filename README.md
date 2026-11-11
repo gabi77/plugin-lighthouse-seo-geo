@@ -8,11 +8,11 @@
 [![Langues](https://img.shields.io/badge/langues-FR%20%7C%20EN-007acc)](#langue-du-rapport)
 [![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#deux-usages--cli-dédiée-et-plugin-lighthouse)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-CI%20%2B%20Chrome-2ea44f?logo=githubactions&logoColor=white)](#développement-tests-et-architecture)
+[![Tests](https://img.shields.io/badge/tests-CI%20%2B%20Chrome-2ea44f?logo=githubactions&logoColor=white)](#développement-et-tests)
 
 **Français** · [English](README.en.md)
 
-Version approfondie : **42 audits complémentaires**, rapports en français et en anglais, deux catégories Lighthouse et une collecte avancée facultative. Compatible avec Node.js **22.19+** et testé avec Lighthouse **13.5.0**.
+Version approfondie : **42 audits complémentaires**, rapports en français et en anglais, deux catégories de plugins (SEO avancé et GEO) et une section **Performance · LCP** en mode Advanced. Compatible avec Node.js **22.19+** et testé avec Lighthouse **13.5.0**.
 
 ## Pourquoi utiliser Lighthouse SEO & GEO ?
 
@@ -48,7 +48,7 @@ Le fichier facultatif `--profile profil.json` contient par exemple `[{"pathPrefi
 npm run audit -- https://www.lemonde.fr/ --lang fr --crawl --output reports/premier
 ```
 
-### Lecture rapide en 0.3.0
+### Lire les priorités du rapport
 
 ![Conforme · Erreur · Avertissement · À vérifier · Information · Non vérifié](docs/status-fr.svg)
 
@@ -69,6 +69,7 @@ Avec `--crawl`, ouvrir `audit.site.html` pour retrouver les destinations en erre
 | robots.txt | — | ✅ |
 | Sitemaps XML | — | ✅ |
 | llms.txt | — | ✅ |
+| Performance · LCP et chronologie des défilements | — | ✅ |
 | Synthèse de couverture avancée | — | ✅ |
 | Nombre d'audits | **34** | **42** |
 
@@ -97,7 +98,7 @@ Les visuels ci-dessous sont **générés automatiquement par la CI à partir des
 
 ![Vue générale Lighthouse SEO et GEO](docs/screenshots/report-overview-fr.svg)
 
-Le rapport conserve la catégorie SEO native de Lighthouse et ajoute les catégories **SEO avancé** et **GEO**.
+Le rapport conserve la catégorie SEO native de Lighthouse et ajoute les catégories **SEO avancé** et **GEO**. La configuration Advanced ajoute **Performance · LCP**.
 
 <details>
 <summary><strong>Voir la catégorie SEO avancé</strong></summary>
@@ -154,7 +155,7 @@ Chrome/Chromium doit être installé. Si nécessaire, définir `CHROME_PATH` ave
 - `reports/audit.report.html` : rapport à ouvrir dans le navigateur ;
 - `reports/audit.report.json` : résultats Lighthouse complets ;
 - `reports/audit.findings.json` : constats normalisés et couverture explicite (conforme au contrôle, anomalie, informatif, partiel, manuel, non applicable) ;
-- `reports/audit.site.json` : diagnostic inter-pages, uniquement lorsque `--crawl` ou `--crawl-pages` est activé.
+- `reports/audit.site.html` et `reports/audit.site.json` : synthèse lisible et preuves du crawl. La CLI les produit avec `--crawl`, `--crawl-pages`, `--profile` ou `--baseline`. Un profil ou une comparaison seuls limitent la collecte à l’URL de départ.
 
 Une nouvelle exécution remplace ces fichiers. Pour conserver plusieurs audits :
 
@@ -244,7 +245,7 @@ Les identifiants des audits et les codes `status`/`coverage` du JSON normalisé 
 | Sitemaps XML | Déclarations de robots.txt, `/sitemap.xml` et `/sitemaps.xml`, index, gzip, XML/espace de noms, URL absolues, doublons, fragments, dates `lastmod`, présence de la page auditée | 6 fichiers au total, profondeur 1, 2 Mio décompressés par fichier, 8 s et 5 redirections par récupération. Les fichiers externes ou dépassant ces limites restent non vérifiés. |
 | `llms.txt` | Recherche à `/llms.txt`, titre initial H1, analyse Markdown et liens HTTP(S) | Facultatif, hors score ; les liens ne sont pas visités. Aucune garantie de référencement ou de citation IA. |
 
-Les trois diagnostics restent hors score. Les sitemaps n’ont pas de nom imposé : une absence aux chemins usuels ne prouve pas une absence globale. Les URL de contenu ne sont pas explorées et les extensions images/vidéos ne sont pas validées. Les limites de cet outil sont distinctes des limites Google de 50 000 entrées / 50 Mo non compressés. Les erreurs de collecte et les lignes problématiques sont documentées dans le rapport.
+Les trois diagnostics restent hors score. Les sitemaps n’ont pas de nom imposé : une absence aux chemins usuels ne prouve pas une absence globale. Le diagnostic XML examine le fichier. En mode Advanced avec crawl, la CLI visite aussi un échantillon de ses URL dans le budget de pages configuré. Les extensions images et vidéo restent hors périmètre. Les limites de cet outil sont distinctes des limites Google de 50 000 entrées / 50 Mo non compressés. Les erreurs de collecte et les lignes problématiques sont documentées dans le rapport.
 
 Références : [robots.txt — Google](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec), [sitemaps — Google](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap), [proposition llms.txt](https://llmstxt.org/), [fonctionnalités IA — Google](https://developers.google.com/search/docs/appearance/ai-features).
 
@@ -256,17 +257,17 @@ Le [référentiel complet](docs/rules.md) détaille chaque règle, son périmèt
 
 | Catégorie | Audit | Nature |
 |---|---|---|
-| SEO | Titre unique et non vide | Noté, poids 2 |
-| SEO | Description unique et non vide | Noté, poids 1 |
+| SEO | Titres multiples dans le `<head>` | Poids 2 si applicable ; absence simple traitée par Lighthouse |
+| SEO | Descriptions multiples dans le HTML initial | Poids 1 si applicable ; absence simple traitée par Lighthouse |
 | SEO | Canonical HTML locale | Noté si déclarée, poids 2 |
 | SEO | Statut HTTP et directives d’indexation Googlebot | Noté, poids 3 |
 | SEO | Structure H1–H6 | Informatif |
 | SEO | Liens HTML et libellés | Informatif |
-| SEO | Langue HTML | Noté, poids 1 ; bonne pratique HTML/accessibilité |
+| SEO | Langue HTML | Informatif, hors score |
 | SEO | Déclarations hreflang locales | Noté si applicable, poids 1 |
 | SEO | Syntaxe JSON des blocs JSON-LD | Noté si applicable, poids 2 |
 | SEO | Types JSON-LD et conseils par profil | Informatif |
-| GEO | Prérequis locaux d’indexation Google | Noté, poids 3 |
+| GEO | Prérequis locaux d’indexation Google | Renvoi au diagnostic SEO, hors score GEO |
 | GEO | Absence de désactivation totale des extraits Google | Noté, poids 1 |
 | GEO | Inventaire des restrictions d’extraits par agent | Informatif |
 | GEO | Entités d’identité Person / Organization / LocalBusiness / WebSite / ProfilePage | Informatif |
@@ -297,6 +298,7 @@ Le [référentiel complet](docs/rules.md) détaille chaque règle, son périmèt
 | GEO avancé | llms.txt facultatif | Diagnostic |
 | SEO avancé | Métadonnées initiales / rendues | Diagnostic |
 | GEO avancé | Synthèse HTTP / robots / noindex et couverture | Diagnostic |
+| Performance · LCP | Chronologie des candidats LCP et des premiers défilements | Informatif, mode Advanced |
 
 Les règles analysent le **HTML initial** sauf mention explicite du rendu. Les lignes indiquées correspondent au document initial, pas au DOM après JavaScript. Les tableaux sont limités à 200 éléments avec avertissement en cas de dépassement.
 
@@ -319,7 +321,7 @@ npx lighthouse https://www.lemonde.fr/ --config-path=./config/basic.js --output=
 npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --output=html --output=json --output-path=./reports/advanced
 ```
 
-Créer le dossier de sortie auparavant si nécessaire. Les deux plugins sont de véritables modules npm locaux : `lighthouse-plugin-seo-advanced` et `lighthouse-plugin-geo-audit`. Ils partagent `lighthouse-seo-geo-core`. **Ils ne sont pas encore publiés sur npm** ; utiliser le dépôt et ses workspaces. Le verrou npm garantit la version testée. La configuration avancée compose leurs audits directement afin d’ajouter les sept audits utilisant un gatherer personnalisé.
+Créer le dossier de sortie auparavant si nécessaire. Les deux plugins sont de véritables modules npm locaux : `lighthouse-plugin-seo-advanced` et `lighthouse-plugin-geo-audit`. Ils partagent `lighthouse-seo-geo-core`. **Ils ne sont pas encore publiés sur npm** ; utiliser le dépôt et ses workspaces. Le verrou npm garantit la version testée. La configuration avancée compose leurs audits directement afin d’ajouter les huit diagnostics supplémentaires du mode Advanced.
 
 ## Développement et tests
 
@@ -329,7 +331,7 @@ npm run test:integration
 npm run test:cli
 ```
 
-Le test d’intégration démarre un serveur local et exécute réellement Lighthouse/Chrome sur une page correcte, une page incorrecte et les plugins sans collecte avancée, dans les deux langues (six exécutions). Il vérifie les catégories, les 42/34 audits, les erreurs de collecte, les scores, le contenu ajouté par JavaScript et la séparation Search / entraînement / accès utilisateur dans la matrice des robots IA. En conteneur uniquement, on peut définir `CHROME_NO_SANDBOX=1` pour ce test.
+Le test d’intégration démarre un serveur local et exécute réellement Lighthouse/Chrome sur une page correcte, une page incorrecte et les plugins sans collecte avancée, dans les deux langues. Une septième navigation vérifie la capture du défilement d’un carrousel hors écran. Il vérifie les catégories, les 42/34 audits, les erreurs de collecte, les scores, le contenu ajouté par JavaScript et la séparation Search / entraînement / accès utilisateur dans la matrice des robots IA. En conteneur uniquement, on peut définir `CHROME_NO_SANDBOX=1` pour ce test.
 
 La CI GitHub exécute les tests et conserve les rapports d’intégration comme artifacts pendant 7 jours. Aucune publication npm ni déploiement automatique.
 
@@ -341,7 +343,7 @@ Structure :
 - `scripts/` : exécution et intégration ;
 - `test/` : cas limites et pages de référence.
 
-Pour ajouter une règle, modifier `packages/core/rules.js` ou `packages/core/detailed-rules.js`, écrire les tests compléter les traductions dans `packages/core/i18n/en.json`, puis exécuter `npm run build` pour régénérer les modules anglais, les plugins et les référentiels. Ne pas modifier directement les dossiers `en/` générés. La génération traduit uniquement les littéraux du code, jamais les preuves extraites d’une page. Les règles doivent citer leur documentation officielle et distinguer exigences, recommandations et heuristiques.
+Pour ajouter une règle, modifier `packages/core/rules.js` ou `packages/core/detailed-rules.js`, écrire les tests, compléter les traductions dans `packages/core/i18n/en.json`, puis exécuter `npm run build` pour régénérer les modules anglais, les plugins et les référentiels. Ne pas modifier directement les dossiers `en/` générés. La génération traduit uniquement les littéraux du code, jamais les preuves extraites d’une page. Les règles doivent citer leur documentation officielle et distinguer exigences, recommandations et heuristiques.
 
 ## Périmètre et limites réelles
 
@@ -368,7 +370,6 @@ Les prochaines extensions pertinentes sont désormais :
 
 - profils de données structurées supplémentaires, notamment **LocalBusiness** et d’autres types Google ;
 - crawl hreflang multi-origines uniquement en mode explicitement autorisé ;
-- historique et comparaison de rapports dans le temps ;
 - intégrations optionnelles Search Console ou journaux WAF/CDN lorsque les accès sont disponibles.
 
 ## Références
