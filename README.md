@@ -90,6 +90,19 @@ Compatibilité actuellement validée :
 
 Une montée de version de Lighthouse doit être accompagnée des tests d'intégration afin de vérifier les API de plugin, les gatherers et le rendu des rapports.
 
+### Installer une version précise
+
+Après validation des tests sur `main`, la CI crée un tag Git annoté à partir de la version du `package.json` : `0.4.0` donne `v0.4.0`. Les commits suivants qui conservent la même version laissent ce tag sur le commit déjà marqué.
+
+Une fois le tag disponible sur GitHub :
+
+```bash
+git clone --branch v0.4.0 --depth 1 https://github.com/gabi77/plugin-lighthouse-seo-geo.git
+cd plugin-lighthouse-seo-geo
+npm ci
+node bin/lighthouse-seo-geo.js --version
+```
+
 ## Aperçu visuel
 
 Les visuels ci-dessous sont **générés automatiquement par la CI à partir des pages de test locales du projet**. La synthèse générale utilise les scores du rapport JSON Lighthouse réel ; les vues détaillées sont des captures du rapport HTML. Aucun site client n'est utilisé.
