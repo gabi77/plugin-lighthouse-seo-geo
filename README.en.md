@@ -74,7 +74,7 @@ The report distinguishes scored failures, recommendations, partial checks and ma
 
 ![GEO timeline of the article test fixture](docs/screenshots/geo-timeline-en.svg)
 
-In Advanced mode, open the first diagnostic in the **GEO** category in `audit.report.html`. Select a step to show its evidence. The “Compare fields by source” table compares the HTML, JSON-LD and visible text side by side. The CLI also writes **`audit.geo-timeline.svg`**, a standalone offline asset. Direct Lighthouse runs include the chronological evidence table.
+In Advanced mode, open **“When does page information become available?”** in the GEO category in `audit.report.html`. Select a step to show its evidence. The “Compare fields by source” table compares the HTML, JSON-LD and visible text side by side. The CLI also writes **`audit.geo-timeline.svg`**, a standalone offline asset. Direct Lighthouse runs include the chronological evidence table.
 
 Product pages track the heading, price, currency and availability. Articles track the heading, author, publication date and opening paragraph. Generic pages track the heading and first paragraph. Initial markup uses the document response end time, even when streaming lets the browser render earlier. Visible text is sampled every 200 ms and once when observation ends. Selectors use explicit markup, including `itemprop` and Magento’s final price. An unobserved field describes the sampling window. The last browser LCP candidate is separate from the native Lighthouse metric. The timeline works on the first run, including pages without an LCP candidate.
 

@@ -10,6 +10,8 @@ const timelineFixtures = new Map();
 for (const profile of ['product', 'article']) {
   timelineFixtures.set('/timeline-' + profile, await readFile(new URL('../test/fixtures/timeline-' + profile + '.html', import.meta.url)));
 }
+// An inline SVG shape produces a paint without an eligible LCP image or text candidate.
+timelineFixtures.set('/timeline-no-lcp', '<!doctype html><title>Vector</title><main><svg width="180" height="100"><circle cx="50" cy="50" r="40" fill="teal"/></svg></main>');
 let rateLimited = false;
 let diagnosticRetries = 0;
 const server = createServer((req, res) => {
@@ -98,6 +100,15 @@ try {
     assert.ok((await readFile(output + '/audit.geo-timeline.svg', 'utf8')).startsWith('<svg'));
     console.log('OK: GEO timeline · ' + profile + ' · ' + language);
   }
+  const noLcpDir = 'reports/timeline-no-lcp';
+  const noLcp = await auditUrl(url + '/timeline-no-lcp', {output: noLcpDir,
+    chromeFlags: process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
+  assert.ok(!Number.isFinite(noLcp.lhr.audits['largest-contentful-paint'].numericValue));
+  const noLcpRows = noLcp.lhr.audits['geo-field-timeline'].details.items;
+  assert.ok(noLcpRows.some(row => row.kind === 'noLcp'));
+  assert.ok(noLcpRows.some(row => row.kind === 'end' && Number.isFinite(row.time)));
+  assert.match(await readFile(noLcpDir + '/audit.geo-timeline.svg', 'utf8'), /LCP non mesuré/u);
+  console.log('OK: GEO SVG preserved without a measurable LCP');
   rateLimited = true;
   for (const language of ['fr','en']) {
     const {lhr} = await auditUrl(url+'/good', {language,output:'reports/integration-429-'+language,
