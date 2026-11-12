@@ -2,10 +2,10 @@
 
 [Français](README.md) · **English**
 
-[![Version](https://img.shields.io/badge/version-0.4.1-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.5.0-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#install-and-run-your-first-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#install-and-run-your-first-audit)
-[![Audits](https://img.shields.io/badge/audits-42%20Advanced%20%7C%2034%20Basic-7b61ff)](#choose-a-mode)
+[![Audits](https://img.shields.io/badge/audits-43%20Advanced%20%7C%2034%20Basic-7b61ff)](#choose-a-mode)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optional-2ea44f)](#crawl-multiple-pages-and-compare-runs)
 [![Languages](https://img.shields.io/badge/languages-FR%20%7C%20EN-007acc)](README.md)
 [![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#choose-a-mode)
@@ -25,20 +25,21 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang en --output reports/first
 ```
 
-Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mode on one page and requires no previous report. To install a specific published version, add `--branch v0.4.1` to the clone command once it appears in the [tag list](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Install the package from the Git repository.
+Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mode on one page and requires no previous report. To install a specific published version, add `--branch v0.5.0` to the clone command once it appears in the [tag list](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Install the package from the Git repository.
 
 ## Choose a mode
 
-There are **34 checks in Basic mode** and **42 checks in Advanced mode**. These counts cover the project's own audits, in addition to the native Lighthouse SEO category.
+There are **34 checks in Basic mode** and **43 checks in Advanced mode**. These counts cover the project's own audits, in addition to the native Lighthouse SEO category.
 
 | Feature | Basic | Advanced (default) |
 |---|---|---|
 | Advanced SEO and GEO on the initial HTML and HTTP response | Yes | Yes |
 | Initial HTML compared with the rendered DOM | — | Yes |
 | Dedicated robots.txt, XML sitemap and llms.txt diagnostics | — | Yes |
+| Field availability and GEO timeline | — | Yes |
 | Performance · LCP and scroll timeline | — | Yes |
 | Optional CLI crawl | Yes | Yes, including sitemap and robots policy checks |
-| Audit count | **34** | **42** |
+| Audit count | **34** | **43** |
 
 **Dedicated CLI.** To use the command from any directory, run `npm link` in the repository after `npm ci`. Alternatively, use `npm run audit --` from the repository.
 
@@ -68,6 +69,14 @@ The report distinguishes scored failures, recommendations, partial checks and ma
 ![Report priorities](docs/status-en.svg)
 
 **Site files.** Since 0.4.1, `License:` in robots.txt is recognized as metadata independent of access rules. HTTP 429 on robots.txt or llms.txt reports rate-limited collection and unverified content. A native Lighthouse 429 on robots.txt suppresses the additional plugin request. The llms.txt diagnostic reuses the native artifact. A missing file has no effect on the score.
+
+### GEO timeline in SVG
+
+![GEO timeline of the article test fixture](docs/screenshots/geo-timeline-en.svg)
+
+In Advanced mode, open **“When does page information become available?”** in the GEO category in `audit.report.html`. Select a step to show its evidence. The “Compare fields by source” table compares the HTML, JSON-LD and visible text side by side. The CLI also writes **`audit.geo-timeline.svg`**, a standalone offline asset. Direct Lighthouse runs include the chronological evidence table.
+
+Product pages track the heading, price, currency and availability. Articles track the heading, author, publication date and opening paragraph. Generic pages track the heading and first paragraph. Initial markup uses the document response end time, even when streaming lets the browser render earlier. Visible text is sampled every 200 ms and once when observation ends. Selectors use explicit markup, including `itemprop` and Magento’s final price. An unobserved field describes the sampling window. The last browser LCP candidate is separate from the native Lighthouse metric. The timeline works on the first run, including pages without an LCP candidate.
 
 ## Crawl multiple pages and compare runs
 

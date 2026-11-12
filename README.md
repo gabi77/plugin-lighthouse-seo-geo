@@ -2,10 +2,10 @@
 
 **Français** · [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-0.4.1-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.5.0-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#installer-et-lancer-le-premier-audit)
-[![Audits](https://img.shields.io/badge/audits-42%20Advanced%20%7C%2034%20Basic-7b61ff)](#choisir-le-mode)
+[![Audits](https://img.shields.io/badge/audits-43%20Advanced%20%7C%2034%20Basic-7b61ff)](#choisir-le-mode)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optionnel-2ea44f)](#explorer-plusieurs-pages-et-comparer-deux-passages)
 [![Langues](https://img.shields.io/badge/langues-FR%20%7C%20EN-007acc)](README.en.md)
 [![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#choisir-le-mode)
@@ -25,20 +25,21 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang fr --output reports/premier
 ```
 
-Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.4.1` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
+Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.5.0` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
 
 ## Choisir le mode
 
-Le projet fournit **34 contrôles en mode Basic** et **42 contrôles en mode Advanced**. Ces nombres comptent les contrôles du projet, en complément de la catégorie SEO native.
+Le projet fournit **34 contrôles en mode Basic** et **43 contrôles en mode Advanced**. Ces nombres comptent les contrôles du projet, en complément de la catégorie SEO native.
 
 | Fonction | Basic | Advanced (par défaut) |
 |---|---|---|
 | SEO avancé et GEO sur le HTML initial et la réponse HTTP | Oui | Oui |
 | Comparaison HTML initial / DOM rendu | — | Oui |
 | Diagnostics dédiés robots.txt, sitemaps XML et llms.txt | — | Oui |
+| Disponibilité des champs et chronologie GEO | — | Oui |
 | Performance · LCP et chronologie des défilements | — | Oui |
 | Crawl optionnel via la CLI | Oui | Oui, avec croisement des sitemaps et de la politique robots |
-| Nombre d'audits | **34** | **42** |
+| Nombre d'audits | **34** | **43** |
 
 **CLI dédiée.** Pour disposer de la commande depuis un autre dossier, exécuter `npm link` dans le dépôt après `npm ci`. Sans installation globale, utiliser `npm run audit --` depuis le dépôt.
 
@@ -68,6 +69,14 @@ Le rapport distingue les anomalies notées, les recommandations, les vérificati
 ![Priorités du rapport](docs/status-fr.svg)
 
 **Fichiers du site.** Depuis la version 0.4.1, le plugin reconnaît `License:` dans robots.txt comme une métadonnée indépendante des autorisations d’exploration. Un HTTP 429 sur robots.txt ou llms.txt est affiché comme une collecte limitée, avec contenu non vérifié. Si Lighthouse reçoit déjà un 429 sur robots.txt, le plugin évite une seconde requête. Le diagnostic llms.txt réutilise la collecte native ; son absence ne modifie pas la note.
+
+### Chronologie GEO en SVG
+
+![Frise GEO d’une fiche produit de test avec apparition différée du prix](docs/screenshots/geo-timeline-fr.svg)
+
+En mode Advanced, ouvrir **« Quand les informations de la page deviennent-elles disponibles ? »** dans la catégorie GEO dans `audit.report.html`. Sélectionner une étape de la frise pour afficher sa preuve. Le tableau « Comparer les champs par source » rapproche le HTML, le JSON-LD et le texte visible. La CLI écrit aussi **`audit.geo-timeline.svg`**, autonome et consultable hors ligne. Lighthouse lancé directement affiche le tableau chronologique.
+
+La frise suit le titre, le prix, la devise et la disponibilité sur une fiche produit ; le titre, l’auteur, la date et le premier paragraphe sur un article. Un profil générique suit le titre et le premier paragraphe. Les extraits initiaux sont datés à la fin de la réponse HTML, même si le navigateur en a déjà rendu une partie. Le texte visible est relevé par sondage (200 ms), avec un dernier relevé à la fin de la collecte. Les sélecteurs s’appuient sur le balisage explicite, notamment `itemprop` et le prix final Magento. Une entrée « non observé » indique la limite de cette collecte. Le dernier candidat LCP du navigateur est présenté séparément de la métrique native de Lighthouse. La chronologie fonctionne dès le premier passage, même sans candidat LCP.
 
 ## Explorer plusieurs pages et comparer deux passages
 

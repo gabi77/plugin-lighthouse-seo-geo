@@ -1,5 +1,5 @@
 import {Audit} from 'lighthouse';
-import {documentModel, clean, text} from 'lighthouse-seo-geo-core/document.js';
+import {modelForAudit, clean, text} from 'lighthouse-seo-geo-core/document.js';
 import {table} from 'lighthouse-seo-geo-core';
 
 export default class RenderedAudit extends Audit {
@@ -9,8 +9,9 @@ export default class RenderedAudit extends Audit {
         'Aucun seuil de longueur ni pénalité JavaScript. [Référence](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics).',
       requiredArtifacts: ['MainDocumentContent', 'URL', 'SeoGeoPage']};
   }
-  static audit({MainDocumentContent, URL, SeoGeoPage: {rendered}}) {
-    const model = documentModel(MainDocumentContent, URL.finalDisplayedUrl);
+  static audit(artifacts) {
+    const {rendered} = artifacts.SeoGeoPage;
+    const model = modelForAudit(artifacts);
     const main = model.nodes.find(n => n.tagName === 'main' || n.attrs?.some(a => a.name === 'role' && a.value === 'main'));
     const initial = main ? clean(text(main)) : model.bodyText;
     const final = clean(rendered.text);

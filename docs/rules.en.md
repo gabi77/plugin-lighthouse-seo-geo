@@ -388,6 +388,10 @@ Checks lines, User-agent groups, paths and Sitemap declarations. A missing file 
 
 Explores robots.txt Sitemap declarations, /sitemap.xml and /sitemaps.xml, including indexes and gzip. Limits: 6 files, depth 1, 2 MiB per file; other files remain unverified. [Google documentation](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap). Informational; excluded from score.
 
+### geo-field-timeline
+
+Initial HTML, JSON-LD and first observed visible text by field, with the observed LCP candidate. Informational.
+
 ### perf-lcp-scroll-snap
 
 Passive scroll and LCP candidate timeline, unscored. [Case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).

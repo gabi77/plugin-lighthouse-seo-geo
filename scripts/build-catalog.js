@@ -26,6 +26,7 @@ for (const [id, scope, source] of [
   ['seo-sitemap-files', 'Sitemaps déclarés et chemins usuels, index et gzip ; 6 fichiers, profondeur 1, 2 Mio par fichier.', 'https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap'],
   ['geo-llms-file', 'Diagnostic facultatif du Markdown à /llms.txt. Aucune exigence Google ni garantie de citation.', 'https://llmstxt.org/'],
   ['geo-robots-access', 'Décisions robots.txt par agent, indépendamment du WAF et des droits d’entraînement.', 'https://developers.google.com/search/docs/crawling-indexing/robots/intro'],
+  ['geo-field-timeline', 'Disponibilité des champs produit ou article dans le HTML, le JSON-LD et le DOM, avec repère LCP observé.', 'https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics'],
   ['geo-rendered-content', 'Texte initial/rendu ; la différence ne prouve pas une perte d’indexation.', 'https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics'],
   ['seo-rendered-metadata-drift', 'Title, description, directives robots/Googlebot, canonical et nombre de blocs JSON-LD avant/après JavaScript.', 'https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics'],
   ['geo-google-access-summary', 'Synthèse HTTP/robots/noindex et limites de couverture. Indexation réelle non vérifiée.', 'https://developers.google.com/search/docs/appearance/ai-features'],
@@ -33,7 +34,7 @@ for (const [id, scope, source] of [
 mkdirSync('docs', {recursive: true});
 doc += '### perf-lcp-scroll-snap\n\nChronologie passive des défilements et candidats LCP, hors score. [Étude de cas](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).\n';
 writeFileSync('docs/rules.md', doc);
-console.log(`${seoRules.length + geoRules.length} règles de plugins, 8 diagnostics avancés ; catalogue mis à jour.`);
+console.log(`${seoRules.length + geoRules.length} règles de plugins, 9 diagnostics avancés ; catalogue mis à jour.`);
 
 const {seoRules: englishSeo, geoRules: englishGeo} = await import('../packages/core/en/rules.js');
 let englishDoc = '# Audit catalog\n\n[Français](rules.md) · English\n\nEach rule exposes evidence, a criterion, a suggested action and an official reference. Weights are plugin choices, not Google scores. Rich-result requirements are not universal SEO obligations. External JSON-LD contexts and aliases are not expanded. Partial checks remain explicit.\n\n';
@@ -47,5 +48,6 @@ for (const file of ['robots', 'rendered', 'metadata-drift', 'google-access']) {
 }
 const siteAudits = await import('../gatherers/en/site-files-implementation.js');
 for (const audit of Object.values(siteAudits)) englishDoc += `### ${audit.meta.id}\n\n**${audit.meta.title}**\n\n${audit.meta.description} Informational; excluded from score.\n\n`;
+englishDoc += '### geo-field-timeline\n\nInitial HTML, JSON-LD and first observed visible text by field, with the observed LCP candidate. Informational.\n\n';
 englishDoc += '### perf-lcp-scroll-snap\n\nPassive scroll and LCP candidate timeline, unscored. [Case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).\n';
 writeFileSync('docs/rules.en.md', englishDoc);

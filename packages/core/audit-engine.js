@@ -1,5 +1,5 @@
 import {Audit, NetworkRecords} from 'lighthouse';
-import {documentModel} from './document.js';
+import {modelForAudit} from './document.js';
 import {seoRules, geoRules} from './rules.js';
 
 export {seoRules, geoRules};
@@ -26,7 +26,6 @@ export const table = items => Audit.makeTableDetails([
   return {...item, priorityCode: code, priorityLabel: `${icons[code]} ${item.priority}`};
 }));
 
-const models = new WeakMap();
 export function makeAudit(rule) {
   return class extends Audit {
     static get meta() {
@@ -36,11 +35,7 @@ export function makeAudit(rule) {
           rule.id === 'geo-content-review' ? 'manual' : 'informative'};
     }
     static async audit(artifacts, context) {
-      let model = models.get(artifacts);
-      if (!model) {
-        model = documentModel(artifacts.MainDocumentContent, artifacts.URL.finalDisplayedUrl);
-        models.set(artifacts, model);
-      }
+      const model = modelForAudit(artifacts);
       let response;
       if (rule.artifacts.includes('DevtoolsLog')) {
         const records = await NetworkRecords.request(artifacts.DevtoolsLog, context);

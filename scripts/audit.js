@@ -1,4 +1,4 @@
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import lighthouse from 'lighthouse';
@@ -6,6 +6,7 @@ import {launch} from 'chrome-launcher';
 import advanced from '../config/advanced.js';
 import basic from '../config/basic.js';
 import {findingsReport} from './findings.js';
+import {timelineSvg, embedTimeline} from './geo-timeline-svg.js';
 import {siteSummary} from './site-summary.js';
 import {validateProfile} from '../packages/core/first-run.js';
 import {compareSite} from './site-comparison.js';
@@ -25,6 +26,15 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     if (!result || (result.lhr.runtimeError && (basicMode || result.lhr.runtimeError.code !== 'NO_LCP'))) throw new Error(result?.lhr.runtimeError?.message || (language === 'fr' ? 'Rapport absent' : 'Missing report'));
     const directory = resolve(output);
     await mkdir(directory, {recursive: true});
+    const timeline = result.lhr.audits['geo-field-timeline'];
+    const svg = timelineSvg(timeline, language, result.lhr.audits['largest-contentful-paint']);
+    const svgPath = resolve(directory, 'audit.geo-timeline.svg');
+    if (svg) {
+      result.report[0] = embedTimeline(result.report[0], svg, timeline, language);
+      await writeFile(svgPath, svg);
+    } else {
+      await rm(svgPath, {force: true});
+    }
     await writeFile(resolve(directory, 'audit.report.html'), result.report[0]);
     await writeFile(resolve(directory, 'audit.report.json'), result.report[1]);
     const findings = findingsReport(result.lhr);

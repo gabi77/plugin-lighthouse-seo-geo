@@ -57,7 +57,7 @@ async function fetchPage(url, origin, fetcher, limits) {
         redirect: 'manual',
         signal: AbortSignal.timeout(limits.timeoutMs),
         headers: {
-          'user-agent': 'lighthouse-seo-geo/0.4.1 (+bounded-site-crawl)',
+          'user-agent': 'lighthouse-seo-geo/0.5.0 (+bounded-site-crawl)',
           accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
         },
       });
@@ -66,6 +66,7 @@ async function fetchPage(url, origin, fetcher, limits) {
     }
 
     if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel();
       const location = response.headers.get('location');
       const target = location ? normalize(location, current) : null;
       if (!target) return {state: 'unknown', requestedUrl: url, finalUrl: current, status: response.status, reason: 'INVALID_REDIRECT', redirects};
@@ -75,22 +76,37 @@ async function fetchPage(url, origin, fetcher, limits) {
       continue;
     }
 
-    if (response.status >= 400) return {state: 'error', requestedUrl: url, finalUrl: current, status: response.status, redirects};
-    if (response.status < 200 || response.status >= 300) return {state: 'unknown', requestedUrl: url, finalUrl: current, status: response.status, reason: 'UNEXPECTED_STATUS', redirects};
+    if (response.status >= 400) {
+      await response.body?.cancel();
+      return {state: 'error', requestedUrl: url, finalUrl: current, status: response.status, redirects};
+    }
+    if (response.status < 200 || response.status >= 300) {
+      await response.body?.cancel();
+      return {state: 'unknown', requestedUrl: url, finalUrl: current, status: response.status, reason: 'UNEXPECTED_STATUS', redirects};
+    }
 
     const contentType = (response.headers.get('content-type') || '').toLowerCase();
     const length = Number(response.headers.get('content-length') || 0);
-    if (length > limits.bytes) return {state: 'unknown', requestedUrl: url, finalUrl: current, status: response.status, reason: 'TOOL_SIZE_LIMIT', redirects};
+    if (length > limits.bytes) {
+      await response.body?.cancel();
+      return {state: 'unknown', requestedUrl: url, finalUrl: current, status: response.status, reason: 'TOOL_SIZE_LIMIT', redirects};
+    }
     if (contentType && !/text\/html|application\/xhtml\+xml/.test(contentType)) {
+      await response.body?.cancel();
       return {state: 'non-html', requestedUrl: url, finalUrl: current, status: response.status, contentType, redirects};
     }
 
-    let bytes;
-    try { bytes = new Uint8Array(await response.arrayBuffer()); }
-    catch (error) { return {state: 'unknown', requestedUrl: url, finalUrl: current, status: response.status, reason: 'READ_ERROR', error: error.message, redirects}; }
-
-    if (bytes.byteLength > limits.bytes) return {state: 'unknown', requestedUrl: url, finalUrl: current, status: response.status, reason: 'TOOL_SIZE_LIMIT', redirects};
-
+    const chunks = [];
+    let size = 0;
+    try {
+      for await (const chunk of response.body || []) {
+        size += chunk.byteLength;
+        if (size > limits.bytes) return {state: 'unknown', requestedUrl: url, finalUrl: current, status: response.status, reason: 'TOOL_SIZE_LIMIT', redirects};
+        chunks.push(chunk);
+      }
+    } catch (error) {
+      return {state: 'unknown', requestedUrl: url, finalUrl: current, status: response.status, reason: 'READ_ERROR', error: error.message, redirects};
+    }
     return {
       state: 'ok',
       requestedUrl: url,
@@ -99,7 +115,7 @@ async function fetchPage(url, origin, fetcher, limits) {
       contentType,
       redirects,
       headers: Array.from(response.headers, ([name, value]) => ({name, value})),
-      html: new TextDecoder('utf-8').decode(bytes),
+      html: new TextDecoder('utf-8').decode(Buffer.concat(chunks, size)),
     };
   }
 
