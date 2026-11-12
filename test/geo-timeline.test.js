@@ -20,6 +20,9 @@ test('NO_LCP preserves observed fields, unknown times and a bounded end', () => 
   assert.equal(t.rows.find(r => r.kind === 'html').time, null);
   assert.ok(t.rows.some(r => r.kind === 'dom' && r.time === 145));
   assert.ok(t.rows.some(r => r.kind === 'missing' && r.field === 'intro'));
+  const audit = {displayValue: 'Page', details: {items: t.rows}};
+  assert.match(timelineSvg(audit, 'fr', {errorMessage: 'NO_LCP'}), /LCP non mesuré/u);
+  assert.doesNotMatch(timelineSvg(audit, 'fr', {numericValue: 150}), /LCP non mesuré/u);
 });
 
 test('SVG treats excerpts and selectors as text, assigns only local event links', () => {
