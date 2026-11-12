@@ -28,7 +28,7 @@ export function findingsReport(lhr) {
     explanation: a.description, error: a.errorMessage, warnings: a.warnings || [], findings: a.details?.items || []}));
 
   const geoGroups = {
-    technical: ['geo-indexability', 'geo-snippet-eligibility', 'geo-snippet-controls', 'geo-bing-grounding-controls', 'geo-rendered-content', 'geo-google-access-summary'],
+    technical: ['geo-indexability', 'geo-snippet-eligibility', 'geo-snippet-controls', 'geo-bing-grounding-controls', 'geo-rendered-content', 'geo-field-timeline', 'geo-google-access-summary'],
     crawlerPolicy: ['geo-robots-access', 'geo-llms-file'],
     entities: ['geo-identity-signals', 'geo-entity-linking', 'geo-author-publisher-consistency', 'geo-date-signals'],
     multimodal: ['geo-multimodal-readiness', 'geo-main-content-readiness'],

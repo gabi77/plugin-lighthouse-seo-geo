@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.5.0 — 2026-11-12
+
+- Add the bilingual, unscored GEO field timeline in Advanced mode. The CLI embeds the interactive SVG in the HTML report and exports it as `audit.geo-timeline.svg`.
+- Share the parsed document across audit rules and advanced diagnostics. Stop reading crawl responses as soon as the HTML byte budget is exceeded.
+
 ## 0.4.1 — 2026-11-11
 
 - Upgrade to Lighthouse 13.6.0. Recognize robots.txt License metadata and report 429 responses as rate-limited in French and English. Avoid refetching a rate-limited robots.txt.

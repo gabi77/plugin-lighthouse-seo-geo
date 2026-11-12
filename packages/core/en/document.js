@@ -61,6 +61,16 @@ export function documentModel(html, url) {
     bodyText: clean(text(all('body')[0] || root))};
 }
 
+// The URL artifact is shared by localized audit wrappers for this navigation.
+const models = new WeakMap();
+export function modelForAudit({MainDocumentContent, URL}) {
+  const cached = models.get(URL);
+  if (cached && cached.html === MainDocumentContent && cached.url === URL.finalDisplayedUrl) return cached.model;
+  const model = documentModel(MainDocumentContent, URL.finalDisplayedUrl);
+  models.set(URL, {html: MainDocumentContent, url: URL.finalDisplayedUrl, model});
+  return model;
+}
+
 export function location(node) {
   const line = node?.sourceCodeLocation?.startLine;
   return `${node?.tagName || 'document'}${line ? ` — line ${line} of initial HTML` : ''}`;

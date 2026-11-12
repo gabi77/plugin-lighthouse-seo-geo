@@ -1,4 +1,4 @@
-import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
+import {copyFile, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -129,6 +129,8 @@ for (const [language, report, reportJson] of variants) {
   await screenshot(report, `sitemaps-${language}`, '#seo-sitemap-files', {openDetails: true, height: 980});
   await screenshot(report, `llms-${language}`, '#geo-llms-file', {openDetails: true, height: 600});
   await cliSvg(language);
+  const profile = language === 'fr' ? 'product' : 'article';
+  await copyFile(`reports/timeline-${profile}/audit.geo-timeline.svg`, resolve(outDir, `geo-timeline-${language}.svg`));
 }
 
 console.log(`Documentation screenshots written to ${outDir}`);

@@ -396,6 +396,10 @@ Diagnostic facultatif du Markdown à /llms.txt. Aucune exigence Google ni garant
 
 Décisions robots.txt par agent, indépendamment du WAF et des droits d’entraînement. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/crawling-indexing/robots/intro).
 
+### geo-field-timeline
+
+Disponibilité des champs produit ou article dans le HTML, le JSON-LD et le DOM, avec repère LCP observé. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics).
+
 ### geo-rendered-content
 
 Texte initial/rendu ; la différence ne prouve pas une perte d’indexation. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics).

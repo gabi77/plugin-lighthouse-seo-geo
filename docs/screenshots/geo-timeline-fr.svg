@@ -1,0 +1,154 @@
+<svg class="geo-timeline" xmlns="http://www.w3.org/2000/svg" role="group" aria-labelledby="geo-title geo-desc" viewBox="0 0 520 868" width="520" height="868" style="max-width:100%;height:auto" lang="fr">
+    <title id="geo-title">Chronologie du contenu</title><desc id="geo-desc">Sélectionner une étape pour lire sa preuve.</desc>
+    <defs><clipPath id="geo-clip"><rect x="116" y="0" width="384" height="46"/></clipPath></defs>
+    <style>.geo-timeline text{font-family:system-ui,sans-serif;font-size:15px}.geo-timeline .time{font-size:13px;fill:#35465a;font-variant-numeric:tabular-nums}.geo-timeline .summary,.geo-timeline .proof{font-size:13px;fill:#42536a}.geo-timeline .proof{display:none}.geo-timeline a:target .proof,.geo-timeline a:focus .proof{display:inline}.geo-timeline a:target .summary,.geo-timeline a:focus .summary{display:none}.geo-timeline a:target .row,.geo-timeline a:focus .row{stroke:#365d85;stroke-width:2}.geo-timeline a:hover .row{fill:#edf3f8}</style>
+    <rect width="520" height="868" rx="14" fill="white"/>
+    <path d="M14 0h492q14 0 14 14v76H0V14Q0 0 14 0" fill="#132d42"/>
+    <text x="20" y="22" fill="#a5dbce" style="font-size:12px;font-weight:700;letter-spacing:1px">GEO · PRODUIT</text>
+    <text x="19" y="51" fill="white" style="font-size:24px;font-weight:650">Chronologie du contenu</text>
+    <text x="20" y="74" fill="#dbe7ee" style="font-size:13px">Sélectionner une étape pour lire sa preuve.</text>
+
+<rect x="8" y="99" width="504" height="37" rx="8" fill="#e3f3ef"/><text x="20" y="123" fill="#175e4c" font-weight="650">Prix · +809 ms après réception du HTML</text>
+    <a id="geo-step-1" href="#geo-step-1" role="link" aria-label="0 ms, Navigation, PerformanceNavigationTiming.startTime">
+      <title>Navigation · PerformanceNavigationTiming.startTime</title>
+      <g transform="translate(0 153)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#fff"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">0 ms</text>
+        <g transform="translate(0 22)" fill="#38465b" stroke="#e9edf2" stroke-width="2"><circle cx="97" cy="0" r="5"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="24" fill="#38465b" font-weight="650">Navigation</text>
+        <text x="119" y="38" class="summary"></text>
+        <text x="119" y="38" class="proof">PerformanceNavigationTiming.startTime</text></g>
+      </g></a>
+<a id="geo-step-2" href="#geo-step-2" role="link" aria-label="7 ms, Titre · HTML initial, &lt;h1&gt; · L3 · Lampe de lecture">
+      <title>Titre · HTML initial · &lt;h1&gt; · L3 · Lampe de lecture</title>
+      <g transform="translate(0 207)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
+        <g transform="translate(0 22)" fill="#194a89" stroke="#e4f0ff" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#194a89" font-weight="650">Titre · HTML initial</text>
+        <text x="119" y="38" class="summary">Lampe de lecture</text>
+        <text x="119" y="38" class="proof">&lt;h1&gt; · L3</text></g>
+      </g></a>
+<a id="geo-step-3" href="#geo-step-3" role="link" aria-label="7 ms, Titre · JSON-LD, JSON-LD[0]$.name · Lampe de lecture">
+      <title>Titre · JSON-LD · JSON-LD[0]$.name · Lampe de lecture</title>
+      <g transform="translate(0 261)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#fff"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
+        <g transform="translate(0 22)" fill="#5c3b82" stroke="#eee9fa" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#5c3b82" font-weight="650">Titre · JSON-LD</text>
+        <text x="119" y="38" class="summary">Lampe de lecture</text>
+        <text x="119" y="38" class="proof">JSON-LD[0]$.name</text></g>
+      </g></a>
+<a id="geo-step-4" href="#geo-step-4" role="link" aria-label="7 ms, Prix · HTML initial, &lt;span&gt; · L3 · 89 €">
+      <title>Prix · HTML initial · &lt;span&gt; · L3 · 89 €</title>
+      <g transform="translate(0 315)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
+        <g transform="translate(0 22)" fill="#194a89" stroke="#e4f0ff" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#194a89" font-weight="650">Prix · HTML initial</text>
+        <text x="119" y="38" class="summary">89 €</text>
+        <text x="119" y="38" class="proof">&lt;span&gt; · L3</text></g>
+      </g></a>
+<a id="geo-step-5" href="#geo-step-5" role="link" aria-label="7 ms, Prix · JSON-LD, JSON-LD[0]$.offers.price · 89">
+      <title>Prix · JSON-LD · JSON-LD[0]$.offers.price · 89</title>
+      <g transform="translate(0 369)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#fff"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
+        <g transform="translate(0 22)" fill="#5c3b82" stroke="#eee9fa" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#5c3b82" font-weight="650">Prix · JSON-LD</text>
+        <text x="119" y="38" class="summary">89</text>
+        <text x="119" y="38" class="proof">JSON-LD[0]$.offers.price</text></g>
+      </g></a>
+<a id="geo-step-6" href="#geo-step-6" role="link" aria-label="7 ms, Devise · JSON-LD, JSON-LD[0]$.offers.priceCurrency · EUR">
+      <title>Devise · JSON-LD · JSON-LD[0]$.offers.priceCurrency · EUR</title>
+      <g transform="translate(0 423)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
+        <g transform="translate(0 22)" fill="#5c3b82" stroke="#eee9fa" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#5c3b82" font-weight="650">Devise · JSON-LD</text>
+        <text x="119" y="38" class="summary">EUR</text>
+        <text x="119" y="38" class="proof">JSON-LD[0]$.offers.priceCurrency</text></g>
+      </g></a>
+<a id="geo-step-7" href="#geo-step-7" role="link" aria-label="7 ms, Disponibilité · JSON-LD, JSON-LD[0]$.offers.availability · https://schema.org/InStock">
+      <title>Disponibilité · JSON-LD · JSON-LD[0]$.offers.availability · https://schema.org/InStock</title>
+      <g transform="translate(0 477)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#fff"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
+        <g transform="translate(0 22)" fill="#5c3b82" stroke="#eee9fa" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#5c3b82" font-weight="650">Disponibilité · JSON-LD</text>
+        <text x="119" y="38" class="summary">https://schema.org/InStock</text>
+        <text x="119" y="38" class="proof">JSON-LD[0]$.offers.availability</text></g>
+      </g></a>
+<a id="geo-step-8" href="#geo-step-8" role="link" aria-label="22 ms, Titre · Texte visible, h1 · Lampe de lecture">
+      <title>Titre · Texte visible · h1 · Lampe de lecture</title>
+      <g transform="translate(0 531)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">22 ms</text>
+        <g transform="translate(0 22)" fill="#146449" stroke="#dcf3ec" stroke-width="2"><circle cx="97" cy="0" r="5"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#146449" font-weight="650">Titre · Texte visible</text>
+        <text x="119" y="38" class="summary">Lampe de lecture</text>
+        <text x="119" y="38" class="proof">h1</text></g>
+      </g></a>
+<a id="geo-step-9" href="#geo-step-9" role="link" aria-label="28 ms, Dernier candidat LCP, largest-contentful-paint · startTime">
+      <title>Dernier candidat LCP · largest-contentful-paint · startTime</title>
+      <g transform="translate(0 585)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#fff"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">28 ms</text>
+        <g transform="translate(0 22)" fill="#775100" stroke="#fff0cf" stroke-width="2"><path d="M97 -7l7 7-7 7-7-7z"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="24" fill="#775100" font-weight="650">Dernier candidat LCP</text>
+        <text x="119" y="38" class="summary"></text>
+        <text x="119" y="38" class="proof">largest-contentful-paint · startTime</text></g>
+      </g></a>
+<a id="geo-step-10" href="#geo-step-10" role="link" aria-label="816 ms, Prix · Texte visible, #product-price · 89 €">
+      <title>Prix · Texte visible · #product-price · 89 €</title>
+      <g transform="translate(0 639)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">816 ms</text>
+        <g transform="translate(0 22)" fill="#146449" stroke="#dcf3ec" stroke-width="2"><circle cx="97" cy="0" r="5"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#146449" font-weight="650">Prix · Texte visible</text>
+        <text x="119" y="38" class="summary">89 €</text>
+        <text x="119" y="38" class="proof">#product-price</text></g>
+      </g></a>
+<a id="geo-step-11" href="#geo-step-11" role="link" aria-label="2 433 ms, Devise · Non observé à la fin, [itemprop~=&quot;priceCurrency&quot;]">
+      <title>Devise · Non observé à la fin · [itemprop~=&quot;priceCurrency&quot;]</title>
+      <g transform="translate(0 693)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#fff"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">2 433 ms</text>
+        <g transform="translate(0 22)" fill="#824729" stroke="#f6ece6" stroke-width="2"><circle cx="97" cy="0" r="5"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="24" fill="#824729" font-weight="650">Devise · Non observé à la fin</text>
+        <text x="119" y="38" class="summary"></text>
+        <text x="119" y="38" class="proof">[itemprop~=&quot;priceCurrency&quot;]</text></g>
+      </g></a>
+<a id="geo-step-12" href="#geo-step-12" role="link" aria-label="2 433 ms, Disponibilité · Non observé à la fin, [itemprop~=&quot;availability&quot;]">
+      <title>Disponibilité · Non observé à la fin · [itemprop~=&quot;availability&quot;]</title>
+      <g transform="translate(0 747)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">2 433 ms</text>
+        <g transform="translate(0 22)" fill="#824729" stroke="#f6ece6" stroke-width="2"><circle cx="97" cy="0" r="5"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="24" fill="#824729" font-weight="650">Disponibilité · Non observé à la fin</text>
+        <text x="119" y="38" class="summary"></text>
+        <text x="119" y="38" class="proof">[itemprop~=&quot;availability&quot;]</text></g>
+      </g></a>
+<a id="geo-step-13" href="#geo-step-13" role="link" aria-label="2 433 ms, Fin de collecte, performance.now()">
+      <title>Fin de collecte · performance.now()</title>
+      <g transform="translate(0 801)">
+        <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#fff"/>
+        <path d="M97 -2v50" stroke="#bcc9d5"/>
+        <text class="time" x="81" y="27" text-anchor="end">2 433 ms</text>
+        <g transform="translate(0 22)" fill="#38465b" stroke="#e9edf2" stroke-width="2"><circle cx="97" cy="0" r="5"/></g>
+        <g clip-path="url(#geo-clip)"><text x="119" y="24" fill="#38465b" font-weight="650">Fin de collecte</text>
+        <text x="119" y="38" class="summary"></text>
+        <text x="119" y="38" class="proof">performance.now()</text></g>
+      </g></a></svg>

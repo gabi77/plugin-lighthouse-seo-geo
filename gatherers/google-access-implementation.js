@@ -1,6 +1,6 @@
 import {Audit, NetworkRecords} from 'lighthouse';
 import {table} from 'lighthouse-seo-geo-core';
-import {documentModel, directives} from 'lighthouse-seo-geo-core/document.js';
+import {modelForAudit, directives} from 'lighthouse-seo-geo-core/document.js';
 import {robotDecisions} from 'lighthouse-seo-geo-core/robots.js';
 
 export default class GoogleAccess extends Audit {
@@ -14,7 +14,7 @@ export default class GoogleAccess extends Audit {
     const records = await NetworkRecords.request(a.DevtoolsLog, context);
     const url = (a.URL.finalDocumentUrl || a.URL.finalDisplayedUrl).split('#')[0];
     const response = records.filter(r => r.resourceType === 'Document' && r.url.split('#')[0] === url).at(-1);
-    const m = documentModel(a.MainDocumentContent, a.URL.finalDisplayedUrl);
+    const m = modelForAudit(a);
     const dirs = directives(m, response?.responseHeaders || []).filter(d => ['*', 'googlebot'].includes(d.agent));
     const noindex = dirs.some(d => d.tokens.some(t => ['noindex', 'none'].includes(t)));
     const google = robotDecisions(a.SeoGeoPage.robots, a.URL.finalDisplayedUrl).find(d => d.agent === 'Googlebot');
