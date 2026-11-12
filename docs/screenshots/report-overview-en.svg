@@ -3,7 +3,7 @@
     <rect x="1" y="1" width="1218" height="388" rx="17" fill="none" stroke="#dadce0"/>
     <text x="54" y="66" font-family="Arial,sans-serif" font-size="34" font-weight="700" fill="#202124">Lighthouse SEO &amp; GEO</text>
     <text x="54" y="102" font-family="Arial,sans-serif" font-size="18" fill="#5f6368">Summary of the CI-validated integration report</text>
-    <text x="1166" y="66" text-anchor="end" font-family="Arial,sans-serif" font-size="17" fill="#5f6368">Lighthouse 13.5.0</text>
+    <text x="1166" y="66" text-anchor="end" font-family="Arial,sans-serif" font-size="17" fill="#5f6368">Lighthouse 13.6.0</text>
     
       <g transform="translate(255 220)">
         <circle r="58" fill="none" stroke="#e8eaed" stroke-width="12"/>
