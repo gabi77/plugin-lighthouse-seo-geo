@@ -1,13 +1,13 @@
 import {Audit} from 'lighthouse';
-import {modelForAudit} from '../packages/core/document.js';
-import {modelForAudit as englishModel} from '../packages/core/en/document.js';
+import {documentModel} from '../packages/core/document.js';
+import {documentModel as englishModel} from '../packages/core/en/document.js';
 import {fieldTimeline} from '../packages/core/geo-timeline.js';
 import {message} from '../packages/core/i18n.js';
 
 const labels = {
   start: ['Navigation', 'Navigation'], html: ['HTML initial', 'Initial HTML'], json: ['JSON-LD', 'JSON-LD'],
   dom: ['Texte visible', 'Visible text'], missing: ['Non observé à la fin', 'Not observed by the end'],
-  end: ['Fin de collecte', 'Observation ended'], lcp: ['Dernier candidat LCP', 'Last LCP candidate'],
+  end: ['Fin de collecte', 'Observation ended'], lcp: ['Candidat LCP du diagnostic', 'Diagnostic LCP candidate'],
   noLcp: ['Aucun candidat LCP', 'No LCP candidate'], unverifiedLcp: ['LCP non vérifié', 'LCP unverified'],
   unverified: ['Collecte indisponible', 'Observation unavailable'],
   title: ['Titre', 'Title'], price: ['Prix', 'Price'], currency: ['Devise', 'Currency'],
@@ -19,15 +19,21 @@ export default class GeoFieldAudit extends Audit {
   static get meta() {
     return {id: 'geo-field-timeline', scoreDisplayMode: 'informative',
       title: message('fields.title', 'Quand les informations de la page deviennent-elles disponibles ?', 'When does page information become available?'),
-      description: message('fields.description', 'Le HTML et le JSON-LD sont datés à la fin de la réponse. Le texte visible est daté à sa première observation dans le DOM. Le repère LCP correspond au candidat observé dans le navigateur.',
-        'HTML and JSON-LD use the end of the document response. Visible text uses the first DOM observation. The LCP marker is the candidate observed in the browser.'),
-      requiredArtifacts: ['MainDocumentContent', 'URL', 'GeoFieldObserver', 'LcpTimeline', 'settings']};
+      description: message('fields.description', 'Second chargement, après la mesure Lighthouse. Le HTML et le JSON-LD sont datés à la fin de sa réponse. Le repère LCP et le texte visible sont observés pendant ce chargement.',
+        'Second load, after Lighthouse measurement. HTML and JSON-LD use its response end time. The LCP marker and visible text are observed during this load.'),
+      requiredArtifacts: ['TimelineDiagnostic', 'settings']};
   }
   static audit(artifacts) {
     const fr = artifacts.settings.locale.startsWith('fr');
     const label = key => labels[key]?.[fr ? 0 : 1] || '';
-    const {profile, rows} = fieldTimeline(fr ? modelForAudit(artifacts) : englishModel(artifacts), artifacts.GeoFieldObserver, artifacts.LcpTimeline);
-    return {score: null, displayValue: label(profile), details: Audit.makeTableDetails([
+    const diagnostic = artifacts.TimelineDiagnostic;
+    if (!diagnostic) return {score: null, displayValue: label('unverified')};
+    const model = (fr ? documentModel : englishModel)(diagnostic.html, diagnostic.url);
+    const {profile, rows} = fieldTimeline(model, diagnostic.fields, diagnostic.lcp);
+    const visible = rows.filter(row => row.kind === 'dom').length;
+    const total = visible + rows.filter(row => row.kind === 'missing').length;
+    const summary = label(profile) + ' · ' + visible + '/' + total + (fr ? ' champs visibles' : ' visible fields');
+    return {score: null, displayValue: summary, details: Audit.makeTableDetails([
       {key: 'time', valueType: 'numeric', label: 'ms'},
       {key: 'event', valueType: 'text', label: 'Observation'},
       {key: 'name', valueType: 'text', label: fr ? 'Champ' : 'Field'},

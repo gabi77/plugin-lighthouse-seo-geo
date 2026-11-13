@@ -9,12 +9,13 @@ export function classifyTimeline(t) {
 }
 export default class SnapAudit extends Audit {
   static get meta() {
-    return {id:'perf-lcp-scroll-snap', requiredArtifacts:['LcpTimeline','settings'], scoreDisplayMode:'informative',
+    return {id:'perf-lcp-scroll-snap', requiredArtifacts:['TimelineDiagnostic','settings'], scoreDisplayMode:'informative',
       title:message('snap.title','LCP et défilement initial','LCP and initial scrolling'),
-      description:message('snap.description','Chronologie du document principal. [Étude de cas](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).',
-        'Main-document timeline. [Case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).')};
+      description:message('snap.description','Défilements et candidats LCP observés lors du second chargement, après la mesure Lighthouse. [Étude de cas](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).',
+        'Scroll events and LCP candidates on the second load, after Lighthouse measurement. [Case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).')};
   }
-  static audit({LcpTimeline:t,settings}) {
+  static audit({TimelineDiagnostic, settings}) {
+    const t = TimelineDiagnostic?.lcp;
     const local = (fr,en) => settings.locale.startsWith('fr') ? fr : en;
     const label = {
       'unverified':local('Observation indisponible','Observation unavailable'),

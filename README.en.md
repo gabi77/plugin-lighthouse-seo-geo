@@ -2,7 +2,7 @@
 
 [Français](README.md) · **English**
 
-[![Version](https://img.shields.io/badge/version-0.5.0-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.6.0-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#install-and-run-your-first-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#install-and-run-your-first-audit)
 [![Audits](https://img.shields.io/badge/audits-43%20Advanced%20%7C%2034%20Basic-7b61ff)](#choose-a-mode)
@@ -25,7 +25,7 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang en --output reports/first
 ```
 
-Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mode on one page and requires no previous report. To install a specific published version, add `--branch v0.5.0` to the clone command once it appears in the [tag list](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Install the package from the Git repository.
+Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mode on one page and requires no previous report. To install a specific published version, add `--branch v0.6.0` to the clone command once it appears in the [tag list](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Install the package from the Git repository.
 
 ## Choose a mode
 
@@ -37,7 +37,7 @@ There are **34 checks in Basic mode** and **43 checks in Advanced mode**. These 
 | Initial HTML compared with the rendered DOM | — | Yes |
 | Dedicated robots.txt, XML sitemap and llms.txt diagnostics | — | Yes |
 | Field availability and GEO timeline | — | Yes |
-| Performance · LCP and scroll timeline | — | Yes |
+| Native Lighthouse Performance and scroll diagnostics | — | Yes |
 | Optional CLI crawl | Yes | Yes, including sitemap and robots policy checks |
 | Audit count | **34** | **43** |
 
@@ -62,7 +62,7 @@ npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --loca
 |---|---|
 | **Advanced SEO** | Multiple titles or descriptions, HTML and HTTP canonicals, Googlebot directives, hreflang and structured data. JSON-LD paths identify the affected product property. A visible price comparison requires an identifiable offer and comparable values. |
 | **GEO** | The robots rule applicable to each agent and URL, search or training purpose, snippet controls and editorial signals. Indexability refers back to the SEO finding. Only Google snippet eligibility contributes to the GEO score, so a score of 100 can coexist with a noindex directive. |
-| **Performance · LCP** | Read the native metric alongside LCP candidates, user input and scroll events. If an offscreen carousel with CSS `mandatory` snapping scrolls before the first candidate, repeat comparable runs with snap enabled later. Timing alone cannot establish that CSS caused a `NO_LCP` error. |
+| **Performance · LCP** | Read the LCP of the first load in the Performance category. LCP candidates, user input and scroll events in the timeline come from the second load. If an offscreen carousel with CSS `mandatory` snapping scrolls before the first candidate, repeat comparable runs with snap enabled later. Timing alone cannot establish that CSS caused a `NO_LCP` error. |
 
 The report distinguishes scored failures, recommendations, partial checks and manual observations. Scores describe the observed navigation. Actual indexing and citations in AI responses require separate evidence. The [audit catalog](docs/rules.en.md) lists each rule and its reference. The [LCP and scroll-snap case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory) explains the performance diagnostic.
 
@@ -74,9 +74,9 @@ The report distinguishes scored failures, recommendations, partial checks and ma
 
 ![GEO timeline of the article test fixture](docs/screenshots/geo-timeline-en.svg)
 
-In Advanced mode, open **“When does page information become available?”** in the GEO category in `audit.report.html`. Select a step to show its evidence. The “Compare fields by source” table compares the HTML, JSON-LD and visible text side by side. The CLI also writes **`audit.geo-timeline.svg`**, a standalone offline asset. Direct Lighthouse runs include the chronological evidence table.
+In Advanced mode, open **“When does page information become available?”** in the GEO category in `audit.report.html`. The header counts visible fields and names those still missing at the end of observation. For a price or an opening paragraph, it also shows the delay from the end of the HTML response to the first visible text observation when both timestamps are available. Select a step to show its evidence. The “Compare fields by source” table compares the HTML, JSON-LD and visible text side by side. The CLI also writes **`audit.geo-timeline.svg`**, a standalone offline asset. Direct Lighthouse runs include the chronological evidence table.
 
-Product pages track the heading, price, currency and availability. Articles track the heading, author, publication date and opening paragraph. Generic pages track the heading and first paragraph. Initial markup uses the document response end time, even when streaming lets the browser render earlier. Visible text is sampled every 200 ms and once when observation ends. Selectors use explicit markup, including `itemprop` and Magento’s final price. An unobserved field describes the sampling window. The last browser LCP candidate is separate from the native Lighthouse metric. The timeline works on the first run, including pages without an LCP candidate.
+Product pages track the heading, price, currency and availability. Articles track the heading, author, publication date and opening paragraph. Generic pages track the heading and first paragraph. Initial markup uses the document response end time, even when streaming lets the browser render earlier. Visible text is sampled every 200 ms and once when observation ends. Selectors use explicit markup, including `itemprop` and Magento’s final price. An unobserved field describes the sampling window. In v0.6.0, Lighthouse measures performance first with its usual scoring weights. After the trace ends, Advanced reloads the page in a fresh Chrome context and observes fields and scrolling for up to eight seconds from navigation start. All timeline events, including the last LCP candidate, belong to this second load. The header reports the native LCP from the first load. If the second load fails, the native result remains available. The timeline works on the first run, including pages without an LCP candidate.
 
 ## Crawl multiple pages and compare runs
 

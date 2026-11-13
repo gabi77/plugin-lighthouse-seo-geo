@@ -2,19 +2,28 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {auditUrl} from './audit.js';
+import {defaultConfig} from 'lighthouse';
 
 const good = await readFile(new URL('../test/fixtures/good.html', import.meta.url));
 const bad = await readFile(new URL('../test/fixtures/bad.html', import.meta.url));
 const scrollFixture = await readFile(new URL('../test/fixtures/early-scroll.html',import.meta.url));
 const timelineFixtures = new Map();
+let replayRequests = 0;
 for (const profile of ['product', 'article']) {
   timelineFixtures.set('/timeline-' + profile, await readFile(new URL('../test/fixtures/timeline-' + profile + '.html', import.meta.url)));
 }
 // Chrome versions differ on whether a painted SVG shape yields a measurable LCP.
 timelineFixtures.set('/timeline-no-lcp', '<!doctype html><title>Vector</title><main><svg width="180" height="100"><circle cx="50" cy="50" r="40" fill="teal"/></svg></main>');
+// Record which document actually had plugin code installed before first paint.
+const probe = `<script>performance.mark(window.__lhGeoReadFields || window.__lhSeoGeoReadTimeline
+  ? 'plugin-observers-present' : 'clean-navigation');</script>`;
+timelineFixtures.set('/timeline-product', timelineFixtures.get('/timeline-product').toString().replace('<main>', probe + '<main>'));
 let rateLimited = false;
 let diagnosticRetries = 0;
 const server = createServer((req, res) => {
+  if (req.url === '/failed-replay' && ++replayRequests === 2) {
+    res.writeHead(503); res.end(); return;
+  }
   if (rateLimited && ['/robots.txt','/llms.txt'].includes(req.url)) {
     if (req.headers['user-agent']?.includes('robots-diagnostic')) diagnosticRetries++;
     res.writeHead(429); res.end(); return;
@@ -75,24 +84,37 @@ try {
   }
   const timeline = await auditUrl(url+'/early-scroll', {output:'reports/integration-scroll',
     chromeFlags:process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
-  const snap = timeline.artifacts.LcpTimeline;
+  const snap = timeline.artifacts.TimelineDiagnostic.lcp;
   assert.equal(snap.firstMandatory.element, 'div#carousel');
   assert.equal(snap.firstMandatory.offscreen, true);
   assert.ok(snap.firstCandidate === null || snap.firstMandatory.time < snap.firstCandidate);
   console.log('OK: mandatory offscreen scroll captured before first candidate');
   for (const [profile, language] of [['product','fr'], ['article','en']]) {
     const output = 'reports/timeline-' + profile;
-    const {lhr} = await auditUrl(url + '/timeline-' + profile, {language, output,
+    const {lhr, artifacts} = await auditUrl(url + '/timeline-' + profile, {language, output,
       chromeFlags: process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
     const rows = lhr.audits['geo-field-timeline'].details.items;
     const find = (kind, field) => rows.find(row => row.kind === kind && row.field === field);
     assert.equal(rows[0].profile, profile);
     if (profile === 'product') {
+      const native = lhr.audits['largest-contentful-paint'];
+      assert.ok(native.numericValue > 0);
+      assert.ok(lhr.categories.performance.score > 0);
+      const scored = refs => refs.filter(ref => ref.weight > 0).map(({id, weight}) => [id, weight]);
+      assert.deepEqual(scored(lhr.categories.performance.auditRefs), scored(defaultConfig.categories.performance.auditRefs));
+      const trace = artifacts.Trace.traceEvents;
+      assert.ok(trace.some(event => event.name === 'clean-navigation'));
+      assert.ok(!trace.some(event => event.name === 'plugin-observers-present'));
+      const svg = await readFile(output + '/audit.geo-timeline.svg', 'utf8');
+      assert.equal(lhr.audits['geo-field-timeline'].displayValue, 'Produit · 2/4 champs visibles');
+      assert.ok(svg.includes('Non observés pendant la collecte · Devise, Disponibilité'));
+      assert.ok(svg.includes('LCP Lighthouse (1ᵉʳ passage) · ' + Math.round(native.numericValue).toLocaleString('fr-FR') + ' ms'));
       assert.equal(find('json', 'price').value, '89');
       assert.ok(find('dom', 'price').time >= 650);
       assert.equal(find('dom', 'price').proof, '#product-price');
       assert.ok(find('missing', 'stock'));
     } else {
+      assert.equal(lhr.audits['geo-field-timeline'].displayValue, 'Article · 4/4 visible fields');
       assert.equal(find('dom', 'author').value, 'Alex Reed');
       assert.ok(find('html', 'intro'));
       assert.equal(find('json', 'date').value, '2026-11-12');
@@ -107,13 +129,18 @@ try {
   const svg = await readFile(noLcpDir + '/audit.geo-timeline.svg', 'utf8');
   assert.equal(svg.includes('LCP non mesuré'), !Number.isFinite(nativeLcp.numericValue));
   const rows = noLcp.lhr.audits['geo-field-timeline'].details.items;
-  const observed = noLcp.artifacts.LcpTimeline;
+  const observed = noLcp.artifacts.TimelineDiagnostic.lcp;
   if (observed.supported) {
     const marker = Number.isFinite(observed.lastCandidate) ? 'lcp' : 'noLcp';
     assert.ok(rows.some(row => row.kind === marker));
   }
   assert.ok(rows.some(row => row.kind === 'end' && Number.isFinite(row.time)));
   console.log('OK: SVG reflects native LCP availability independently of observed candidates');
+  const failed = await auditUrl(url + '/failed-replay', {output: 'reports/failed-replay',
+    chromeFlags: process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
+  assert.ok(failed.lhr.audits['largest-contentful-paint'].numericValue > 0);
+  assert.equal(failed.lhr.audits['geo-field-timeline'].displayValue, 'Collecte indisponible');
+  assert.equal(failed.lhr.audits['perf-lcp-scroll-snap'].displayValue, 'Observation indisponible');
   rateLimited = true;
   for (const language of ['fr','en']) {
     const {lhr} = await auditUrl(url+'/good', {language,output:'reports/integration-429-'+language,

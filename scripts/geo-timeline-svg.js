@@ -12,7 +12,8 @@ export function timelineSvg(audit, language, nativeLcp) {
   if (!rows?.length) return null;
   const fr = language === 'fr';
   const title = fr ? 'Chronologie du contenu' : 'Content timeline';
-  const hint = fr ? 'Sélectionner une étape pour lire sa preuve.' : 'Select a step to read its evidence.';
+  const hint = fr ? 'Sélectionner une étape pour lire sa preuve.'
+    : 'Select a step to read its evidence.';
   const field = rows[0].profile === 'product' ? 'price' : 'intro';
   const firstText = rows.find(r => r.field === field && r.kind === 'dom');
   const initial = rows.find(r => r.field === field && ['html', 'json'].includes(r.kind));
@@ -20,9 +21,15 @@ export function timelineSvg(audit, language, nativeLcp) {
   const delay = comparable ? firstText.time - initial.time : null;
   const highlight = delay >= 0 && delay !== null
     ? firstText.name + ' · +' + delay.toLocaleString(fr ? 'fr-FR' : 'en-US') + (fr ? ' ms après réception du HTML' : ' ms after HTML response end') : '';
-  const offset = highlight ? 46 : 0;
+  const missing = rows.filter(row => row.kind === 'missing').map(row => row.name).filter(Boolean);
+  const summaryLines = [audit.displayValue];
+  if (missing.length) summaryLines.push((fr ? 'Non observés pendant la collecte · ' : 'Not observed during collection · ') + missing.join(', '));
+  if (highlight) summaryLines.push(highlight);
+  const offset = 18 + summaryLines.length * 22;
   const height = 120 + rows.length * 54 + offset;
-  const noLcp = nativeLcp && !Number.isFinite(nativeLcp.numericValue);
+  const metric = Number.isFinite(nativeLcp?.numericValue)
+    ? (fr ? 'LCP Lighthouse (1ᵉʳ passage) · ' : 'Lighthouse LCP (first load) · ') + Math.round(nativeLcp.numericValue).toLocaleString(fr ? 'fr-FR' : 'en-US') + ' ms'
+    : (fr ? 'LCP non mesuré' : 'LCP not measured');
 
   const events = rows.map((r, index) => {
     const y = 107 + offset + index * 54;
@@ -51,11 +58,12 @@ export function timelineSvg(audit, language, nativeLcp) {
     <style>.geo-timeline text{font-family:system-ui,sans-serif;font-size:15px}.geo-timeline .time{font-size:13px;fill:#35465a;font-variant-numeric:tabular-nums}.geo-timeline .summary,.geo-timeline .proof{font-size:13px;fill:#42536a}.geo-timeline .proof{display:none}.geo-timeline a:target .proof,.geo-timeline a:focus .proof{display:inline}.geo-timeline a:target .summary,.geo-timeline a:focus .summary{display:none}.geo-timeline a:target .row,.geo-timeline a:focus .row{stroke:#365d85;stroke-width:2}.geo-timeline a:hover .row{fill:#edf3f8}</style>
     <rect width="520" height="${height}" rx="14" fill="white"/>
     <path d="M14 0h492q14 0 14 14v76H0V14Q0 0 14 0" fill="#132d42"/>
-    <text x="20" y="22" fill="#a5dbce" style="font-size:12px;font-weight:700;letter-spacing:1px">GEO · ${xml(audit.displayValue?.toUpperCase())}</text>
+    <text x="20" y="22" fill="#a5dbce" style="font-size:12px;font-weight:700;letter-spacing:1px">GEO · ${fr ? 'PASSAGE 2' : 'LOAD 2'}</text>
     <text x="19" y="51" fill="white" style="font-size:24px;font-weight:650">${xml(title)}</text>
     <text x="20" y="74" fill="#dbe7ee" style="font-size:13px">${xml(hint)}</text>
-${noLcp ? `<text x="500" y="23" text-anchor="end" fill="#ffe6ad" style="font-size:13px">${fr ? 'LCP non mesuré' : 'LCP not measured'}</text>` : ''}
-${highlight ? `<rect x="8" y="99" width="504" height="37" rx="8" fill="#e3f3ef"/><text x="20" y="123" fill="#175e4c" font-weight="650">${xml(highlight)}</text>` : ''}
+${nativeLcp ? `<text x="500" y="23" text-anchor="end" fill="#ffe6ad" style="font-size:13px">${xml(metric)}</text>` : ''}
+    <rect x="8" y="99" width="504" height="${offset - 4}" rx="8" fill="#e3f3ef"/>
+    ${summaryLines.map((line, index) => `<text x="20" y="${122 + index * 22}" fill="#175e4c" style="font-size:${index ? 13 : 16}px;font-weight:${index ? 500 : 650}">${xml(line)}</text>`).join('\n')}
     ${events}</svg>`;
 }
 

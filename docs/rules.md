@@ -398,7 +398,7 @@ Décisions robots.txt par agent, indépendamment du WAF et des droits d’entra�
 
 ### geo-field-timeline
 
-Disponibilité des champs produit ou article dans le HTML, le JSON-LD et le DOM, avec repère LCP observé. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics).
+Disponibilité des champs produit ou article dans le HTML, le JSON-LD et le DOM, avec repère LCP observé sur un second chargement après la mesure Lighthouse. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics).
 
 ### geo-rendered-content
 
@@ -414,4 +414,4 @@ Synthèse HTTP/robots/noindex et limites de couverture. Indexation réelle non v
 
 ### perf-lcp-scroll-snap
 
-Chronologie passive des défilements et candidats LCP, hors score. [Étude de cas](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).
+Défilements et candidats LCP du second chargement, hors score. [Étude de cas](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).
