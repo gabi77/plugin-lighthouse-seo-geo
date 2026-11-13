@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.6.0 — 2026-11-13
+
+- Keep GEO sampling and scroll listeners off the measured navigation. Advanced shows the native Lighthouse Performance category and its original scoring weights.
+- Gather the HTML, JSON-LD, DOM fields and browser LCP candidates on a separate diagnostic load after the trace ends. The SVG identifies this load and shows the native LCP separately. An unavailable diagnostic leaves the first measurement intact.
+- Surface field coverage, unobserved fields and key content delays at the top of the bilingual timeline.
+
 ## 0.5.0 — 2026-11-12
 
 - Add the bilingual, unscored GEO field timeline in Advanced mode. The CLI embeds the interactive SVG in the HTML report and exports it as `audit.geo-timeline.svg`.

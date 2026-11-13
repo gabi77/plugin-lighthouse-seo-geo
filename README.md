@@ -2,7 +2,7 @@
 
 **Français** · [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-0.5.0-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.6.0-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Audits](https://img.shields.io/badge/audits-43%20Advanced%20%7C%2034%20Basic-7b61ff)](#choisir-le-mode)
@@ -25,7 +25,7 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang fr --output reports/premier
 ```
 
-Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.5.0` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
+Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.6.0` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
 
 ## Choisir le mode
 
@@ -37,7 +37,7 @@ Le projet fournit **34 contrôles en mode Basic** et **43 contrôles en mode Adv
 | Comparaison HTML initial / DOM rendu | — | Oui |
 | Diagnostics dédiés robots.txt, sitemaps XML et llms.txt | — | Oui |
 | Disponibilité des champs et chronologie GEO | — | Oui |
-| Performance · LCP et chronologie des défilements | — | Oui |
+| Performance native de Lighthouse et diagnostic des défilements | — | Oui |
 | Crawl optionnel via la CLI | Oui | Oui, avec croisement des sitemaps et de la politique robots |
 | Nombre d'audits | **34** | **43** |
 
@@ -62,7 +62,7 @@ npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --loca
 |---|---|
 | **SEO avancé** | Déclarations multiples de titre ou de description, canonical HTML et HTTP, directives Googlebot, hreflang et données structurées. Pour un produit, le chemin JSON-LD indique la propriété concernée. La comparaison avec le prix visible exige une offre identifiable et des valeurs comparables. |
 | **GEO** | Règle robots applicable à l’URL pour chaque agent, usage de recherche ou d’entraînement, restrictions d’extraits et signaux éditoriaux. L’indexabilité renvoie au constat SEO ; seule l’autorisation des extraits Google contribue à la note GEO. Un 100 peut donc coexister avec un noindex. |
-| **Performance · LCP** | Comparer la métrique native à la chronologie des candidats LCP, des entrées utilisateur et des défilements. Si un carrousel hors écran défile en mode CSS `mandatory` avant le premier candidat, refaire plusieurs mesures dans les mêmes conditions avec activation différée du snap. Une chronologie isolée ne suffit pas pour attribuer un `NO_LCP` au CSS. |
+| **Performance · LCP** | Lire le LCP du premier chargement dans la catégorie Performance. La frise des candidats LCP, des entrées utilisateur et des défilements provient du second chargement. Si un carrousel hors écran défile en mode CSS `mandatory` avant le premier candidat, refaire plusieurs mesures dans les mêmes conditions avec activation différée du snap. Une chronologie isolée ne suffit pas pour attribuer un `NO_LCP` au CSS. |
 
 Le rapport distingue les anomalies notées, les recommandations, les vérifications partielles et les observations manuelles. Les scores portent sur la navigation observée. L’indexation effective et les citations dans les réponses des IA nécessitent d’autres observations. Chaque règle et sa référence sont détaillées dans le [catalogue des contrôles](docs/rules.md). Le diagnostic de performance est illustré dans [l’étude de cas sur le LCP et le scroll-snap](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).
 
@@ -74,9 +74,9 @@ Le rapport distingue les anomalies notées, les recommandations, les vérificati
 
 ![Frise GEO d’une fiche produit de test avec apparition différée du prix](docs/screenshots/geo-timeline-fr.svg)
 
-En mode Advanced, ouvrir **« Quand les informations de la page deviennent-elles disponibles ? »** dans la catégorie GEO dans `audit.report.html`. Sélectionner une étape de la frise pour afficher sa preuve. Le tableau « Comparer les champs par source » rapproche le HTML, le JSON-LD et le texte visible. La CLI écrit aussi **`audit.geo-timeline.svg`**, autonome et consultable hors ligne. Lighthouse lancé directement affiche le tableau chronologique.
+En mode Advanced, ouvrir **« Quand les informations de la page deviennent-elles disponibles ? »** dans la catégorie GEO dans `audit.report.html`. L’en-tête donne le nombre de champs visibles et nomme ceux qui manquent à la fin de la collecte. Pour le prix ou le début de l’article, il indique aussi le délai entre la réception du HTML et la première observation du texte lorsque les deux repères existent. Sélectionner une étape de la frise pour afficher sa preuve. Le tableau « Comparer les champs par source » rapproche le HTML, le JSON-LD et le texte visible. La CLI écrit aussi **`audit.geo-timeline.svg`**, autonome et consultable hors ligne. Lighthouse lancé directement affiche le tableau chronologique.
 
-La frise suit le titre, le prix, la devise et la disponibilité sur une fiche produit ; le titre, l’auteur, la date et le premier paragraphe sur un article. Un profil générique suit le titre et le premier paragraphe. Les extraits initiaux sont datés à la fin de la réponse HTML, même si le navigateur en a déjà rendu une partie. Le texte visible est relevé par sondage (200 ms), avec un dernier relevé à la fin de la collecte. Les sélecteurs s’appuient sur le balisage explicite, notamment `itemprop` et le prix final Magento. Une entrée « non observé » indique la limite de cette collecte. Le dernier candidat LCP du navigateur est présenté séparément de la métrique native de Lighthouse. La chronologie fonctionne dès le premier passage, même sans candidat LCP.
+La frise suit le titre, le prix, la devise et la disponibilité sur une fiche produit ; le titre, l’auteur, la date et le premier paragraphe sur un article. Un profil générique suit le titre et le premier paragraphe. Les extraits initiaux sont datés à la fin de la réponse HTML, même si le navigateur en a déjà rendu une partie. Le texte visible est relevé par sondage (200 ms), avec un dernier relevé à la fin de la collecte. Les sélecteurs s’appuient sur le balisage explicite, notamment `itemprop` et le prix final Magento. Une entrée « non observé » indique la limite de cette collecte. En v0.6.0, Lighthouse mesure d’abord la performance avec ses pondérations habituelles. Après la fin de la trace, Advanced recharge la page dans un contexte Chrome neuf et y observe les champs et les défilements pendant huit secondes au maximum à partir du début de la navigation. Tous les événements de la frise, y compris le dernier candidat LCP, proviennent de ce second chargement. Son en-tête rappelle le LCP natif du premier. Si le second chargement échoue, la mesure native reste disponible. La chronologie fonctionne dès le premier passage, même sans candidat LCP.
 
 ## Explorer plusieurs pages et comparer deux passages
 

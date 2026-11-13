@@ -1,12 +1,12 @@
-import {Gatherer} from 'lighthouse';
-import {fieldSelectors} from '../packages/core/timeline-fields.js';
-
-function observeFields(definitions) {
+export function observeFields(definitions) {
   if (window !== window.top) return;
   const observed = {};
   const selectors = Object.entries(definitions).map(([field, rules]) => [field, rules.map(rule =>
     (rule.tag || '') + (rule.attr ? '[' + rule.attr + (rule.value ? '~="' + rule.value + '"' : '') + ']' : ''))]);
+  let finish;
+  window.__lhGeoFieldsDone = new Promise(resolve => { finish = resolve; });
   let endedAt;
+  let lcp;
   let timer;
   function sample() {
     const root = document.querySelector('main, [role="main"]') || document.querySelector('article') || document.body;
@@ -35,7 +35,9 @@ function observeFields(definitions) {
     clearInterval(timer);
     document.removeEventListener('DOMContentLoaded', sample);
     sample();
+    lcp = window.__lhSeoGeoReadTimeline?.() ?? null;
     endedAt = performance.now();
+    finish(true);
   }
   document.addEventListener('DOMContentLoaded', sample, {once: true});
   timer = setInterval(() => {
@@ -45,21 +47,9 @@ function observeFields(definitions) {
   window.__lhGeoReadFields = () => {
     stop();
     const responseEnd = performance.getEntriesByType('navigation')[0]?.responseEnd;
-    return {observed, endedAt, responseEnd: responseEnd > 0 ? responseEnd : null,
+    const fields = {observed, endedAt, responseEnd: responseEnd > 0 ? responseEnd : null,
       article: document.querySelectorAll('article').length === 1,
       product: document.querySelectorAll('[itemtype~="https://schema.org/Product"], [itemtype~="http://schema.org/Product"]').length === 1};
+    return {fields, lcp};
   };
-}
-
-export default class GeoFieldObserver extends Gatherer {
-  meta = {supportedModes: ['navigation']};
-  async startInstrumentation({driver}) {
-    await driver.executionContext.evaluateOnNewDocument(observeFields, {args: [fieldSelectors]});
-  }
-  async stopInstrumentation({driver}) {
-    this.capture = await driver.executionContext.evaluate(() => window.__lhGeoReadFields?.() ?? null, {args: []});
-  }
-  getArtifact() {
-    return this.capture;
-  }
 }

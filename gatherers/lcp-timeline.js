@@ -1,7 +1,5 @@
-import {Gatherer} from 'lighthouse';
-
 // Runs before page scripts. Observe the main document without interacting with it.
-function observeTimeline() {
+export function observeTimeline() {
   if (window !== window.top) return;
   const times = {supported: false, firstCandidate: null, lastCandidate: null, candidates: 0,
     firstInput: null, firstScroll: null, firstMandatory: null};
@@ -42,13 +40,4 @@ function observeTimeline() {
     for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) document.removeEventListener(type, input, true);
     return times;
   };
-}
-export default class LcpTimeline extends Gatherer {
-  meta = {supportedModes:['navigation']};
-  async startInstrumentation({driver}) {
-    await driver.executionContext.evaluateOnNewDocument(observeTimeline, {args:[]});
-  }
-  async getArtifact({driver}) {
-    return driver.executionContext.evaluate(() => window.__lhSeoGeoReadTimeline?.() ?? null, {args:[]});
-  }
 }

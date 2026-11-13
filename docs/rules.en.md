@@ -390,8 +390,8 @@ Explores robots.txt Sitemap declarations, /sitemap.xml and /sitemaps.xml, includ
 
 ### geo-field-timeline
 
-Initial HTML, JSON-LD and first observed visible text by field, with the observed LCP candidate. Informational.
+Initial HTML, JSON-LD and first observed visible text by field, with the browser LCP candidate from a second load after Lighthouse measurement. Informational.
 
 ### perf-lcp-scroll-snap
 
-Passive scroll and LCP candidate timeline, unscored. [Case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).
+Scroll and LCP candidate timeline from the second load, unscored. [Case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).
