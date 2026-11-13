@@ -142,6 +142,6 @@ npm run test:integration
 npm run test:cli
 ```
 
-Les tests d’intégration utilisent Chrome sur des pages locales, dont un carrousel hors écran et des réponses HTTP 429. Après validation des tests sur `main`, GitHub Actions crée le tag annoté `vX.Y.Z` correspondant à la version de `package.json`. Un changement documentaire conserve le tag existant.
+Les tests d’intégration utilisent Chrome sur des pages locales, dont un carrousel hors écran et des réponses HTTP 429. Après validation des tests sur `main`, GitHub Actions crée le tag annoté `vX.Y.Z` correspondant à la version de `package.json`. Le workflow publie ensuite la version dans **Releases** avec les notes générées par GitHub. Une relance conserve le tag et la release déjà publiés.
 
 [Historique des versions](CHANGELOG.md) · [Licence MIT](LICENSE)
