@@ -1,5 +1,7 @@
 import robotsParser from 'robots-parser';
 import {AI_AGENTS} from './ai-agents.js';
+// Spécificateur de paquet : la copie générée en/robots.js résout le même module.
+import {userAgent} from 'lighthouse-seo-geo-core/user-agent.js';
 
 export const agents = AI_AGENTS.map(agent => [agent.token, agent.purpose]);
 
@@ -16,7 +18,7 @@ export async function fetchRobots(pageUrl, fetcher = fetch) {
   try {
     for (let hop = 0; hop <= 5; hop++) {
       const res = await fetcher(url, {redirect: 'manual', signal,
-        headers: {'User-Agent': 'LighthouseSeoGeoAudit/0.3 (+robots-diagnostic)', 'Accept': 'text/plain'}});
+        headers: {'User-Agent': userAgent('+robots-diagnostic'), 'Accept': 'text/plain'}});
       if ([301, 302, 303, 307, 308].includes(res.status)) {
         const target = res.headers.get('location');
         await res.body?.cancel();

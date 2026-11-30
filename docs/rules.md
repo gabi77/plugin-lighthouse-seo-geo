@@ -386,7 +386,7 @@ Récupération, syntaxe des directives, groupes et déclarations Sitemap. Diagno
 
 ### seo-sitemap-files
 
-Sitemaps déclarés et chemins usuels, index et gzip ; 6 fichiers, profondeur 1, 2 Mio par fichier. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
+Sitemaps déclarés et chemins usuels, index et gzip ; limites Google de 50 000 entrées et 50 Mo non compressés par sitemap ; 6 fichiers lus (2 en parallèle), profondeur 1, même origine, 60 s au total. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
 
 ### geo-llms-file
 
