@@ -1,6 +1,7 @@
 import {gunzipSync} from 'node:zlib';
 import {SaxesParser} from 'saxes';
 import {marked} from 'marked';
+import {userAgent} from './user-agent.js';
 
 export const FILE_LIMITS = {bytes: 2 * 1024 * 1024, timeoutMs: 8000, files: 6, depth: 1, redirects: 5};
 const absoluteHttp = value => {
@@ -14,7 +15,7 @@ export async function fetchSiteFile(requestedUrl, origin, fetcher = fetch) {
   try {
     for (let hop = 0; hop <= FILE_LIMITS.redirects; hop++) {
       const response = await fetcher(url, {redirect: 'manual', signal,
-        headers: {'User-Agent': 'LighthouseSeoGeoAudit/0.3 (site-files)', Accept: 'application/xml,text/plain,text/markdown,*/*;q=0.1'}});
+        headers: {'User-Agent': userAgent('site-files'), Accept: 'application/xml,text/plain,text/markdown,*/*;q=0.1'}});
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         const location = response.headers.get('location');
         await response.body?.cancel();

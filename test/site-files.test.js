@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fetchRobots,robotDecisions} from '../packages/core/robots.js';
 import {gzipSync} from 'node:zlib';
+import {readFileSync} from 'node:fs';
 import {inspectRobots, inspectSitemap, inspectLlms, fetchSiteFile, collectSiteFiles, FILE_LIMITS} from '../packages/core/site-files.js';
 const page = 'https://example.com/page';
 const xml = content => `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${content}</urlset>`;
@@ -84,4 +85,16 @@ test('License is case-insensitive metadata, independent of access rules', async 
   const restricted = body + '\nUser-agent: GPTBot\nDisallow: /';
   assert.deepEqual(inspectRobots(restricted).issues, []);
   assert.equal(robotDecisions({...artifact,body:restricted},page).find(d=>d.token === 'GPTBot').allowed,false);
+});
+
+test('User-Agent version follows package.json in robots.txt and site-file requests', async () => {
+  const {fetchRobots: fetchRobotsEn} = await import('../packages/core/en/robots.js');
+  const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version;
+  const version = read('../package.json');
+  assert.equal(read('../packages/core/package.json'), version);
+  const agents = [];
+  const fetcher = async (url, init) => { agents.push(init.headers['User-Agent']); return new Response('', {status: 404}); };
+  await fetchRobots(page, fetcher); await fetchRobotsEn(page, fetcher); await fetchSiteFile(page, 'https://example.com', fetcher);
+  assert.deepEqual(agents, [`LighthouseSeoGeoAudit/${version} (+robots-diagnostic)`, `LighthouseSeoGeoAudit/${version} (+robots-diagnostic)`,
+    `LighthouseSeoGeoAudit/${version} (site-files)`]);
 });
