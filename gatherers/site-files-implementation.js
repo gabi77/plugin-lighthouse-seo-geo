@@ -33,7 +33,11 @@ const labels = {
   "MISSING_LEADING_H1": "Titre H1 initial absent",
   "MULTIPLE_H1": "Plusieurs titres H1",
   "TOOL_CRAWL_LIMIT": "Limite de fichiers ou de profondeur atteinte",
-  "TIME_BUDGET": "Budget de temps global de la collecte des sitemaps épuisé"
+  "TIME_BUDGET": "Budget de temps global de la collecte des sitemaps épuisé",
+  "PAGE_LISTED_AS_VARIANT": "La page auditée figure sous une autre URL ; pour Google, c’est une URL distincte",
+  "SCHEME": "protocole http/https",
+  "WWW": "hôte avec ou sans www",
+  "TRAILING_SLASH": "barre oblique finale"
 };
 const label = code => labels[code] ? `${labels[code]} [${code}]` : code;
 // Dépassements des limites Google : vrais constats, et non une limite de l'outil.
@@ -84,8 +88,19 @@ export class SitemapFiles extends Audit {
       for (const item of p?.issues || []) items.push(row(`${file.url}:${item.line || '?'}`, `${label(item.code)}: ${item.value ?? ''}`,
         'Utiliser des URL absolues, un XML valide et des dates exactes. Les extensions images/vidéo ne sont pas validées.',
         p.state === 'unknown' ? 'Non vérifié' : GOOGLE_LIMIT_CODES.has(item.code) ? 'Erreur' : 'À vérifier'));
-      if (p?.kind === 'urlset') items.push(row(file.url, p.pageListed ? 'La page auditée figure dans ce fichier' : 'La page auditée ne figure pas dans ce fichier',
-        'L’absence dans un fichier ne prouve pas l’absence dans tous les sitemaps et n’empêche pas à elle seule l’indexation.'));
+      if (p?.kind === 'urlset' && p.pageListed) items.push(row(file.url, 'La page auditée figure dans ce fichier',
+        'Conserver l’URL canonique exacte de la page dans le sitemap.'));
+      if (p?.kind === 'sitemapindex') items.push(row(file.url, `Index : ${p.childCount} sitemaps déclarés, ${p.children.length} candidats retenus`,
+        'Les sitemaps enfants dont l’URL reprend le chemin de la page auditée sont lus en premier.'));
+    }
+    const presence = files.page;
+    if (presence?.read && !presence.listedIn.length) {
+      items.push(row('Page auditée', `Non trouvée dans les ${presence.read} fichiers lus sur ${presence.known} connus`,
+        'L’absence dans les fichiers lus ne prouve pas l’absence dans tous les sitemaps et n’empêche pas à elle seule l’indexation.',
+        presence.read < presence.known ? 'Non vérifié' : 'Information'));
+      if (presence.variant) items.push(row(`${presence.variant.file}:${presence.variant.line}`,
+        `${label('PAGE_LISTED_AS_VARIANT')}: ${presence.variant.value} — ${presence.variant.differences.map(label).join(', ')}`,
+        'Lister l’URL exacte de la page : une variante de protocole, d’hôte www ou de barre oblique finale est une autre URL pour Google.', 'À vérifier'));
     }
     for (const skipped of files.skipped) items.push(row(skipped.url, label(skipped.reason),
       'Vérifier ce fichier séparément : le contrôle ne couvre que la collecte bornée sur la même origine.', 'Non vérifié'));

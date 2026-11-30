@@ -205,6 +205,49 @@ function validDate(value) {
 }
 
 const SITEMAP_NS = 'http://www.sitemaps.org/schemas/sitemap/0.9';
+
+// Forme canonique d'une URL pour comparer la page auditée aux <loc>. Le parseur
+// WHATWG met déjà l'hôte en minuscules, retire le port par défaut et encode les
+// caractères non ASCII ; on normalise en plus l'encodage percent (RFC 3986
+// §6.2.2 : hexadécimal en majuscules, caractères non réservés décodés) et on
+// retire le fragment. Choix explicites : la barre oblique finale est conservée
+// (/a et /a/ sont deux URL pour Google ; seule la racine est équivalente), et
+// http/https ou www/sans-www ne sont jamais fusionnés.
+export function normalizeUrl(value) {
+  const url = new URL(value);
+  url.hash = '';
+  const percent = part => part.replace(/%([0-9a-f]{2})/gi, (match, hex) => {
+    const char = String.fromCharCode(parseInt(hex, 16));
+    return /[A-Za-z0-9\-._~]/.test(char) ? char : '%' + hex.toUpperCase();
+  });
+  url.pathname = percent(url.pathname);
+  if (url.search) url.search = percent(url.search);
+  return url.href;
+}
+// Variantes de la page que Google considère comme d'autres URL : signalées à part.
+function pageVariants(pageUrl) {
+  const variants = new Map();
+  for (const scheme of [false, true]) for (const www of [false, true]) for (const slash of [false, true]) {
+    if (!scheme && !www && !slash) continue;
+    const url = new URL(normalizeUrl(pageUrl));
+    if (scheme) url.protocol = url.protocol === 'https:' ? 'http:' : 'https:';
+    if (www) url.hostname = url.hostname.startsWith('www.') ? url.hostname.slice(4) : 'www.' + url.hostname;
+    if (slash) { if (url.pathname === '/') continue; url.pathname = url.pathname.endsWith('/') ? url.pathname.slice(0, -1) : url.pathname + '/'; }
+    variants.set(normalizeUrl(url.href), [scheme && 'SCHEME', www && 'WWW', slash && 'TRAILING_SLASH'].filter(Boolean));
+  }
+  return variants;
+}
+const STOP_TOKENS = new Set(['sitemap', 'sitemaps', 'xml', 'gz', 'index', 'www', 'html', 'php']);
+const tokens = path => path.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(t => t.length >= 2 && !STOP_TOKENS.has(t));
+// Priorité d'un sitemap enfant : nombre de segments du chemin de la page présents
+// dans le chemin du sitemap (/blog/article → sitemap-blog.xml : 1). À score égal,
+// l'ordre du fichier index est conservé.
+export function childPriority(childUrl, pageUrl) {
+  let pagePath;
+  try { pagePath = decodeURIComponent(new URL(pageUrl).pathname); } catch { pagePath = new URL(pageUrl).pathname; }
+  const page = new Set(tokens(pagePath));
+  return tokens(new URL(childUrl).pathname).filter(t => page.has(t)).length;
+}
 const MAX_CAPTURE = 4096; // texte conservé par balise : une balise géante ne grossit pas la mémoire
 const shown = value => typeof value === 'string' && value.length > 300 ? value.slice(0, 300) + '…' : value;
 // Empreinte de 96 bits : détecte les doublons sans garder 50 000 URL complètes.
@@ -216,8 +259,17 @@ const fingerprint = url => createHash('sha1').update(url).digest('base64').slice
 export function createSitemapInspector({pageUrl, limits = FILE_LIMITS} = {}) {
   const parser = new SaxesParser({xmlns: true});
   const examples = [], issueCounts = {}, seen = new Set(), children = [];
-  const target = pageUrl?.split('#')[0];
-  let root, current, capture, content = '', error, depth = 0, entryCount = 0, pageListed = false, verdict;
+  const target = pageUrl && normalizeUrl(pageUrl), variants = pageUrl ? pageVariants(pageUrl) : new Map();
+  let root, current, capture, content = '', error, depth = 0, entryCount = 0, childCount = 0, pageListed = false, pageVariant, verdict;
+  // Garde les `childCandidates` meilleurs enfants (score décroissant, puis ordre du fichier).
+  const keepChild = url => {
+    const candidate = {url, score: pageUrl ? childPriority(url, pageUrl) : 0, order: childCount++};
+    const worst = children.at(-1);
+    if (children.length >= limits.childCandidates && candidate.score <= worst.score) return;
+    children.push(candidate);
+    children.sort((a, b) => b.score - a.score || a.order - b.order);
+    if (children.length > limits.childCandidates) children.pop();
+  };
   const self = {stopped: false};
   const issue = (code, data = {}) => {
     issueCounts[code] = (issueCounts[code] || 0) + 1;
@@ -236,9 +288,13 @@ export function createSitemapInspector({pageUrl, limits = FILE_LIMITS} = {}) {
       const key = fingerprint(url);
       if (seen.has(key)) issue('DUPLICATE_LOC', {line: entry.line, value: url});
       else if (seen.size < limits.entries) seen.add(key);
-      if (url === target) pageListed = true;
-      // Index : seules les premières URL enfants servent (quota de fichiers) ; les autres sont comptées.
-      if (root.local === 'sitemapindex' && children.length < limits.childCandidates) children.push(url);
+      if (root.local === 'urlset' && target) {
+        const normalized = normalizeUrl(url);
+        if (normalized === target) pageListed = true;
+        else if (!pageVariant && variants.has(normalized)) pageVariant = {value: url, line: entry.line, differences: variants.get(normalized)};
+      }
+      // Index : seules les meilleures candidates sont gardées ; toutes sont comptées.
+      if (root.local === 'sitemapindex') keepChild(url);
     }
     if (entry.lastmod !== undefined && !validDate(entry.lastmod)) issue('INVALID_LASTMOD_FORMAT', {line: entry.line, value: entry.lastmod});
   };
@@ -273,8 +329,8 @@ export function createSitemapInspector({pageUrl, limits = FILE_LIMITS} = {}) {
     if (!root) return unknown('UNSUPPORTED_ROOT_OR_NAMESPACE');
     if (entryCount > limits.entries) issue('TOO_MANY_ENTRIES', {value: entryCount});
     if (!entryCount && !truncated) issue('EMPTY_SITEMAP');
-    return {kind: root.local, state: 'parsed', entryCount, issues: examples, issueCounts, pageListed,
-      ...(root.local === 'sitemapindex' ? {children} : {}), ...(truncated ? {truncated: true} : {})};
+    return {kind: root.local, state: 'parsed', entryCount, issues: examples, issueCounts, pageListed, ...(pageVariant ? {pageVariant} : {}),
+      ...(root.local === 'sitemapindex' ? {children: children.map(c => c.url), childCount} : {}), ...(truncated ? {truncated: true} : {})};
   };
   self.write = chunk => {
     if (self.stopped || error) return;
@@ -325,6 +381,18 @@ export function nativeLlmsFile(pageUrl, artifact) {
   return {url, state: 'ok', inspection: inspectLlms(content, url)};
 }
 
+// Présence de la page auditée sur l'ensemble de la collecte : « non trouvée dans
+// N fichiers lus sur M connus », M comptant aussi les fichiers non lus et les
+// enfants d'index non retenus comme candidats.
+function pagePresence(results, skipped) {
+  const read = results.filter(r => r.read);
+  const unretained = read.reduce((sum, r) => sum + Math.max(0, (r.inspection?.childCount ?? 0) - (r.inspection?.children?.length ?? 0)), 0);
+  const urlsets = read.filter(r => r.inspection?.kind === 'urlset');
+  return {listedIn: urlsets.filter(r => r.inspection.pageListed).map(r => r.url),
+    variant: urlsets.map(r => r.inspection.pageVariant && {...r.inspection.pageVariant, file: r.url}).find(Boolean),
+    read: read.length, known: read.length + skipped.length + unretained};
+}
+
 // Lecture parallèle bornée (limits.concurrency) dans un budget de temps global.
 // Le quota limits.files ne compte que les fichiers réellement lus : un 404, une
 // erreur HTTP ou une redirection refusée libèrent leur emplacement.
@@ -360,5 +428,6 @@ export async function collectSiteFiles(pageUrl, robots, fetcher = fetch, {includ
   for (const item of queue) skip(item, budget.aborted ? 'TIME_BUDGET' : 'TOOL_CRAWL_LIMIT');
   const llms = await llmsPromise;
   return {robots: robotInspection, sitemaps: results, skipped, limits, ...(budget.aborted ? {budgetExhausted: true} : {}),
+    page: pagePresence(results, skipped),
     llms: llms && {...llms, body: undefined, inspection: llms.state === 'ok' ? inspectLlms(llms.body, llms.url) : undefined}};
 }

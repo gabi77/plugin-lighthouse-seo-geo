@@ -6,7 +6,7 @@ import {SitemapFiles as SitemapFilesEn} from '../gatherers/en/site-files-impleme
 import {gzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
-import {inspectRobots, inspectSitemap, inspectLlms, fetchSiteFile, fetchSitemap, collectSiteFiles, FILE_LIMITS, GOOGLE_SITEMAP_LIMITS} from '../packages/core/site-files.js';
+import {inspectRobots, inspectSitemap, inspectLlms, fetchSiteFile, fetchSitemap, collectSiteFiles, normalizeUrl, childPriority, FILE_LIMITS, GOOGLE_SITEMAP_LIMITS} from '../packages/core/site-files.js';
 const page = 'https://example.com/page';
 const xml = content => `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${content}</urlset>`;
 const entry = (url, rest = '') => `<url><loc>${url}</loc>${rest}</url>`;
@@ -221,4 +221,44 @@ test('a global time budget bounds sitemap collection; a per-request inactivity t
   assert.equal(noHeaders.reason, 'TIMEOUT'); assert.equal(noHeaders.read, undefined);
   for (const [Audit, text] of [[SitemapFiles, /Budget de temps global/], [SitemapFilesEn, /Global time budget/]])
     assert.match(Audit.audit({SeoGeoPage: {files: r}}).details.items.map(i => i.observation).join('\n'), text);
+});
+
+test('page matching normalizes host case, default port and percent-encoding, but keeps distinct URLs distinct', () => {
+  assert.equal(normalizeUrl('HTTPS://Example.COM:443/a%7eb/%c3%a9?q=%2f#frag'), 'https://example.com/a~b/%C3%A9?q=%2F');
+  assert.equal(normalizeUrl('https://example.com'), 'https://example.com/');
+  const target = 'https://example.com/a~b/été?q=%2F';
+  assert.equal(inspectSitemap(xml(entry('HTTPS://EXAMPLE.com:443/a%7Eb/%c3%a9t%C3%A9?q=%2f')), target).pageListed, true);
+  for (const [loc, differences] of [[page + '/', ['TRAILING_SLASH']], ['http://example.com/page', ['SCHEME']], ['https://www.example.com/page', ['WWW']],
+    ['http://www.example.com/page/', ['SCHEME', 'WWW', 'TRAILING_SLASH']]]) {
+    const p = inspectSitemap(xml(entry(loc)), page);
+    assert.equal(p.pageListed, false, loc); assert.deepEqual(p.pageVariant.differences, differences, loc);
+  }
+  assert.equal(inspectSitemap(xml(entry(page + '?x=1')), page).pageVariant, undefined);
+});
+test('child sitemaps matching the audited page path are read first; absence is reported as N read out of M known', async () => {
+  const blogPage = 'https://example.com/blog/mon-article';
+  assert.equal(childPriority('https://example.com/sitemap-blog.xml', blogPage), 1);
+  assert.equal(childPriority('https://example.com/sitemap-products-1.xml', blogPage), 0);
+  const children = Array.from({length: 80}, (_, i) => `${origin}/sitemap-products-${i}.xml`);
+  children.splice(70, 0, `${origin}/sitemap-blog.xml`);
+  const requests = [];
+  const files = await collectSiteFiles(blogPage, {state: 'absent'}, async url => {
+    requests.push(url);
+    if (url.endsWith('/sitemap.xml')) return new Response(indexOf(children));
+    if (url.endsWith('/sitemap-blog.xml')) return new Response(xml(entry('http://example.com/blog/mon-article')));
+    if (url.endsWith('/sitemaps.xml')) return new Response('', {status: 404});
+    return new Response(xml(entry(origin + '/p')));
+  }, {includeLlms: false});
+  assert.equal(requests[2], `${origin}/sitemap-blog.xml`);
+  const index = files.sitemaps[0].inspection;
+  assert.equal(index.childCount, 81); assert.equal(index.children.length, FILE_LIMITS.childCandidates);
+  assert.deepEqual({...files.page, variant: undefined}, {listedIn: [], variant: undefined, read: 6, known: 81 + 1});
+  assert.deepEqual(files.page.variant.differences, ['SCHEME']);
+  for (const [Audit, text, variant] of [[SitemapFiles, 'Non trouvée dans les 6 fichiers lus sur 82 connus', /autre URL.*protocole http\/https/],
+    [SitemapFilesEn, 'Not found in the 6 files read out of 82 known', /another URL.*http\/https protocol/]]) {
+    const rows = Audit.audit({SeoGeoPage: {files}}).details.items;
+    const absent = rows.find(r => r.observation === text);
+    assert.equal(absent.priorityCode, 'unverified');
+    assert.match(rows.find(r => r.priorityCode === 'review' && /VARIANT/.test(r.observation)).observation, variant);
+  }
 });

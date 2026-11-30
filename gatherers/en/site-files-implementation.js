@@ -34,7 +34,11 @@ const labels = {
   "MISSING_LEADING_H1": "Missing initial H1 heading",
   "MULTIPLE_H1": "Multiple H1 headings",
   "TOOL_CRAWL_LIMIT": "File count or depth limit reached",
-  "TIME_BUDGET": "Global time budget for sitemap collection exhausted"
+  "TIME_BUDGET": "Global time budget for sitemap collection exhausted",
+  "PAGE_LISTED_AS_VARIANT": "The audited page is listed under another URL; for Google, it is a distinct URL",
+  "SCHEME": "http/https protocol",
+  "WWW": "host with or without www",
+  "TRAILING_SLASH": "trailing slash"
 };
 const label = code => labels[code] ? `${labels[code]} [${code}]` : code;
 // Dépassements des limites Google : vrais constats, et non une limite de l'outil.
@@ -85,8 +89,19 @@ export class SitemapFiles extends Audit {
       for (const item of p?.issues || []) items.push(row(`${file.url}:${item.line || '?'}`, `${label(item.code)}: ${item.value ?? ''}`,
         "Use absolute URLs, valid XML and accurate dates. Image/video extensions are not validated.",
         p.state === 'unknown' ? "Unverified" : GOOGLE_LIMIT_CODES.has(item.code) ? "Error" : "Review"));
-      if (p?.kind === 'urlset') items.push(row(file.url, p.pageListed ? "The audited page appears in this file" : "The audited page does not appear in this file",
-        "Absence from one file does not prove absence from all sitemaps and does not, by itself, prevent indexing."));
+      if (p?.kind === 'urlset' && p.pageListed) items.push(row(file.url, "The audited page appears in this file",
+        "Keep the exact canonical URL of the page in the sitemap."));
+      if (p?.kind === 'sitemapindex') items.push(row(file.url, `Index: ${p.childCount} sitemaps declared, ${p.children.length} candidates kept`,
+        "Child sitemaps whose URL matches the audited page path are read first."));
+    }
+    const presence = files.page;
+    if (presence?.read && !presence.listedIn.length) {
+      items.push(row("Audited page", `Not found in the ${presence.read} files read out of ${presence.known} known`,
+        "Absence from the files read does not prove absence from all sitemaps and does not, by itself, prevent indexing.",
+        presence.read < presence.known ? "Unverified" : "Information"));
+      if (presence.variant) items.push(row(`${presence.variant.file}:${presence.variant.line}`,
+        `${label('PAGE_LISTED_AS_VARIANT')}: ${presence.variant.value} — ${presence.variant.differences.map(label).join(', ')}`,
+        "List the exact page URL: a protocol, www host or trailing-slash variant is another URL for Google.", "Review"));
     }
     for (const skipped of files.skipped) items.push(row(skipped.url, label(skipped.reason),
       "Check this file separately: the audit covers only bounded collection on the same origin.", "Unverified"));
