@@ -64,6 +64,27 @@ const row = (element, observation, correction, priority = 'Information', source 
   expected: 'Fichier interprétable ; les limites de collecte ne constituent pas une non-conformité du site',
   reference: {type: 'link', url: source, text: source === references.llms ? 'Proposition llms.txt' : 'Google Search Central'},
 });
+// Tableau borné : au plus MAX_EXAMPLES lignes par code de problème, suivies d'une
+// ligne « et N autres » calculée sur les totaux exacts ; puis MAX_ROWS lignes au plus.
+const MAX_EXAMPLES = 5, MAX_ROWS = 200;
+function boundedRows(list, toRow, counts = {}) {
+  const groups = new Map();
+  for (const item of list) groups.set(item.code, [...(groups.get(item.code) || []), item]);
+  const rows = [];
+  for (const [code, group] of groups) {
+    const shown = group.slice(0, MAX_EXAMPLES);
+    rows.push(...shown.map(toRow));
+    const extra = (counts[code] ?? group.length) - shown.length;
+    if (extra > 0) rows.push({...toRow(shown[0]), observation: `${label(code)}: … et ${extra} autres occurrences non listées`});
+  }
+  return rows;
+}
+// `keepLast` garde la dernière ligne (Périmètre) visible même quand le tableau est coupé.
+function finish(items, keepLast = false) {
+  if (items.length <= MAX_ROWS) return {score: null, details: table(items)};
+  const shown = keepLast ? [...items.slice(0, MAX_ROWS - 1), items.at(-1)] : items.slice(0, MAX_ROWS);
+  return {score: null, details: table(shown), warnings: [`Tableau limité à ${MAX_ROWS} lignes sur ${items.length} ; les totaux par code restent exacts.`]};
+}
 export class RobotsFile extends Audit {
   static get meta() { return {id: 'seo-robots-file', title: 'robots.txt : récupération et directives',
     description: 'Contrôle les lignes, groupes User-agent, chemins et déclarations Sitemap. Un fichier absent n’est pas une erreur SEO. ' +
@@ -73,11 +94,11 @@ export class RobotsFile extends Audit {
     const items = [row(robots.url, `${stateLabel(robots.state)} — HTTP ${robots.status ?? '?'} — ${robots.reason || ''}`,
       'Distinguer fichier absent, accès impossible et règles déclarées. Vérifier les décisions par robot dans le contrôle dédié.',
       robots.state === 'unknown' ? 'Non vérifié' : 'Information', references.robots)];
-    for (const issue of files.robots.issues) items.push(row(`robots.txt:${issue.line}`, `${label(issue.code)}: ${issue.value || ''}`,
-      'Corriger les directives mal formées. Google ignore notamment noindex, crawl-delay et host dans robots.txt.', 'À vérifier', references.robots));
+    items.push(...boundedRows(files.robots.issues, issue => row(`robots.txt:${issue.line}`, `${label(issue.code)}: ${issue.value || ''}`,
+      'Corriger les directives mal formées. Google ignore notamment noindex, crawl-delay et host dans robots.txt.', 'À vérifier', references.robots)));
     for (const d of files.robots.declarations) items.push(row(`robots.txt:${d.line}`, d.value,
       'Déclarer une URL absolue de sitemap. Une déclaration inter-origine demande une vérification séparée.', d.url ? 'Information' : 'À vérifier', references.robots));
-    return {score: null, details: table(items), ...(items.length > 200 ? {warnings: ['Tableau limité à 200 éléments.']} : {})};
+    return finish(items);
   }
 }
 export class SitemapFiles extends Audit {
@@ -95,10 +116,10 @@ export class SitemapFiles extends Audit {
       items.push(row(file.url, `${stateLabel(file.state)} — ${label(file.reason) || p?.kind || ''} — ${p?.entryCount ?? 0} entrées`,
         file.state === 'absent' ? 'Absent à cet emplacement ; un sitemap peut être déclaré ailleurs ou soumis dans Search Console.' :
           'Vérifier la structure et les URL listées ; les pages cibles ne sont pas visitées.', issue ? 'Non vérifié' : 'Information'));
-      for (const item of p?.issues || []) items.push(row(`${file.url}:${item.line || '?'}`, `${label(item.code)}: ${item.value ?? ''}`,
+      items.push(...boundedRows(p?.issues || [], item => row(`${file.url}:${item.line || '?'}`, `${label(item.code)}: ${item.value ?? ''}`,
         INFORMATION_CODES.has(item.code) ? 'Ces balises peuvent rester : Google les ignore, sans pénalité.' :
           'Utiliser des URL absolues de moins de 2 048 caractères sur l’hôte du sitemap, un XML UTF-8 valide et des dates exactes. Les extensions images/vidéo ne sont pas validées.',
-        issuePriority(p, item.code)));
+        issuePriority(p, item.code)), p?.issueCounts));
       if (p?.kind === 'urlset' && p.pageListed) items.push(row(file.url, 'La page auditée figure dans ce fichier',
         'Conserver l’URL canonique exacte de la page dans le sitemap.'));
       if (p?.kind === 'sitemapindex') items.push(row(file.url, `Index : ${p.childCount} sitemaps déclarés, ${p.children.length} candidats retenus`,
@@ -113,13 +134,13 @@ export class SitemapFiles extends Audit {
         `${label('PAGE_LISTED_AS_VARIANT')}: ${presence.variant.value} — ${presence.variant.differences.map(label).join(', ')}`,
         'Lister l’URL exacte de la page : une variante de protocole, d’hôte www ou de barre oblique finale est une autre URL pour Google.', 'À vérifier'));
     }
-    for (const skipped of files.skipped) items.push(row(skipped.url, label(skipped.reason),
+    items.push(...boundedRows(files.skipped.map(skipped => ({...skipped, code: skipped.reason})), skipped => row(skipped.url, label(skipped.reason),
       skipped.reason === 'CROSS_SITE_ROBOTS_SITEMAP'
         ? 'Google accepte cette soumission entre sites. Le contrôle ne télécharge jamais un autre hôte : vérifier ce sitemap dans Search Console.'
-        : 'Vérifier ce fichier séparément : le contrôle ne couvre que la collecte bornée sur la même origine.', 'Non vérifié'));
+        : 'Vérifier ce fichier séparément : le contrôle ne couvre que la collecte bornée sur la même origine.', 'Non vérifié')));
     items.push(row('Périmètre', 'XML urlset/sitemapindex ; pas de crawl des URL de contenu',
       `Limites Google appliquées : 50 000 entrées et 50 Mo non compressés par sitemap ; au plus ${limits.files} fichiers lus par audit, même origine uniquement.`));
-    return {score: null, details: table(items), ...(items.length > 200 ? {warnings: ['Tableau limité à 200 éléments.']} : {})};
+    return finish(items, true);
   }
 }
 export class LlmsFile extends Audit {
@@ -136,9 +157,9 @@ export class LlmsFile extends Audit {
     if (llms.inspection) {
       items.push(row('Markdown', `${llms.inspection.title} — ${llms.inspection.links.length} liens`,
         'Le titre H1 initial est requis par la proposition ; résumé et sections supplémentaires restent facultatifs.', 'Information', references.llms));
-      for (const issue of llms.inspection.issues) items.push(row('llms.txt', `${label(issue.code)}: ${issue.value || ''}`,
-        'Vérifier le format Markdown et les destinations. Les liens ne sont pas visités ; le contenu n’est jamais exécuté.', 'À vérifier', references.llms));
+      items.push(...boundedRows(llms.inspection.issues, issue => row('llms.txt', `${label(issue.code)}: ${issue.value || ''}`,
+        'Vérifier le format Markdown et les destinations. Les liens ne sont pas visités ; le contenu n’est jamais exécuté.', 'À vérifier', references.llms)));
     }
-    return {score: null, details: table(items), ...(items.length > 200 ? {warnings: ['Tableau limité à 200 éléments.']} : {})};
+    return finish(items);
   }
 }

@@ -259,7 +259,6 @@
   "La page auditée figure dans ce fichier": "The audited page appears in this file",
   "Vérifier ce fichier séparément : le contrôle ne couvre que la collecte bornée sur la même origine.": "Check this file separately: the audit covers only bounded collection on the same origin.",
   "XML urlset/sitemapindex ; pas de crawl des URL de contenu": "XML urlset/sitemapindex; content URLs are not crawled",
-  "Tableau limité à 200 éléments.": "Table limited to 200 items.",
   "Vérifie /llms.txt s’il existe : Markdown, titre initial et liens HTTP(S). Absence sans pénalité. ": "Checks /llms.txt if present: Markdown, initial heading and HTTP(S) links. No penalty for absence. ",
   "Ce fichier n’est pas une exigence de Google Search ni une garantie de citation IA. ": "This file is not a Google Search requirement or a guarantee of AI citation. ",
   "Absent — fichier facultatif": "Missing — optional file",
@@ -473,5 +472,10 @@
   "Index de sitemaps listé dans un autre index : imbrication non permise, enfants non suivis": "Sitemap index listed in another index: nesting is not allowed, children not followed",
   "Balises changefreq ou priority, ignorées par Google": "changefreq or priority tags, ignored by Google",
   "Ces balises peuvent rester : Google les ignore, sans pénalité.": "These tags can stay: Google ignores them, without penalty.",
-  "Utiliser des URL absolues de moins de 2 048 caractères sur l’hôte du sitemap, un XML UTF-8 valide et des dates exactes. Les extensions images/vidéo ne sont pas validées.": "Use absolute URLs under 2,048 characters on the sitemap host, valid UTF-8 XML and accurate dates. Image/video extensions are not validated."
+  "Utiliser des URL absolues de moins de 2 048 caractères sur l’hôte du sitemap, un XML UTF-8 valide et des dates exactes. Les extensions images/vidéo ne sont pas validées.": "Use absolute URLs under 2,048 characters on the sitemap host, valid UTF-8 XML and accurate dates. Image/video extensions are not validated.",
+  ": … et ": ": … and ",
+  " autres occurrences non listées": " more occurrences not listed",
+  "Tableau limité à ": "Table limited to ",
+  " lignes sur ": " rows out of ",
+  " ; les totaux par code restent exacts.": "; per-code totals remain exact."
 }

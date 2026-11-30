@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fetchRobots,robotDecisions} from '../packages/core/robots.js';
-import {SitemapFiles} from '../gatherers/site-files-implementation.js';
+import {SitemapFiles, RobotsFile} from '../gatherers/site-files-implementation.js';
 import {SitemapFiles as SitemapFilesEn} from '../gatherers/en/site-files-implementation.js';
 import {gzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
@@ -310,4 +310,28 @@ test('Google checks: loc length, sitemap host, UTF-8, future lastmod, nested ind
     inspection: inspectSitemap(xml(entry(long, '<priority>1</priority><lastmod>2030-01-01</lastmod>')), page, {now})}], skipped: [], page: undefined}}})
     .details.items.filter(r => /\[[A-Z_]+\]/.test(r.observation)).map(r => [r.observation.match(/\[([A-Z_]+)\]/)[1], r.priority]));
   assert.deepEqual(priorities, {LOC_TOO_LONG: 'Error', LASTMOD_IN_FUTURE: 'Review', GOOGLE_IGNORES_CHANGEFREQ_PRIORITY: 'Information'});
+});
+
+test('report tables keep a few examples per code followed by an exact “and N more” row, with a truthful warning', async () => {
+  const body = xml(Array.from({length: 1000}, (_, i) => entry(i % 2 ? page : `${page}?p=${i}`, '<lastmod>bad</lastmod>')).join(''));
+  const files = await collectSiteFiles(page, {state: 'absent'}, async url => url.endsWith('/sitemap.xml') ? new Response(body) : new Response('', {status: 404}), {includeLlms: false});
+  for (const [Audit, more] of [[SitemapFiles, n => `: … et ${n} autres occurrences non listées`], [SitemapFilesEn, n => `: … and ${n} more occurrences not listed`]]) {
+    const result = Audit.audit({SeoGeoPage: {files}});
+    const rows = result.details.items, byCode = code => rows.filter(r => r.observation.includes(`[${code}]`));
+    assert.equal(byCode('DUPLICATE_LOC').length, 6); assert.ok(byCode('DUPLICATE_LOC').at(-1).observation.endsWith(more(499 - 5)));
+    assert.equal(byCode('INVALID_LASTMOD_FORMAT').length, 6); assert.ok(byCode('INVALID_LASTMOD_FORMAT').at(-1).observation.endsWith(more(1000 - 5)));
+    assert.ok(rows.length < 30); assert.equal(result.warnings, undefined);
+  }
+  const robots = RobotsFile.audit({SeoGeoPage: {robots: {url: origin + '/robots.txt', state: 'ok', status: 200},
+    files: {robots: inspectRobots(Array.from({length: 300}, (_, i) => `bad line ${i}`).join('\n')), sitemaps: [], skipped: []}}});
+  assert.equal(robots.details.items.length, 1 + 6); assert.match(robots.details.items.at(-1).observation, /295 autres/);
+  // Plus de 200 lignes même après regroupement : avertissement exact et Périmètre conservé.
+  const many = {...files, page: undefined, skipped: [], sitemaps: Array.from({length: 40}, (_, i) => ({url: `${origin}/s${i}.xml`, state: 'ok',
+    inspection: inspectSitemap(xml(entry('/rel', '<lastmod>bad</lastmod>') + entry(page + '#x') + entry(page + '#x') + entry('https://example.com/a', '<lastmod>2999-01-01</lastmod>')), page)}))};
+  for (const [Audit, warning, scope] of [[SitemapFiles, /^Tableau limité à 200 lignes sur \d+ ; les totaux par code restent exacts\.$/, 'Périmètre'],
+    [SitemapFilesEn, /^Table limited to 200 rows out of \d+; per-code totals remain exact\.$/, 'Scope']]) {
+    const result = Audit.audit({SeoGeoPage: {files: many}});
+    assert.equal(result.details.items.length, 200); assert.match(result.warnings[0], warning);
+    assert.equal(result.details.items.at(-1).element, scope);
+  }
 });
