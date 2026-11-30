@@ -35,6 +35,7 @@ const labels = {
   "MULTIPLE_H1": "Multiple H1 headings",
   "TOOL_CRAWL_LIMIT": "File count or depth limit reached",
   "TIME_BUDGET": "Global time budget for sitemap collection exhausted",
+  "REQUEST_LIMIT": "Per-audit request cap reached: file not attempted, unverified",
   "LOC_TOO_LONG": "loc URL longer than 2,048 characters",
   "LOC_OUTSIDE_SITEMAP_HOST": "URL outside the sitemap host (different host, protocol or port)",
   "NOT_UTF8": "Encoding other than UTF-8 (XML declaration or invalid bytes)",
@@ -99,6 +100,9 @@ export class RobotsFile extends Audit {
       "Fix malformed directives. Google ignores, among others, noindex, crawl-delay and host in robots.txt.", "Review", references.robots)));
     for (const d of files.robots.declarations) items.push(row(`robots.txt:${d.line}`, d.value,
       "Declare an absolute sitemap URL. Cross-origin declarations require separate verification.", d.url ? "Information" : "Review", references.robots));
+    const omitted = (files.robots.declarationCount ?? 0) - files.robots.declarations.length;
+    if (omitted > 0) items.push(row('robots.txt', `… and ${omitted} more Sitemap declarations not read`,
+      "Only the first Sitemap declarations are followed by this check; group sitemaps in an index file.", "Unverified", references.robots));
     return finish(items);
   }
 }
@@ -106,7 +110,7 @@ export class SitemapFiles extends Audit {
   static get meta() { return {id: 'seo-sitemap-files', title: "XML sitemaps: discovery, structure and URLs",
     description: "Explores robots.txt Sitemap declarations, /sitemap.xml and /sitemaps.xml, including indexes and gzip. " +
       "Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap. " +
-      "Bounded collection: 6 files read (2 in parallel), depth 1, same origin, 60 s in total; other files remain unverified. " +
+      "Bounded collection: 6 files read (2 in parallel), at most 12 requests, depth 1, same origin, 60 s in total; other files remain unverified. " +
       "[Google documentation](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).",
     scoreDisplayMode: 'informative', requiredArtifacts: ['SeoGeoPage']}; }
   static audit({SeoGeoPage: {files}}) {
@@ -140,7 +144,7 @@ export class SitemapFiles extends Audit {
         ? "Google accepts this cross-site submission. This check never downloads from another host: verify this sitemap in Search Console."
         : "Check this file separately: the audit covers only bounded collection on the same origin.", "Unverified")));
     items.push(row("Scope", "XML urlset/sitemapindex; content URLs are not crawled",
-      `Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap; at most ${limits.files} files read per audit, same origin only.`));
+      `Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap; at most ${limits.requests} requests and ${limits.files} files read per audit, same origin only.`));
     return finish(items, true);
   }
 }

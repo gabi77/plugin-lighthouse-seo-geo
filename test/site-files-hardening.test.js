@@ -1,0 +1,70 @@
+// Correctifs 0.7.1 : chaque test ci-dessous échoue sur la v0.7.0.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {gzipSync} from 'node:zlib';
+import {readFileSync} from 'node:fs';
+import {SitemapFiles, RobotsFile} from '../gatherers/site-files-implementation.js';
+import {SitemapFiles as SitemapFilesEn, RobotsFile as RobotsFileEn} from '../gatherers/en/site-files-implementation.js';
+import {inspectSitemap, createSitemapInspector, fetchSitemap, collectSiteFiles, FILE_LIMITS} from '../packages/core/site-files.js';
+import {crawlSite} from '../packages/core/site-crawl.js';
+
+const origin = 'https://example.com', page = origin + '/page';
+const xml = content => `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${content}</urlset>`;
+const entry = (url, rest = '') => `<url><loc>${url}</loc>${rest}</url>`;
+const indexOf = urls => '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => `<sitemap><loc>${u}</loc></sitemap>`).join('') + '</sitemapindex>';
+const robotsWith = urls => ({state: 'ok', body: 'User-agent: *\n' + urls.map(u => `Sitemap: ${u}`).join('\n')});
+const rows = (Audit, files) => Audit.audit({SeoGeoPage: {files}}).details.items;
+const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+
+// 1. Plafond de requêtes
+test('3,000 dead Sitemap lines in robots.txt produce at most 12 requests, never reported as absent beyond them', async () => {
+  let requests = 0;
+  const dead = Array.from({length: 3000}, (_, i) => `${origin}/dead-${i}.xml`);
+  const files = await collectSiteFiles(page, robotsWith(dead), async () => { requests++; return new Response('', {status: 404}); });
+  assert.ok(requests <= 12, `${requests} requêtes`);
+  assert.equal(FILE_LIMITS.requests, 12);
+  assert.equal(files.sitemaps.filter(s => s.state === 'absent').length, files.sitemaps.length);
+  assert.ok(files.sitemaps.length <= 12);
+  assert.ok(files.skipped.length > 0 && files.skipped.every(s => s.reason === 'REQUEST_LIMIT'));
+  assert.equal(files.robots.declarationCount, 3000);
+  assert.equal(files.page.read, 0); assert.equal(files.page.known, 3000 + 2 - files.sitemaps.length);
+  for (const [Audit, scope, status] of [[SitemapFiles, /au plus 12 requêtes/, 'Non vérifié'], [SitemapFilesEn, /at most 12 requests/, 'Unverified']]) {
+    const items = rows(Audit, files);
+    assert.match(items.at(-1).correction, scope);
+    const untried = items.filter(r => r.element.startsWith(origin + '/dead-') && /REQUEST_LIMIT/.test(r.observation));
+    assert.ok(untried.length && untried.every(r => r.priority === status), 'URL non tentées : non vérifiées');
+  }
+});
+test('404s, refused redirects, allowed redirects and valid files all count toward the request cap', async () => {
+  const seen = [];
+  const declared = Array.from({length: 20}, (_, i) => `${origin}/s${i}.xml`);
+  const files = await collectSiteFiles(page, robotsWith(declared), async url => {
+    seen.push(url);
+    const i = Number(url.match(/\/s(\d+)\.xml/)?.[1] ?? -1);
+    if (url.endsWith('/llms.txt') || i < 0) return new Response('', {status: 404});
+    if (url.endsWith('-moved.xml')) return new Response(xml(entry(page)));
+    if (i % 4 === 0) return new Response('', {status: 404});
+    if (i % 4 === 1) return new Response(null, {status: 302, headers: {location: 'https://other.example/x.xml'}});
+    if (i % 4 === 2) return new Response(null, {status: 301, headers: {location: `${origin}/s${i}-moved.xml`}});
+    return new Response(xml(entry(origin + '/other')));
+  }, {limits: {...FILE_LIMITS, files: 100}});
+  assert.ok(seen.length <= 12, `${seen.length} requêtes`);
+  assert.ok(seen.some(u => u.endsWith('-moved.xml')), 'les redirections suivies sont comptées');
+  assert.ok(files.skipped.some(s => s.reason === 'REQUEST_LIMIT'));
+});
+test('robots.txt: at most 50 Sitemap declarations are read, then an “and N more” row', async () => {
+  const declared = Array.from({length: 60}, (_, i) => `${origin}/m${i}.xml`);
+  const fetched = new Set();
+  const files = await collectSiteFiles(page, robotsWith(declared), async url => { fetched.add(url); return new Response('', {status: 404}); },
+    {includeLlms: false, limits: {...FILE_LIMITS, requests: 1000, files: 1000}});
+  assert.ok([...fetched].filter(u => declared.includes(u)).length <= 50);
+  assert.equal(files.robots.declarations.length, 50);
+  assert.equal(files.robots.declarationCount, 60);
+  assert.equal(files.page.known, 60 + 2 - files.sitemaps.length);
+  for (const [Audit, more] of [[RobotsFile, /… et 10 autres déclarations Sitemap non lues/], [RobotsFileEn, /… and 10 more Sitemap declarations not read/]]) {
+    const items = Audit.audit({SeoGeoPage: {robots: {url: origin + '/robots.txt', state: 'ok', status: 200}, files}}).details.items;
+    assert.match(items.at(-1).observation, more);
+  }
+});
+

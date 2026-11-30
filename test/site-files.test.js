@@ -171,7 +171,7 @@ test('Google size and entry limits are reported as errors in French and English,
   const body = xml(Array.from({length: 40}, (_, i) => entry(`${page}${i}`)).join(''));
   const files = await collectSiteFiles(page, {state: 'absent'}, async url => url.endsWith('/sitemap.xml') ? new Response(gzipSync(body)) : new Response('', {status: 404}),
     {includeLlms: false, limits: small});
-  for (const [Audit, error, scope] of [[SitemapFiles, 'Erreur', /au plus 6 fichiers lus par audit, même origine/], [SitemapFilesEn, 'Error', /at most 6 files read per audit, same origin/]]) {
+  for (const [Audit, error, scope] of [[SitemapFiles, 'Erreur', /au plus 12 requêtes et 6 fichiers lus par audit, même origine/], [SitemapFilesEn, 'Error', /at most 12 requests and 6 files read per audit, same origin/]]) {
     const rows = Audit.audit({SeoGeoPage: {files}}).details.items;
     const finding = rows.find(r => r.observation.includes('[GOOGLE_SIZE_LIMIT]'));
     assert.equal(finding.priority, error);
