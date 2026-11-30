@@ -254,8 +254,26 @@ export function childPriority(childUrl, pageUrl) {
 }
 const MAX_CAPTURE = 4096; // texte conservé par balise : une balise géante ne grossit pas la mémoire
 const shown = value => typeof value === 'string' && value.length > 300 ? value.slice(0, 300) + '…' : value;
-// Empreinte de 96 bits : détecte les doublons sans garder 50 000 URL complètes.
-const fingerprint = url => createHash('sha1').update(url).digest('base64').slice(0, 16);
+// Ensemble d'empreintes de 64 bits à adressage ouvert, de taille fixe : 1 Mo pour
+// 50 000 entrées (taux de remplissage < 0,4), au lieu de 3 à 4 Mo pour un Set de
+// chaînes. Collision entre deux URL distinctes : probabilité ≈ 7·10⁻¹¹ à 50 000 entrées.
+function fingerprintSet(capacity) {
+  let slots = 1; while (slots < capacity * 2.5) slots *= 2;
+  const table = new Uint32Array(slots * 2), mask = slots - 1;
+  let size = 0;
+  return {
+    get size() { return size; },
+    // Renvoie true si l'URL était déjà présente ; sinon l'ajoute tant qu'il reste de la place.
+    seen(url) {
+      const digest = createHash('sha1').update(url).digest();
+      const hi = digest.readUInt32LE(0), lo = digest.readUInt32LE(4) || 1; // 0 marque une case vide
+      for (let i = hi & mask; ; i = (i + 1) & mask) {
+        if (table[i * 2 + 1] === 0) { if (size < capacity) { table[i * 2] = hi; table[i * 2 + 1] = lo; size++; } return false; }
+        if (table[i * 2] === hi && table[i * 2 + 1] === lo) return true;
+      }
+    },
+  };
+}
 
 // Analyse incrémentale : chaque entrée est vérifiée puis oubliée. On ne garde que
 // des compteurs, des empreintes bornées, des exemples bornés par code et le
@@ -264,7 +282,8 @@ const fingerprint = url => createHash('sha1').update(url).digest('base64').slice
 // `now` : horloge injectable pour le contrôle des dates futures.
 export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMITS, depth: fileDepth = 0, now = Date.now()} = {}) {
   const parser = new SaxesParser({xmlns: true});
-  const examples = [], issueCounts = {}, seen = new Set(), children = [];
+  const examples = [], issueCounts = {}, children = [];
+  let seen; // alloué à la première URL valide
   const target = pageUrl && normalizeUrl(pageUrl), variants = pageUrl ? pageVariants(pageUrl) : new Map();
   const sitemapOrigin = sitemapUrl && new URL(sitemapUrl).origin;
   let root, current, capture, content = '', contentLength = 0, error, depth = 0, entryCount = 0, childCount = 0, ignoredTags = 0;
@@ -296,9 +315,8 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
     else {
       if (new URL(url).hash) issue('LOC_HAS_FRAGMENT', {line: entry.line, value: url});
       if (sitemapOrigin && new URL(url).origin !== sitemapOrigin) issue('LOC_OUTSIDE_SITEMAP_HOST', {line: entry.line, value: url});
-      const key = fingerprint(url);
-      if (seen.has(key)) issue('DUPLICATE_LOC', {line: entry.line, value: url});
-      else if (seen.size < limits.entries) seen.add(key);
+      seen ??= fingerprintSet(limits.entries);
+      if (seen.seen(url)) issue('DUPLICATE_LOC', {line: entry.line, value: url});
       if (root.local === 'urlset' && target) {
         const normalized = normalizeUrl(url);
         if (normalized === target) pageListed = true;
