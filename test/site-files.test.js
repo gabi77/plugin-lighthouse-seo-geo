@@ -179,3 +179,46 @@ test('Google size and entry limits are reported as errors in French and English,
     assert.match(rows.at(-1).correction, scope);
   }
 });
+
+const indexOf = urls => '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => `<sitemap><loc>${u}</loc></sitemap>`).join('') + '</sitemapindex>';
+const stalled = () => new Response(new ReadableStream({start(c) { c.enqueue(new TextEncoder().encode('<urlset')); }}));
+test('a 404 or HTTP error does not consume a file slot; only files actually read count', async () => {
+  const children = Array.from({length: 12}, (_, i) => `${origin}/c${i}.xml`);
+  const r = await collectSiteFiles(page, {state: 'absent'}, async url => {
+    if (url.endsWith('/sitemap.xml')) return new Response(indexOf(children));
+    if (url.endsWith('/sitemaps.xml') || /\/c[0-2]\.xml$/.test(url)) return new Response('', {status: 404});
+    if (/\/c3\.xml$/.test(url)) return new Response('', {status: 503});
+    return new Response(xml(entry(page)));
+  }, {includeLlms: false});
+  assert.equal(r.sitemaps.filter(s => s.read).length, FILE_LIMITS.files);
+  assert.equal(r.sitemaps.filter(s => s.state === 'ok').length, FILE_LIMITS.files);
+  assert.ok(r.sitemaps.some(s => s.url.endsWith('/sitemaps.xml') && s.state === 'absent' && !s.read));
+  assert.ok(r.skipped.every(s => s.reason === 'TOOL_CRAWL_LIMIT'));
+});
+test('files are read in parallel, at most two at a time, and reported in launch order', async () => {
+  let running = 0, peak = 0;
+  const children = Array.from({length: 5}, (_, i) => `${origin}/c${i}.xml`);
+  const r = await collectSiteFiles(page, {state: 'absent'}, async url => {
+    running++; peak = Math.max(peak, running);
+    await new Promise(resolve => setTimeout(resolve, url.endsWith('c0.xml') ? 30 : 5));
+    running--;
+    return url.endsWith('/sitemap.xml') ? new Response(indexOf(children)) : new Response(xml(entry(page)));
+  }, {includeLlms: false});
+  assert.equal(peak, FILE_LIMITS.concurrency);
+  assert.deepEqual(r.sitemaps.map(s => s.url.split('/').at(-1)), ['sitemap.xml', 'sitemaps.xml', 'c0.xml', 'c1.xml', 'c2.xml', 'c3.xml']);
+});
+test('a global time budget bounds sitemap collection; a per-request inactivity timeout bounds each file', async () => {
+  const started = Date.now();
+  const r = await collectSiteFiles(page, {state: 'ok', body: 'Sitemap: https://example.com/a.xml\nSitemap: https://example.com/b.xml\nSitemap: https://example.com/c.xml'},
+    async () => stalled(), {includeLlms: false, limits: {...FILE_LIMITS, budgetMs: 80, requestTimeoutMs: 10000}});
+  assert.ok(Date.now() - started < 2000);
+  assert.equal(r.budgetExhausted, true);
+  assert.deepEqual(r.sitemaps.map(s => s.reason), ['TIME_BUDGET', 'TIME_BUDGET']);
+  assert.ok(r.skipped.length >= 1 && r.skipped.every(s => s.reason === 'TIME_BUDGET'));
+  const slow = await fetchSitemap(origin + '/s.xml', origin, async () => stalled(), {pageUrl: page, limits: {...FILE_LIMITS, requestTimeoutMs: 30}});
+  assert.equal(slow.reason, 'TIMEOUT');
+  const noHeaders = await fetchSitemap(origin + '/s.xml', origin, () => new Promise(() => {}), {pageUrl: page, limits: {...FILE_LIMITS, requestTimeoutMs: 30}});
+  assert.equal(noHeaders.reason, 'TIMEOUT'); assert.equal(noHeaders.read, undefined);
+  for (const [Audit, text] of [[SitemapFiles, /Budget de temps global/], [SitemapFilesEn, /Global time budget/]])
+    assert.match(Audit.audit({SeoGeoPage: {files: r}}).details.items.map(i => i.observation).join('\n'), text);
+});

@@ -448,7 +448,8 @@
   "Plus de 50 000 entrées (limite Google)": "More than 50,000 entries (Google limit)",
   "Plus de 50 Mo (52 428 800 octets) une fois décompressé (limite Google) ; lecture arrêtée à la limite": "More than 50 MB (52,428,800 bytes) uncompressed (Google limit); reading stopped at the limit",
   "Limites Google appliquées : 50 000 entrées et 50 Mo non compressés par sitemap. ": "Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap. ",
-  "Collecte bornée : 6 fichiers lus, profondeur 1, même origine ; les autres restent non vérifiés. ": "Bounded collection: 6 files read, depth 1, same origin; other files remain unverified. ",
   "Limites Google appliquées : 50 000 entrées et 50 Mo non compressés par sitemap ; au plus ": "Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap; at most ",
-  " fichiers lus par audit, même origine uniquement.": " files read per audit, same origin only."
+  " fichiers lus par audit, même origine uniquement.": " files read per audit, same origin only.",
+  "Collecte bornée : 6 fichiers lus (2 en parallèle), profondeur 1, même origine, 60 s au total ; les autres restent non vérifiés. ": "Bounded collection: 6 files read (2 in parallel), depth 1, same origin, 60 s in total; other files remain unverified. ",
+  "Budget de temps global de la collecte des sitemaps épuisé": "Global time budget for sitemap collection exhausted"
 }

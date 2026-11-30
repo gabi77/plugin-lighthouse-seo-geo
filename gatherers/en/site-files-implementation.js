@@ -33,7 +33,8 @@ const labels = {
   "LINK_NOT_HTTP_URL": "Link destination is not HTTP(S)",
   "MISSING_LEADING_H1": "Missing initial H1 heading",
   "MULTIPLE_H1": "Multiple H1 headings",
-  "TOOL_CRAWL_LIMIT": "File count or depth limit reached"
+  "TOOL_CRAWL_LIMIT": "File count or depth limit reached",
+  "TIME_BUDGET": "Global time budget for sitemap collection exhausted"
 };
 const label = code => labels[code] ? `${labels[code]} [${code}]` : code;
 // Dépassements des limites Google : vrais constats, et non une limite de l'outil.
@@ -70,7 +71,7 @@ export class SitemapFiles extends Audit {
   static get meta() { return {id: 'seo-sitemap-files', title: "XML sitemaps: discovery, structure and URLs",
     description: "Explores robots.txt Sitemap declarations, /sitemap.xml and /sitemaps.xml, including indexes and gzip. " +
       "Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap. " +
-      "Bounded collection: 6 files read, depth 1, same origin; other files remain unverified. " +
+      "Bounded collection: 6 files read (2 in parallel), depth 1, same origin, 60 s in total; other files remain unverified. " +
       "[Google documentation](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).",
     scoreDisplayMode: 'informative', requiredArtifacts: ['SeoGeoPage']}; }
   static audit({SeoGeoPage: {files}}) {

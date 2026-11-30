@@ -14,7 +14,15 @@ export const FILE_LIMITS = Object.freeze({
   transferBytes: GOOGLE_SITEMAP_LIMITS.bytes, // octets reçus (compressés) par sitemap : borne de l'outil
   entries: GOOGLE_SITEMAP_LIMITS.entries,
   textBytes: 2 * MiB, // llms.txt : hors règle des sitemaps
-  timeoutMs: 8000, files: 6, depth: 1, redirects: 5,
+  // Budget global de la collecte des sitemaps. 50 Mo à 20 Mbit/s ≈ 21 s : 60 s
+  // permettent de lire un fichier maximal et plusieurs fichiers courants (souvent
+  // gzip, 5 à 10 fois plus petits), sans rallonger indéfiniment l'audit.
+  budgetMs: 60000,
+  // Délai d'inactivité par requête : pas d'en-têtes ni d'octets pendant 15 s.
+  requestTimeoutMs: 15000,
+  files: 6, depth: 1, redirects: 5,
+  concurrency: 2, // fichiers lus en parallèle ; 2 × 3 audits par conteneur reste raisonnable
+  childCandidates: 50, // URL enfants d'un index gardées comme candidates (les 404 ne consomment pas de quota)
   examplesPerCode: 5, // exemples conservés par code de problème ; les autres sont seulement comptés
 });
 const absoluteHttp = value => {
@@ -25,11 +33,12 @@ const looksLikeHtml = (text, contentType) => /text\/html/i.test(contentType || '
 
 // Suit au plus `redirects` redirections, sur la même origine et sans identifiants.
 // Renvoie {url, response} pour un 200, sinon le résultat final (corps annulé).
-async function openFile(requestedUrl, origin, fetcher, limits, signal, accept) {
+async function openFile(requestedUrl, origin, fetcher, limits, signal, accept, onResponse = () => {}) {
   let url = absoluteHttp(requestedUrl);
   if (!url || new URL(url).origin !== origin) return {url: requestedUrl, state: 'unknown', reason: 'OUTSIDE_ORIGIN'};
   for (let hop = 0; hop <= limits.redirects; hop++) {
-    const response = await fetcher(url, {redirect: 'manual', signal, headers: {'User-Agent': userAgent('site-files'), Accept: accept}});
+    const response = await untilAbort(fetcher(url, {redirect: 'manual', signal, headers: {'User-Agent': userAgent('site-files'), Accept: accept}}), signal);
+    onResponse();
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get('location');
       await response.body?.cancel();
@@ -44,13 +53,31 @@ async function openFile(requestedUrl, origin, fetcher, limits, signal, accept) {
   }
   return {url, state: 'unknown', reason: 'REDIRECT_LIMIT'};
 }
-const failure = (url, error) => ({url, state: 'unknown', reason: error.name === 'TimeoutError' ? 'TIMEOUT' : 'NETWORK_DECODE_OR_DECOMPRESSION_ERROR'});
+const failure = (url, error, budget) => ({url, state: 'unknown',
+  reason: budget?.aborted ? 'TIME_BUDGET' : error.name === 'TimeoutError' ? 'TIMEOUT' : 'NETWORK_DECODE_OR_DECOMPRESSION_ERROR'});
+
+// Une promesse qui échoue dès que le signal est levé, même si le fetcher l'ignore.
+function untilAbort(promise, signal) {
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, {once: true});
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+// Délai d'inactivité réarmé à chaque octet reçu, combiné au budget global.
+function inactivity(ms, budget) {
+  const controller = new AbortController(); let timer;
+  const arm = () => { clearTimeout(timer); timer = setTimeout(() => controller.abort(new DOMException('inactivité', 'TimeoutError')), ms); };
+  arm();
+  return {signal: budget ? AbortSignal.any([budget, controller.signal]) : controller.signal, arm, stop: () => clearTimeout(timer)};
+}
 
 // Petits fichiers texte (llms.txt) : lecture bornée en mémoire.
 export async function fetchSiteFile(requestedUrl, origin, fetcher = fetch, {limits = FILE_LIMITS} = {}) {
   let url = requestedUrl;
   try {
-    const opened = await openFile(requestedUrl, origin, fetcher, limits, AbortSignal.timeout(limits.timeoutMs),
+    const opened = await openFile(requestedUrl, origin, fetcher, limits, AbortSignal.timeout(limits.requestTimeoutMs),
       'application/xml,text/plain,text/markdown,*/*;q=0.1');
     url = opened.url;
     if (!opened.response) return opened;
@@ -74,8 +101,10 @@ export async function fetchSiteFile(requestedUrl, origin, fetcher = fetch, {limi
 // signature (fichier .xml.gz) ; un Content-Encoding est déjà décodé par fetch.
 // Deux bornes distinctes : octets reçus (transferBytes, gzip seulement) et octets
 // décompressés (vérifiés par l'appelant contre sitemapBytes).
-async function decompressedChunks(body, limits, state) {
-  const source = body[Symbol.asyncIterator]();
+async function decompressedChunks(body, limits, state, watch) {
+  const iterator = body[Symbol.asyncIterator]();
+  const source = {next: async () => { const r = await untilAbort(iterator.next(), watch.signal); watch.arm(); return r; },
+    return: () => iterator.return?.()};
   const head = []; let headBytes = 0;
   while (headBytes < 2) {
     const {value, done} = await source.next();
@@ -86,29 +115,34 @@ async function decompressedChunks(body, limits, state) {
   state.gzip = first[0] === 0x1f && first[1] === 0x8b;
   state.transfer = first.byteLength;
   const received = (async function* () {
-    if (first.byteLength) yield first;
-    for (let r = await source.next(); !r.done; r = await source.next()) {
-      state.transfer += r.value.byteLength;
-      if (state.gzip && state.transfer > limits.transferBytes) throw Object.assign(new Error('transfer limit'), {name: 'TransferLimit'});
-      yield r.value;
-    }
+    try {
+      if (first.byteLength) yield first;
+      for (let r = await source.next(); !r.done; r = await source.next()) {
+        state.transfer += r.value.byteLength;
+        if (state.gzip && state.transfer > limits.transferBytes) throw Object.assign(new Error('transfer limit'), {name: 'TransferLimit'});
+        yield r.value;
+      }
+    } finally { source.return()?.catch?.(() => {}); } // sans attendre : une lecture bloquée ne doit pas bloquer l'arrêt
   })();
   if (state.gzip && state.transfer > limits.transferBytes) throw Object.assign(new Error('transfer limit'), {name: 'TransferLimit'});
   return state.gzip ? ReadableStream.from(received).pipeThrough(new DecompressionStream('gzip')) : received;
 }
 
 // Sitemap lu en flux : le parseur reçoit chaque morceau décodé, rien n'est concaténé.
-export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageUrl, limits = FILE_LIMITS, depth = 0} = {}) {
+// `read` indique qu'un corps 200 a été lu : seuls ces fichiers consomment le quota.
+export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageUrl, limits = FILE_LIMITS, depth = 0, budget} = {}) {
   let url = requestedUrl;
   const state = {};
+  const watch = inactivity(limits.requestTimeoutMs, budget);
   try {
-    const opened = await openFile(requestedUrl, origin, fetcher, limits, AbortSignal.timeout(limits.timeoutMs),
-      'application/xml,text/xml,application/gzip,*/*;q=0.1');
+    const opened = await openFile(requestedUrl, origin, fetcher, limits, watch.signal,
+      'application/xml,text/xml,application/gzip,*/*;q=0.1', watch.arm);
     url = opened.url;
     if (!opened.response) return opened;
     const {response} = opened;
     const contentType = response.headers.get('content-type') || '';
     if (looksLikeHtml('', contentType)) { await response.body?.cancel(); return {url, state: 'unknown', reason: 'HTML_OR_CHALLENGE'}; }
+    state.read = true;
     const inspector = createSitemapInspector({pageUrl, sitemapUrl: url, limits, depth});
     const decoder = new TextDecoder('utf-8', {fatal: true});
     let bytes = 0, head = '', sniffed = false, overLimit = false;
@@ -119,7 +153,7 @@ export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageU
       sniffed = true;
       if (!looksLikeHtml(head, '')) inspector.write(head);
     };
-    for await (const chunk of await decompressedChunks(response.body || [], limits, state)) {
+    for await (const chunk of await decompressedChunks(response.body || [], limits, state, watch)) {
       const room = limits.sitemapBytes - bytes;
       bytes += chunk.byteLength;
       // Le morceau qui franchit la limite est analysé jusqu'à elle, jamais au-delà.
@@ -131,14 +165,14 @@ export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageU
     // À la limite, un caractère UTF-8 coupé n'est pas vidé du décodeur : il est ignoré.
     if (!overLimit && !inspector.stopped) feed(decoder.decode());
     if (!sniffed) { sniffed = true; if (!looksLikeHtml(head, '')) inspector.write(head); }
-    if (looksLikeHtml(head, '')) return {url, state: 'unknown', reason: 'HTML_OR_CHALLENGE'};
+    if (looksLikeHtml(head, '')) return {url, state: 'unknown', reason: 'HTML_OR_CHALLENGE', read: true};
     const inspection = overLimit ? inspector.truncate('GOOGLE_SIZE_LIMIT', limits.sitemapBytes) : inspector.end();
     return {url, state: 'ok', status: 200, bytes: Math.min(bytes, limits.sitemapBytes), transferBytes: state.transfer, gzip: state.gzip,
-      contentType, inspection};
+      contentType, inspection, read: true};
   } catch (error) {
-    if (error.name === 'TransferLimit') return {url, state: 'unknown', reason: 'TOOL_SIZE_LIMIT', gzip: true};
-    return failure(url, error);
-  }
+    if (error.name === 'TransferLimit') return {url, state: 'unknown', reason: 'TOOL_SIZE_LIMIT', gzip: true, read: true};
+    return {...failure(url, error, budget), ...(state.read ? {read: true} : {})};
+  } finally { watch.stop(); }
 }
 
 export function inspectRobots(body) {
@@ -204,7 +238,7 @@ export function createSitemapInspector({pageUrl, limits = FILE_LIMITS} = {}) {
       else if (seen.size < limits.entries) seen.add(key);
       if (url === target) pageListed = true;
       // Index : seules les premières URL enfants servent (quota de fichiers) ; les autres sont comptées.
-      if (root.local === 'sitemapindex' && children.length < limits.files) children.push(url);
+      if (root.local === 'sitemapindex' && children.length < limits.childCandidates) children.push(url);
     }
     if (entry.lastmod !== undefined && !validDate(entry.lastmod)) issue('INVALID_LASTMOD_FORMAT', {line: entry.line, value: entry.lastmod});
   };
@@ -291,26 +325,40 @@ export function nativeLlmsFile(pageUrl, artifact) {
   return {url, state: 'ok', inspection: inspectLlms(content, url)};
 }
 
+// Lecture parallèle bornée (limits.concurrency) dans un budget de temps global.
+// Le quota limits.files ne compte que les fichiers réellement lus : un 404, une
+// erreur HTTP ou une redirection refusée libèrent leur emplacement.
 export async function collectSiteFiles(pageUrl, robots, fetcher = fetch, {includeLlms = true, limits = FILE_LIMITS} = {}) {
   const origin = new URL(pageUrl).origin;
   const robotInspection = robots.state === 'ok' ? inspectRobots(robots.body) : {declarations: [], issues: []};
   const queue = [...robotInspection.declarations.filter(d => d.url).map(d => ({url: d.url, depth: 0, source: 'robots.txt'})),
     ...['/sitemap.xml', '/sitemaps.xml'].map(path => ({url: origin + path, depth: 0, source: 'conventional-path'}))];
-  const sitemaps = [], skipped = [], seen = new Set(); let fetched = 0;
+  const results = [], skipped = [], seen = new Set(), active = new Set();
+  const budget = AbortSignal.timeout(limits.budgetMs);
   const llmsPromise = includeLlms ? fetchSiteFile(origin + '/llms.txt', origin, fetcher, {limits}) : null;
-  while (queue.length) {
-    const item = queue.shift();
-    if (seen.has(item.url)) continue;
-    seen.add(item.url);
-    if (new URL(item.url).origin !== origin || fetched >= limits.files || item.depth > limits.depth) {
-      skipped.push({...item, reason: new URL(item.url).origin !== origin ? 'OUTSIDE_ORIGIN' : 'TOOL_CRAWL_LIMIT'}); continue;
+  let reserved = 0; // fichiers lus + lectures en cours
+  const skip = (item, reason) => { if (!seen.has(item.url)) { seen.add(item.url); skipped.push({...item, reason}); } };
+  while (true) {
+    while (active.size < limits.concurrency && queue.length && reserved < limits.files && !budget.aborted) {
+      const item = queue.shift();
+      if (seen.has(item.url)) continue;
+      if (new URL(item.url).origin !== origin) { skip(item, 'OUTSIDE_ORIGIN'); continue; }
+      if (item.depth > limits.depth) { skip(item, 'TOOL_CRAWL_LIMIT'); continue; }
+      seen.add(item.url);
+      reserved++;
+      const slot = results.push(null) - 1; // ordre du rapport = ordre de lancement, pas d'arrivée
+      const task = fetchSitemap(item.url, origin, fetcher, {pageUrl, limits, depth: item.depth, budget}).then(file => {
+        results[slot] = {...item, ...file};
+        if (!file.read) reserved--;
+        if (file.inspection?.kind === 'sitemapindex') for (const child of file.inspection.children || []) queue.push({url: child, depth: item.depth + 1, source: item.url});
+      }).finally(() => active.delete(task));
+      active.add(task);
     }
-    fetched++;
-    const file = await fetchSitemap(item.url, origin, fetcher, {pageUrl, limits, depth: item.depth});
-    sitemaps.push({...item, ...file});
-    if (file.inspection?.kind === 'sitemapindex') for (const child of file.inspection.children || []) queue.push({url: child, depth: item.depth + 1, source: item.url});
+    if (!active.size) break;
+    await Promise.race(active);
   }
+  for (const item of queue) skip(item, budget.aborted ? 'TIME_BUDGET' : 'TOOL_CRAWL_LIMIT');
   const llms = await llmsPromise;
-  return {robots: robotInspection, sitemaps, skipped, limits,
+  return {robots: robotInspection, sitemaps: results, skipped, limits, ...(budget.aborted ? {budgetExhausted: true} : {}),
     llms: llms && {...llms, body: undefined, inspection: llms.state === 'ok' ? inspectLlms(llms.body, llms.url) : undefined}};
 }
