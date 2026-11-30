@@ -68,3 +68,22 @@ test('robots.txt: at most 50 Sitemap declarations are read, then an “and N mor
   }
 });
 
+// 2. Connexion fermée à tout arrêt anticipé
+test('the connection is closed within 500 ms when a read stops early on a stalled server, gzip or not', async () => {
+  const plain = xml(Array.from({length: 400}, (_, i) => entry(`http://127.0.0.1/p${i}`)).join(''));
+  for (const [path, body, gzip] of [['/sitemap.xml.gz', gzipSync(plain), true], ['/sitemap.xml', plain, false]]) {
+    let closedAt;
+    const server = http.createServer((req, res) => { res.writeHead(200, {'content-type': 'application/xml'}); res.write(body); /* le serveur cale */ });
+    server.on('connection', socket => socket.on('close', () => { closedAt = Date.now(); }));
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    try {
+      const r = await fetchSitemap(base + path, base, fetch, {limits: {...FILE_LIMITS, sitemapBytes: 2000, requestTimeoutMs: 10000}});
+      const returnedAt = Date.now();
+      assert.equal(r.gzip, gzip); assert.equal(r.inspection.issues.at(-1).code, 'GOOGLE_SIZE_LIMIT');
+      while (!closedAt && Date.now() - returnedAt < 1500) await new Promise(resolve => setTimeout(resolve, 20));
+      assert.ok(closedAt && closedAt - returnedAt < 500, closedAt ? `fermée après ${closedAt - returnedAt} ms` : `${path} : socket encore ouverte après 1,5 s`);
+    } finally { server.closeAllConnections(); server.close(); }
+  }
+});
+

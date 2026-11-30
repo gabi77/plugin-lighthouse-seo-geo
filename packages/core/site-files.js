@@ -110,10 +110,16 @@ export async function fetchSiteFile(requestedUrl, origin, fetcher = fetch, {limi
 // signature (fichier .xml.gz) ; un Content-Encoding est déjà décodé par fetch.
 // Deux bornes distinctes : octets reçus (transferBytes, gzip seulement) et octets
 // décompressés (vérifiés par l'appelant contre sitemapBytes).
+// Le lecteur du corps reste entre nos mains : state.cancel() l'annule même pendant
+// une lecture en attente (serveur qui cale), ce qui ferme la connexion aussitôt.
+// Un itérateur de flux, lui, attendrait la fin de la lecture en cours avant d'annuler.
 async function decompressedChunks(body, limits, state, watch) {
-  const iterator = body[Symbol.asyncIterator]();
-  const source = {next: async () => { const r = await untilAbort(iterator.next(), watch.signal); watch.arm(); return r; },
-    return: () => iterator.return?.()};
+  const reader = body?.getReader();
+  state.cancel = reason => { reader?.cancel(reason).catch(() => {}); };
+  const source = {next: async () => {
+    if (!reader) return {done: true};
+    const r = await untilAbort(reader.read(), watch.signal); watch.arm(); return r;
+  }};
   const head = []; let headBytes = 0;
   while (headBytes < 2) {
     const {value, done} = await source.next();
@@ -131,7 +137,7 @@ async function decompressedChunks(body, limits, state, watch) {
         if (state.gzip && state.transfer > limits.transferBytes) throw Object.assign(new Error('transfer limit'), {name: 'TransferLimit'});
         yield r.value;
       }
-    } finally { source.return()?.catch?.(() => {}); } // sans attendre : une lecture bloquée ne doit pas bloquer l'arrêt
+    } finally { state.cancel(); } // sans attendre : une lecture bloquée ne doit pas bloquer l'arrêt
   })();
   if (state.gzip && state.transfer > limits.transferBytes) throw Object.assign(new Error('transfer limit'), {name: 'TransferLimit'});
   return state.gzip ? ReadableStream.from(received).pipeThrough(new DecompressionStream('gzip')) : received;
@@ -164,7 +170,7 @@ export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageU
       sniffed = true;
       if (!looksLikeHtml(head, '')) inspector.write(head);
     };
-    for await (const chunk of await decompressedChunks(response.body || [], limits, state, watch)) {
+    for await (const chunk of await decompressedChunks(response.body, limits, state, watch)) {
       const room = limits.sitemapBytes - bytes;
       bytes += chunk.byteLength;
       // Le morceau qui franchit la limite est analysé jusqu'à elle, jamais au-delà.
@@ -184,7 +190,11 @@ export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageU
   } catch (error) {
     if (error.name === 'TransferLimit') return {url, state: 'unknown', reason: 'TOOL_SIZE_LIMIT', gzip: true, read: true};
     return {...failure(url, error, budget), ...(state.read ? {read: true} : {})};
-  } finally { watch.stop(); }
+  } finally {
+    // Tout arrêt (limite, HTML, analyse stoppée, erreur, délai) annule le corps : la
+    // socket est libérée sans attendre la fin d'une lecture bloquée.
+    watch.stop(); state.cancel?.(new Error('lecture arrêtée'));
+  }
 }
 
 // Au plus `maxDeclarations` déclarations Sitemap: gardées ; `declarationCount` les compte toutes.
