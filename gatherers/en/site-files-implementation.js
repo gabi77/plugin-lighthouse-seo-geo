@@ -35,6 +35,12 @@ const labels = {
   "MULTIPLE_H1": "Multiple H1 headings",
   "TOOL_CRAWL_LIMIT": "File count or depth limit reached",
   "TIME_BUDGET": "Global time budget for sitemap collection exhausted",
+  "LOC_TOO_LONG": "loc URL longer than 2,048 characters",
+  "LOC_OUTSIDE_SITEMAP_HOST": "URL outside the sitemap host (different host, protocol or port)",
+  "NOT_UTF8": "Encoding other than UTF-8 (XML declaration or invalid bytes)",
+  "LASTMOD_IN_FUTURE": "lastmod date in the future",
+  "NESTED_SITEMAP_INDEX": "Sitemap index listed in another index: nesting is not allowed, children not followed",
+  "GOOGLE_IGNORES_CHANGEFREQ_PRIORITY": "changefreq or priority tags, ignored by Google",
   "CROSS_SITE_ROBOTS_SITEMAP": "Sitemap on another host declared in robots.txt: accepted by Google, not checked for security reasons",
   "PAGE_LISTED_AS_VARIANT": "The audited page is listed under another URL; for Google, it is a distinct URL",
   "SCHEME": "http/https protocol",
@@ -43,7 +49,10 @@ const labels = {
 };
 const label = code => labels[code] ? `${labels[code]} [${code}]` : code;
 // Dépassements des limites Google : vrais constats, et non une limite de l'outil.
-const GOOGLE_LIMIT_CODES = new Set(['GOOGLE_SIZE_LIMIT', 'TOO_MANY_ENTRIES']);
+const GOOGLE_LIMIT_CODES = new Set(['GOOGLE_SIZE_LIMIT', 'TOO_MANY_ENTRIES', 'LOC_TOO_LONG', 'NOT_UTF8', 'NESTED_SITEMAP_INDEX']);
+const INFORMATION_CODES = new Set(['GOOGLE_IGNORES_CHANGEFREQ_PRIORITY']);
+const issuePriority = (inspection, code) => inspection.state === 'unknown' ? "Unverified" :
+  GOOGLE_LIMIT_CODES.has(code) ? "Error" : INFORMATION_CODES.has(code) ? "Information" : "Review";
 const stateLabel = state => ({ok: "Retrieved", absent: "Missing", unknown: "Unverified"}[state] || state);
 
 const references = {
@@ -88,8 +97,9 @@ export class SitemapFiles extends Audit {
         file.state === "absent" ? "Missing at this location; a sitemap may be declared elsewhere or submitted in Search Console." :
           "Check structure and listed URLs; target pages are not visited.", issue ? "Unverified" : "Information"));
       for (const item of p?.issues || []) items.push(row(`${file.url}:${item.line || '?'}`, `${label(item.code)}: ${item.value ?? ''}`,
-        "Use absolute URLs, valid XML and accurate dates. Image/video extensions are not validated.",
-        p.state === 'unknown' ? "Unverified" : GOOGLE_LIMIT_CODES.has(item.code) ? "Error" : "Review"));
+        INFORMATION_CODES.has(item.code) ? "These tags can stay: Google ignores them, without penalty." :
+          "Use absolute URLs under 2,048 characters on the sitemap host, valid UTF-8 XML and accurate dates. Image/video extensions are not validated.",
+        issuePriority(p, item.code)));
       if (p?.kind === 'urlset' && p.pageListed) items.push(row(file.url, "The audited page appears in this file",
         "Keep the exact canonical URL of the page in the sitemap."));
       if (p?.kind === 'sitemapindex') items.push(row(file.url, `Index: ${p.childCount} sitemaps declared, ${p.children.length} candidates kept`,

@@ -109,7 +109,7 @@ const chunked = (bytes, size = 7) => new Response(new ReadableStream({start(c) {
 const origin = 'https://example.com';
 const small = {...FILE_LIMITS, sitemapBytes: 1000, transferBytes: 1000};
 test('Google limits are 50,000 entries and 52,428,800 uncompressed bytes per sitemap', () => {
-  assert.deepEqual({...GOOGLE_SITEMAP_LIMITS}, {entries: 50000, bytes: 52428800});
+  assert.deepEqual({...GOOGLE_SITEMAP_LIMITS}, {entries: 50000, bytes: 52428800, locLength: 2048});
   assert.equal(FILE_LIMITS.sitemapBytes, 52428800); assert.equal(FILE_LIMITS.entries, 50000);
 });
 test('sitemap streaming survives chunk boundaries inside tags and multibyte characters', async () => {
@@ -274,4 +274,40 @@ test('a sitemap on another host declared in robots.txt is reported as unverified
     const row = Audit.audit({SeoGeoPage: {files}}).details.items.find(r => r.element === 'https://cdn.other.example/sitemap.xml');
     assert.match(row.observation, text); assert.equal(row.priorityCode, 'unverified');
   }
+});
+
+test('Google checks: loc length, sitemap host, UTF-8, future lastmod, nested index, ignored changefreq/priority', async () => {
+  const now = Date.parse('2026-11-30T12:00:00Z');
+  const codes = (body, options = {}) => inspectSitemap(body, page, {sitemapUrl: origin + '/sitemap.xml', now, ...options}).issues.map(i => i.code);
+  const long = origin + '/' + 'a'.repeat(2048 - origin.length);
+  assert.equal(long.length, 2049);
+  assert.deepEqual(codes(xml(entry(long.slice(0, 2048)))), []);
+  assert.deepEqual(codes(xml(entry(long))), ['LOC_TOO_LONG']);
+  assert.deepEqual(codes(xml(entry('https://cdn.example.com/page') + entry('http://example.com/page'))), ['LOC_OUTSIDE_SITEMAP_HOST', 'LOC_OUTSIDE_SITEMAP_HOST']);
+  assert.deepEqual(codes('<?xml version="1.0" encoding="ISO-8859-1"?>' + xml(entry(page))), ['NOT_UTF8']);
+  assert.deepEqual(codes('<?xml version="1.0" encoding="UTF-8"?>' + xml(entry(page))), []);
+  assert.deepEqual(codes(xml(entry(page, '<lastmod>2026-12-01</lastmod>') + entry(page + '2', '<lastmod>2026-12-02T00:00:01Z</lastmod>'))), ['LASTMOD_IN_FUTURE']);
+  const ignored = inspectSitemap(xml(entry(page, '<changefreq>daily</changefreq><priority>0.8</priority>') + entry(page + '2', '<priority>1</priority>')), page);
+  assert.deepEqual(ignored.issues, [{code: 'GOOGLE_IGNORES_CHANGEFREQ_PRIORITY', value: 2}]);
+  const nested = inspectSitemap(indexOf([origin + '/a.xml']), page, {depth: 1});
+  assert.deepEqual(nested.issues.map(i => i.code), ['NESTED_SITEMAP_INDEX']); assert.deepEqual(nested.children, []);
+  // Octets invalides (Latin-1 réel) : constat NOT_UTF8, pas une erreur réseau.
+  const latin1 = Buffer.concat([Buffer.from(xml(entry(page + '/caf')).slice(0, -21)), Buffer.from([0xe9]), Buffer.from('</loc></url></urlset>')]);
+  const r = await fetchSitemap(origin + '/sitemap.xml', origin, async () => new Response(latin1), {pageUrl: page});
+  assert.equal(r.state, 'ok'); assert.equal(r.inspection.state, 'invalid'); assert.equal(r.inspection.issues[0].code, 'NOT_UTF8');
+  // Un index imbriqué n'est pas suivi lors de la collecte.
+  const requests = [];
+  const files = await collectSiteFiles(page, {state: 'absent'}, async url => {
+    requests.push(url);
+    if (url.endsWith('/sitemap.xml')) return new Response(indexOf([origin + '/nested.xml']));
+    if (url.endsWith('/nested.xml')) return new Response(indexOf([origin + '/deep.xml']));
+    return new Response('', {status: 404});
+  }, {includeLlms: false, now});
+  assert.ok(!requests.some(u => u.endsWith('/deep.xml')));
+  const rows = SitemapFiles.audit({SeoGeoPage: {files}}).details.items;
+  assert.equal(rows.find(r => /NESTED_SITEMAP_INDEX/.test(r.observation)).priority, 'Erreur');
+  const priorities = Object.fromEntries(SitemapFilesEn.audit({SeoGeoPage: {files: {...files, sitemaps: [{url: origin + '/s.xml', state: 'ok',
+    inspection: inspectSitemap(xml(entry(long, '<priority>1</priority><lastmod>2030-01-01</lastmod>')), page, {now})}], skipped: [], page: undefined}}})
+    .details.items.filter(r => /\[[A-Z_]+\]/.test(r.observation)).map(r => [r.observation.match(/\[([A-Z_]+)\]/)[1], r.priority]));
+  assert.deepEqual(priorities, {LOC_TOO_LONG: 'Error', LASTMOD_IN_FUTURE: 'Review', GOOGLE_IGNORES_CHANGEFREQ_PRIORITY: 'Information'});
 });

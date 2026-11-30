@@ -7,7 +7,7 @@ import {userAgent} from './user-agent.js';
 const MiB = 1024 * 1024;
 // https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap
 // 50 Mo = 52 428 800 octets NON compressés ; avec gzip, la limite porte sur la taille décompressée.
-export const GOOGLE_SITEMAP_LIMITS = Object.freeze({entries: 50000, bytes: 50 * MiB});
+export const GOOGLE_SITEMAP_LIMITS = Object.freeze({entries: 50000, bytes: 50 * MiB, locLength: 2048});
 // Limites injectables (tests) : chaque fonction de collecte accepte {limits}.
 export const FILE_LIMITS = Object.freeze({
   sitemapBytes: GOOGLE_SITEMAP_LIMITS.bytes, // octets décompressés lus par sitemap : limite Google
@@ -23,6 +23,7 @@ export const FILE_LIMITS = Object.freeze({
   files: 6, depth: 1, redirects: 5,
   concurrency: 2, // fichiers lus en parallèle ; 2 × 3 audits par conteneur reste raisonnable
   childCandidates: 50, // URL enfants d'un index gardées comme candidates (les 404 ne consomment pas de quota)
+  locLength: GOOGLE_SITEMAP_LIMITS.locLength,
   examplesPerCode: 5, // exemples conservés par code de problème ; les autres sont seulement comptés
 });
 const absoluteHttp = value => {
@@ -130,7 +131,7 @@ async function decompressedChunks(body, limits, state, watch) {
 
 // Sitemap lu en flux : le parseur reçoit chaque morceau décodé, rien n'est concaténé.
 // `read` indique qu'un corps 200 a été lu : seuls ces fichiers consomment le quota.
-export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageUrl, limits = FILE_LIMITS, depth = 0, budget} = {}) {
+export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageUrl, limits = FILE_LIMITS, depth = 0, budget, now} = {}) {
   let url = requestedUrl;
   const state = {};
   const watch = inactivity(limits.requestTimeoutMs, budget);
@@ -143,9 +144,11 @@ export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageU
     const contentType = response.headers.get('content-type') || '';
     if (looksLikeHtml('', contentType)) { await response.body?.cancel(); return {url, state: 'unknown', reason: 'HTML_OR_CHALLENGE'}; }
     state.read = true;
-    const inspector = createSitemapInspector({pageUrl, sitemapUrl: url, limits, depth});
-    const decoder = new TextDecoder('utf-8', {fatal: true});
-    let bytes = 0, head = '', sniffed = false, overLimit = false;
+    const inspector = createSitemapInspector({pageUrl, sitemapUrl: url, limits, depth, now});
+    const utf8 = new TextDecoder('utf-8', {fatal: true});
+    let bytes = 0, head = '', sniffed = false, overLimit = false, invalidUtf8 = false;
+    // Google exige l'UTF-8 : une séquence invalide est un constat, pas une erreur réseau.
+    const decode = (chunk, options) => { try { return utf8.decode(chunk, options); } catch { invalidUtf8 = true; return ''; } };
     const feed = text => {
       if (sniffed) return inspector.write(text);
       head += text;
@@ -157,16 +160,17 @@ export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageU
       const room = limits.sitemapBytes - bytes;
       bytes += chunk.byteLength;
       // Le morceau qui franchit la limite est analysé jusqu'à elle, jamais au-delà.
-      if (bytes > limits.sitemapBytes) { overLimit = true; feed(decoder.decode(chunk.subarray(0, room), {stream: true})); break; }
-      feed(decoder.decode(chunk, {stream: true}));
-      if (sniffed && looksLikeHtml(head, '')) break;
+      if (bytes > limits.sitemapBytes) { overLimit = true; feed(decode(chunk.subarray(0, room), {stream: true})); break; }
+      feed(decode(chunk, {stream: true}));
+      if (invalidUtf8 || (sniffed && looksLikeHtml(head, ''))) break;
       if (inspector.stopped) break;
     }
     // À la limite, un caractère UTF-8 coupé n'est pas vidé du décodeur : il est ignoré.
-    if (!overLimit && !inspector.stopped) feed(decoder.decode());
+    if (!overLimit && !inspector.stopped && !invalidUtf8) feed(decode());
     if (!sniffed) { sniffed = true; if (!looksLikeHtml(head, '')) inspector.write(head); }
     if (looksLikeHtml(head, '')) return {url, state: 'unknown', reason: 'HTML_OR_CHALLENGE', read: true};
-    const inspection = overLimit ? inspector.truncate('GOOGLE_SIZE_LIMIT', limits.sitemapBytes) : inspector.end();
+    const inspection = invalidUtf8 ? inspector.invalidEncoding() :
+      overLimit ? inspector.truncate('GOOGLE_SIZE_LIMIT', limits.sitemapBytes) : inspector.end();
     return {url, state: 'ok', status: 200, bytes: Math.min(bytes, limits.sitemapBytes), transferBytes: state.transfer, gzip: state.gzip,
       contentType, inspection, read: true};
   } catch (error) {
@@ -256,11 +260,15 @@ const fingerprint = url => createHash('sha1').update(url).digest('base64').slice
 // Analyse incrémentale : chaque entrée est vérifiée puis oubliée. On ne garde que
 // des compteurs, des empreintes bornées, des exemples bornés par code et le
 // résultat de la recherche de la page auditée.
-export function createSitemapInspector({pageUrl, limits = FILE_LIMITS} = {}) {
+// `depth` > 0 : fichier listé par un index (un index n'y est pas permis).
+// `now` : horloge injectable pour le contrôle des dates futures.
+export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMITS, depth: fileDepth = 0, now = Date.now()} = {}) {
   const parser = new SaxesParser({xmlns: true});
   const examples = [], issueCounts = {}, seen = new Set(), children = [];
   const target = pageUrl && normalizeUrl(pageUrl), variants = pageUrl ? pageVariants(pageUrl) : new Map();
-  let root, current, capture, content = '', error, depth = 0, entryCount = 0, childCount = 0, pageListed = false, pageVariant, verdict;
+  const sitemapOrigin = sitemapUrl && new URL(sitemapUrl).origin;
+  let root, current, capture, content = '', contentLength = 0, error, depth = 0, entryCount = 0, childCount = 0, ignoredTags = 0;
+  let pageListed = false, pageVariant, verdict, nested = false;
   // Garde les `childCandidates` meilleurs enfants (score décroissant, puis ordre du fichier).
   const keepChild = url => {
     const candidate = {url, score: pageUrl ? childPriority(url, pageUrl) : 0, order: childCount++};
@@ -282,9 +290,12 @@ export function createSitemapInspector({pageUrl, limits = FILE_LIMITS} = {}) {
     entryCount++;
     if (entry.locs !== 1) issue('EXPECTED_ONE_LOC', {line: entry.line, value: entry.locs});
     const raw = entry.loc, url = absoluteHttp(raw);
+    if (entry.locLength > limits.locLength) issue('LOC_TOO_LONG', {line: entry.line, value: raw, length: entry.locLength});
+    if (entry.ignored) ignoredTags++;
     if (!url) issue('LOC_NOT_ABSOLUTE_HTTP_URL', {line: entry.line, value: raw});
     else {
       if (new URL(url).hash) issue('LOC_HAS_FRAGMENT', {line: entry.line, value: url});
+      if (sitemapOrigin && new URL(url).origin !== sitemapOrigin) issue('LOC_OUTSIDE_SITEMAP_HOST', {line: entry.line, value: url});
       const key = fingerprint(url);
       if (seen.has(key)) issue('DUPLICATE_LOC', {line: entry.line, value: url});
       else if (seen.size < limits.entries) seen.add(key);
@@ -294,30 +305,46 @@ export function createSitemapInspector({pageUrl, limits = FILE_LIMITS} = {}) {
         else if (!pageVariant && variants.has(normalized)) pageVariant = {value: url, line: entry.line, differences: variants.get(normalized)};
       }
       // Index : seules les meilleures candidates sont gardées ; toutes sont comptées.
-      if (root.local === 'sitemapindex') keepChild(url);
+      if (root.local === 'sitemapindex' && !nested) keepChild(url);
     }
     if (entry.lastmod !== undefined && !validDate(entry.lastmod)) issue('INVALID_LASTMOD_FORMAT', {line: entry.line, value: entry.lastmod});
+    // Tolérance de 24 h : une date seule vaut minuit UTC, et les fuseaux vont jusqu'à +14 h.
+    else if (entry.lastmod !== undefined && Date.parse(entry.lastmod) > now + 24 * 3600 * 1000) issue('LASTMOD_IN_FUTURE', {line: entry.line, value: entry.lastmod});
   };
   parser.on('error', e => { error ??= e.message; });
   parser.on('doctype', () => stop(unknown('DTD_OR_ENTITY_UNSUPPORTED')));
+  parser.on('xmldecl', decl => {
+    if (decl.encoding && !/^utf-?8$/i.test(decl.encoding)) issue('NOT_UTF8', {value: decl.encoding});
+  });
   parser.on('opentag', node => {
     if (self.stopped) return;
     depth++;
     if (depth === 1) {
       root = node;
       if (!['urlset', 'sitemapindex'].includes(node.local) || node.uri !== SITEMAP_NS) return stop(unknown('UNSUPPORTED_ROOT_OR_NAMESPACE', node.name));
+      // Google n'accepte pas d'index dans un index : ses enfants ne sont pas suivis.
+      if (node.local === 'sitemapindex' && fileDepth > 0) nested = true;
     }
     const expected = root.local === 'urlset' ? 'url' : 'sitemap';
     if (depth === 2 && node.local === expected && node.uri === SITEMAP_NS) current = {locs: 0, loc: undefined, line: parser.line};
-    if (depth === 3 && current && node.uri === SITEMAP_NS && ['loc', 'lastmod'].includes(node.local)) { capture = node.local; content = ''; }
+    if (depth === 3 && current && node.uri === SITEMAP_NS && ['loc', 'lastmod'].includes(node.local)) { capture = node.local; content = ''; contentLength = 0; }
+    // Google ignore changefreq et priority : simple information.
+    if (depth === 3 && current && node.uri === SITEMAP_NS && ['changefreq', 'priority'].includes(node.local)) current.ignored = true;
   });
-  const text = value => { if (capture && depth === 3 && content.length < MAX_CAPTURE) content += value.slice(0, MAX_CAPTURE - content.length); };
+  const text = value => {
+    if (!capture || depth !== 3) return;
+    contentLength += value.length;
+    if (content.length < MAX_CAPTURE) content += value.slice(0, MAX_CAPTURE - content.length);
+  };
   parser.on('text', text);
   parser.on('cdata', text);
   parser.on('closetag', node => {
     if (self.stopped) return;
     if (depth === 3 && capture === node.local) {
-      if (capture === 'loc') { current.locs++; current.loc ??= content.trim(); } else current.lastmod = content.trim();
+      if (capture === 'loc') {
+        current.locs++;
+        if (current.loc === undefined) { current.loc = content.trim(); current.locLength = contentLength - (content.length - current.loc.length); }
+      } else current.lastmod = content.trim();
       capture = null;
     }
     if (depth === 2 && current) { checkEntry(current); current = null; }
@@ -329,9 +356,14 @@ export function createSitemapInspector({pageUrl, limits = FILE_LIMITS} = {}) {
     if (!root) return unknown('UNSUPPORTED_ROOT_OR_NAMESPACE');
     if (entryCount > limits.entries) issue('TOO_MANY_ENTRIES', {value: entryCount});
     if (!entryCount && !truncated) issue('EMPTY_SITEMAP');
+    if (nested) issue('NESTED_SITEMAP_INDEX', {value: entryCount});
+    if (ignoredTags) issue('GOOGLE_IGNORES_CHANGEFREQ_PRIORITY', {value: ignoredTags});
     return {kind: root.local, state: 'parsed', entryCount, issues: examples, issueCounts, pageListed, ...(pageVariant ? {pageVariant} : {}),
       ...(root.local === 'sitemapindex' ? {children: children.map(c => c.url), childCount} : {}), ...(truncated ? {truncated: true} : {})};
   };
+  // Octets non UTF-8 : la suite du fichier n'est pas interprétable.
+  self.invalidEncoding = () => ({kind: root?.local || 'unknown', state: 'invalid', entryCount,
+    issues: [{code: 'NOT_UTF8'}], issueCounts: {NOT_UTF8: 1}});
   self.write = chunk => {
     if (self.stopped || error) return;
     try { parser.write(chunk); } catch (e) { error ??= e.message; }
@@ -396,7 +428,7 @@ function pagePresence(results, skipped) {
 // Lecture parallèle bornée (limits.concurrency) dans un budget de temps global.
 // Le quota limits.files ne compte que les fichiers réellement lus : un 404, une
 // erreur HTTP ou une redirection refusée libèrent leur emplacement.
-export async function collectSiteFiles(pageUrl, robots, fetcher = fetch, {includeLlms = true, limits = FILE_LIMITS} = {}) {
+export async function collectSiteFiles(pageUrl, robots, fetcher = fetch, {includeLlms = true, limits = FILE_LIMITS, now} = {}) {
   const origin = new URL(pageUrl).origin;
   const robotInspection = robots.state === 'ok' ? inspectRobots(robots.body) : {declarations: [], issues: []};
   const declared = robotInspection.declarations.filter(d => d.url).map(d => ({url: d.url, depth: 0, source: 'robots.txt'}));
@@ -422,7 +454,7 @@ export async function collectSiteFiles(pageUrl, robots, fetcher = fetch, {includ
       seen.add(item.url);
       reserved++;
       const slot = results.push(null) - 1; // ordre du rapport = ordre de lancement, pas d'arrivée
-      const task = fetchSitemap(item.url, origin, fetcher, {pageUrl, limits, depth: item.depth, budget}).then(file => {
+      const task = fetchSitemap(item.url, origin, fetcher, {pageUrl, limits, depth: item.depth, budget, now}).then(file => {
         results[slot] = {...item, ...file};
         if (!file.read) reserved--;
         if (file.inspection?.kind === 'sitemapindex') for (const child of file.inspection.children || []) queue.push({url: child, depth: item.depth + 1, source: item.url});

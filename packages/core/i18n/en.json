@@ -256,7 +256,6 @@
   " entrées": " entries",
   "Absent à cet emplacement ; un sitemap peut être déclaré ailleurs ou soumis dans Search Console.": "Missing at this location; a sitemap may be declared elsewhere or submitted in Search Console.",
   "Vérifier la structure et les URL listées ; les pages cibles ne sont pas visitées.": "Check structure and listed URLs; target pages are not visited.",
-  "Utiliser des URL absolues, un XML valide et des dates exactes. Les extensions images/vidéo ne sont pas validées.": "Use absolute URLs, valid XML and accurate dates. Image/video extensions are not validated.",
   "La page auditée figure dans ce fichier": "The audited page appears in this file",
   "Vérifier ce fichier séparément : le contrôle ne couvre que la collecte bornée sur la même origine.": "Check this file separately: the audit covers only bounded collection on the same origin.",
   "XML urlset/sitemapindex ; pas de crawl des URL de contenu": "XML urlset/sitemapindex; content URLs are not crawled",
@@ -466,5 +465,13 @@
   "L’absence dans les fichiers lus ne prouve pas l’absence dans tous les sitemaps et n’empêche pas à elle seule l’indexation.": "Absence from the files read does not prove absence from all sitemaps and does not, by itself, prevent indexing.",
   "Lister l’URL exacte de la page : une variante de protocole, d’hôte www ou de barre oblique finale est une autre URL pour Google.": "List the exact page URL: a protocol, www host or trailing-slash variant is another URL for Google.",
   "Sitemap d’un autre hôte déclaré dans robots.txt : accepté par Google, non vérifié par sécurité": "Sitemap on another host declared in robots.txt: accepted by Google, not checked for security reasons",
-  "Google accepte cette soumission entre sites. Le contrôle ne télécharge jamais un autre hôte : vérifier ce sitemap dans Search Console.": "Google accepts this cross-site submission. This check never downloads from another host: verify this sitemap in Search Console."
+  "Google accepte cette soumission entre sites. Le contrôle ne télécharge jamais un autre hôte : vérifier ce sitemap dans Search Console.": "Google accepts this cross-site submission. This check never downloads from another host: verify this sitemap in Search Console.",
+  "URL loc de plus de 2 048 caractères": "loc URL longer than 2,048 characters",
+  "URL hors de l’hôte du sitemap (hôte, protocole ou port différent)": "URL outside the sitemap host (different host, protocol or port)",
+  "Encodage autre qu’UTF-8 (déclaration XML ou octets invalides)": "Encoding other than UTF-8 (XML declaration or invalid bytes)",
+  "Date lastmod dans le futur": "lastmod date in the future",
+  "Index de sitemaps listé dans un autre index : imbrication non permise, enfants non suivis": "Sitemap index listed in another index: nesting is not allowed, children not followed",
+  "Balises changefreq ou priority, ignorées par Google": "changefreq or priority tags, ignored by Google",
+  "Ces balises peuvent rester : Google les ignore, sans pénalité.": "These tags can stay: Google ignores them, without penalty.",
+  "Utiliser des URL absolues de moins de 2 048 caractères sur l’hôte du sitemap, un XML UTF-8 valide et des dates exactes. Les extensions images/vidéo ne sont pas validées.": "Use absolute URLs under 2,048 characters on the sitemap host, valid UTF-8 XML and accurate dates. Image/video extensions are not validated."
 }
