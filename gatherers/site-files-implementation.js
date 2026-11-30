@@ -21,7 +21,8 @@ const labels = {
   "DTD_OR_ENTITY_UNSUPPORTED": "DTD ou entité non prise en charge par ce contrôle",
   "INVALID_XML": "XML mal formé",
   "UNSUPPORTED_ROOT_OR_NAMESPACE": "Racine ou espace de noms non pris en charge",
-  "TOO_MANY_ENTRIES": "Plus de 50 000 entrées",
+  "TOO_MANY_ENTRIES": "Plus de 50 000 entrées (limite Google)",
+  "GOOGLE_SIZE_LIMIT": "Plus de 50 Mo (52 428 800 octets) une fois décompressé (limite Google) ; lecture arrêtée à la limite",
   "EMPTY_SITEMAP": "Aucune entrée de sitemap détectée",
   "EXPECTED_ONE_LOC": "Une seule balise loc attendue par entrée",
   "LOC_NOT_ABSOLUTE_HTTP_URL": "URL loc non absolue ou non HTTP(S)",
@@ -34,6 +35,8 @@ const labels = {
   "TOOL_CRAWL_LIMIT": "Limite de fichiers ou de profondeur atteinte"
 };
 const label = code => labels[code] ? `${labels[code]} [${code}]` : code;
+// Dépassements des limites Google : vrais constats, et non une limite de l'outil.
+const GOOGLE_LIMIT_CODES = new Set(['GOOGLE_SIZE_LIMIT', 'TOO_MANY_ENTRIES']);
 const stateLabel = state => ({ok: 'Récupéré', absent: 'Absent', unknown: 'Non vérifié'}[state] || state);
 
 const references = {
@@ -65,27 +68,28 @@ export class RobotsFile extends Audit {
 export class SitemapFiles extends Audit {
   static get meta() { return {id: 'seo-sitemap-files', title: 'Sitemaps XML : découverte, structure et URL',
     description: 'Explore les Sitemap de robots.txt, /sitemap.xml et /sitemaps.xml, avec index et gzip. ' +
-      'Limites : 6 fichiers, profondeur 1, 2 Mio par fichier ; les autres restent non vérifiés. ' +
+      'Limites Google appliquées : 50 000 entrées et 50 Mo non compressés par sitemap. ' +
+      'Collecte bornée : 6 fichiers lus, profondeur 1, même origine ; les autres restent non vérifiés. ' +
       '[Documentation Google](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).',
     scoreDisplayMode: 'informative', requiredArtifacts: ['SeoGeoPage']}; }
   static audit({SeoGeoPage: {files}}) {
-    const items = [];
+    const items = [], limits = files.limits;
     for (const file of files.sitemaps) {
       const p = file.inspection;
       const issue = file.state === 'unknown' || p?.state === 'unknown';
-      items.push(row(file.url, `${stateLabel(file.state)} — ${label(file.reason) || p?.kind || ''} — ${p?.entries.length ?? 0} entrées`,
+      items.push(row(file.url, `${stateLabel(file.state)} — ${label(file.reason) || p?.kind || ''} — ${p?.entryCount ?? 0} entrées`,
         file.state === 'absent' ? 'Absent à cet emplacement ; un sitemap peut être déclaré ailleurs ou soumis dans Search Console.' :
           'Vérifier la structure et les URL listées ; les pages cibles ne sont pas visitées.', issue ? 'Non vérifié' : 'Information'));
       for (const item of p?.issues || []) items.push(row(`${file.url}:${item.line || '?'}`, `${label(item.code)}: ${item.value ?? ''}`,
         'Utiliser des URL absolues, un XML valide et des dates exactes. Les extensions images/vidéo ne sont pas validées.',
-        p.state === 'unknown' ? 'Non vérifié' : 'À vérifier'));
+        p.state === 'unknown' ? 'Non vérifié' : GOOGLE_LIMIT_CODES.has(item.code) ? 'Erreur' : 'À vérifier'));
       if (p?.kind === 'urlset') items.push(row(file.url, p.pageListed ? 'La page auditée figure dans ce fichier' : 'La page auditée ne figure pas dans ce fichier',
         'L’absence dans un fichier ne prouve pas l’absence dans tous les sitemaps et n’empêche pas à elle seule l’indexation.'));
     }
     for (const skipped of files.skipped) items.push(row(skipped.url, label(skipped.reason),
       'Vérifier ce fichier séparément : le contrôle ne couvre que la collecte bornée sur la même origine.', 'Non vérifié'));
     items.push(row('Périmètre', 'XML urlset/sitemapindex ; pas de crawl des URL de contenu',
-      'Google autorise jusqu’à 50 000 entrées et 50 Mo non compressés par sitemap ; la limite de cet outil est volontairement plus basse.'));
+      `Limites Google appliquées : 50 000 entrées et 50 Mo non compressés par sitemap ; au plus ${limits.files} fichiers lus par audit, même origine uniquement.`));
     return {score: null, details: table(items), ...(items.length > 200 ? {warnings: ['Tableau limité à 200 éléments.']} : {})};
   }
 }

@@ -253,7 +253,6 @@
   "Déclarer une URL absolue de sitemap. Une déclaration inter-origine demande une vérification séparée.": "Declare an absolute sitemap URL. Cross-origin declarations require separate verification.",
   "Sitemaps XML : découverte, structure et URL": "XML sitemaps: discovery, structure and URLs",
   "Explore les Sitemap de robots.txt, /sitemap.xml et /sitemaps.xml, avec index et gzip. ": "Explores robots.txt Sitemap declarations, /sitemap.xml and /sitemaps.xml, including indexes and gzip. ",
-  "Limites : 6 fichiers, profondeur 1, 2 Mio par fichier ; les autres restent non vérifiés. ": "Limits: 6 files, depth 1, 2 MiB per file; other files remain unverified. ",
   " entrées": " entries",
   "Absent à cet emplacement ; un sitemap peut être déclaré ailleurs ou soumis dans Search Console.": "Missing at this location; a sitemap may be declared elsewhere or submitted in Search Console.",
   "Vérifier la structure et les URL listées ; les pages cibles ne sont pas visitées.": "Check structure and listed URLs; target pages are not visited.",
@@ -263,7 +262,6 @@
   "L’absence dans un fichier ne prouve pas l’absence dans tous les sitemaps et n’empêche pas à elle seule l’indexation.": "Absence from one file does not prove absence from all sitemaps and does not, by itself, prevent indexing.",
   "Vérifier ce fichier séparément : le contrôle ne couvre que la collecte bornée sur la même origine.": "Check this file separately: the audit covers only bounded collection on the same origin.",
   "XML urlset/sitemapindex ; pas de crawl des URL de contenu": "XML urlset/sitemapindex; content URLs are not crawled",
-  "Google autorise jusqu’à 50 000 entrées et 50 Mo non compressés par sitemap ; la limite de cet outil est volontairement plus basse.": "Google allows up to 50,000 entries and 50 MB uncompressed per sitemap; this tool's limit is intentionally lower.",
   "Tableau limité à 200 éléments.": "Table limited to 200 items.",
   "Vérifie /llms.txt s’il existe : Markdown, titre initial et liens HTTP(S). Absence sans pénalité. ": "Checks /llms.txt if present: Markdown, initial heading and HTTP(S) links. No penalty for absence. ",
   "Ce fichier n’est pas une exigence de Google Search ni une garantie de citation IA. ": "This file is not a Google Search requirement or a guarantee of AI citation. ",
@@ -299,7 +297,6 @@
   "DTD ou entité non prise en charge par ce contrôle": "DTD or entity not supported by this check",
   "XML mal formé": "Malformed XML",
   "Racine ou espace de noms non pris en charge": "Unsupported root or namespace",
-  "Plus de 50 000 entrées": "More than 50,000 entries",
   "Aucune entrée de sitemap détectée": "No sitemap entry detected",
   "Une seule balise loc attendue par entrée": "Exactly one loc element expected per entry",
   "URL loc non absolue ou non HTTP(S)": "loc URL is not absolute or not HTTP(S)",
@@ -447,5 +444,11 @@
   "Prérequis partagé avec la catégorie SEO avancé.": "Prerequisite shared with the Advanced SEO category.",
   "Même offre, même prix et même devise.": "Same offer, price and currency.",
   "Vérifier le prix affiché pour cette offre et cette variante.": "Check the displayed price for this offer and variant.",
-  "Collecte limitée par le serveur (HTTP 429), contenu non vérifié": "Collection rate-limited by the server (HTTP 429), content unverified"
+  "Collecte limitée par le serveur (HTTP 429), contenu non vérifié": "Collection rate-limited by the server (HTTP 429), content unverified",
+  "Plus de 50 000 entrées (limite Google)": "More than 50,000 entries (Google limit)",
+  "Plus de 50 Mo (52 428 800 octets) une fois décompressé (limite Google) ; lecture arrêtée à la limite": "More than 50 MB (52,428,800 bytes) uncompressed (Google limit); reading stopped at the limit",
+  "Limites Google appliquées : 50 000 entrées et 50 Mo non compressés par sitemap. ": "Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap. ",
+  "Collecte bornée : 6 fichiers lus, profondeur 1, même origine ; les autres restent non vérifiés. ": "Bounded collection: 6 files read, depth 1, same origin; other files remain unverified. ",
+  "Limites Google appliquées : 50 000 entrées et 50 Mo non compressés par sitemap ; au plus ": "Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap; at most ",
+  " fichiers lus par audit, même origine uniquement.": " files read per audit, same origin only."
 }

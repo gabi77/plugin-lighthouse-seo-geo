@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fetchRobots,robotDecisions} from '../packages/core/robots.js';
+import {SitemapFiles} from '../gatherers/site-files-implementation.js';
+import {SitemapFiles as SitemapFilesEn} from '../gatherers/en/site-files-implementation.js';
 import {gzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
-import {inspectRobots, inspectSitemap, inspectLlms, fetchSiteFile, collectSiteFiles, FILE_LIMITS} from '../packages/core/site-files.js';
+import {randomBytes} from 'node:crypto';
+import {inspectRobots, inspectSitemap, inspectLlms, fetchSiteFile, fetchSitemap, collectSiteFiles, FILE_LIMITS, GOOGLE_SITEMAP_LIMITS} from '../packages/core/site-files.js';
 const page = 'https://example.com/page';
 const xml = content => `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${content}</urlset>`;
 const entry = (url, rest = '') => `<url><loc>${url}</loc>${rest}</url>`;
@@ -48,10 +51,10 @@ test('file fetch bounds redirects, byte count and gzip expansion', async () => {
   let calls=0;
   const r=await fetchSiteFile(page,'https://example.com',async()=>{calls++;return new Response(null,{status:302,headers:{location:'https://other.example/file'}})});
   assert.equal(r.reason,'OUTSIDE_ORIGIN'); assert.equal(calls,1);
-  const big = 'x'.repeat(FILE_LIMITS.bytes+1);
-  assert.equal((await fetchSiteFile(page,'https://example.com',async()=>new Response(big))).reason,'TOOL_SIZE_LIMIT');
-  assert.equal((await fetchSiteFile(page,'https://example.com',async()=>new Response(gzipSync(big)))).state,'unknown');
   const small=xml(entry(page));
+  const tiny={...FILE_LIMITS,textBytes:100};
+  assert.equal((await fetchSiteFile(page,'https://example.com',async()=>new Response('x'.repeat(101)),{limits:tiny})).reason,'TOOL_SIZE_LIMIT');
+  assert.equal((await fetchSiteFile(page,'https://example.com',async()=>new Response(gzipSync('x'.repeat(101))),{limits:tiny})).state,'unknown');
   assert.equal((await fetchSiteFile(page,'https://example.com',async()=>new Response(gzipSync(small)))).body,small);
 });
 test('discovery follows declared sitemap indexes, handles gzip, deduplicates and skips external files', async () => {
@@ -97,4 +100,82 @@ test('User-Agent version follows package.json in robots.txt and site-file reques
   await fetchRobots(page, fetcher); await fetchRobotsEn(page, fetcher); await fetchSiteFile(page, 'https://example.com', fetcher);
   assert.deepEqual(agents, [`LighthouseSeoGeoAudit/${version} (+robots-diagnostic)`, `LighthouseSeoGeoAudit/${version} (+robots-diagnostic)`,
     `LighthouseSeoGeoAudit/${version} (site-files)`]);
+});
+
+// Corps découpé en morceaux de `size` octets : simule un téléchargement réel.
+const chunked = (bytes, size = 7) => new Response(new ReadableStream({start(c) {
+  const buf = Buffer.from(bytes); for (let i = 0; i < buf.length; i += size) c.enqueue(buf.subarray(i, i + size)); c.close();
+}}));
+const origin = 'https://example.com';
+const small = {...FILE_LIMITS, sitemapBytes: 1000, transferBytes: 1000};
+test('Google limits are 50,000 entries and 52,428,800 uncompressed bytes per sitemap', () => {
+  assert.deepEqual({...GOOGLE_SITEMAP_LIMITS}, {entries: 50000, bytes: 52428800});
+  assert.equal(FILE_LIMITS.sitemapBytes, 52428800); assert.equal(FILE_LIMITS.entries, 50000);
+});
+test('sitemap streaming survives chunk boundaries inside tags and multibyte characters', async () => {
+  const url = page + '/été';
+  const r = await fetchSitemap(origin + '/sitemap.xml', origin, async () => chunked(xml(entry(page) + entry(encodeURI(url)) + entry('https://example.com/€')), 3), {pageUrl: page});
+  assert.equal(r.state, 'ok'); assert.equal(r.inspection.entryCount, 3); assert.equal(r.inspection.pageListed, true);
+  assert.equal(r.inspection.entries, undefined);
+});
+test('a gzip sitemap over the limit once decompressed is a Google finding, not a tool limit', async () => {
+  const body = xml(Array.from({length: 40}, (_, i) => entry(`${page}${i}`)).join(''));
+  assert.ok(body.length > small.sitemapBytes);
+  const compressed = gzipSync(body); assert.ok(compressed.length < small.transferBytes);
+  const r = await fetchSitemap(origin + '/sitemap.xml.gz', origin, async () => chunked(compressed, 64), {pageUrl: page, limits: small});
+  assert.equal(r.state, 'ok'); assert.equal(r.gzip, true); assert.equal(r.bytes, small.sitemapBytes);
+  assert.equal(r.inspection.truncated, true); assert.ok(r.inspection.entryCount > 10);
+  assert.deepEqual(r.inspection.issues.map(i => i.code), ['GOOGLE_SIZE_LIMIT']);
+  const plain = await fetchSitemap(origin + '/sitemap.xml', origin, async () => chunked(body, 64), {pageUrl: page, limits: small});
+  assert.equal(plain.inspection.issues[0].code, 'GOOGLE_SIZE_LIMIT');
+  // Coupure au milieu d'un caractère multioctet : constat Google, pas une erreur de décodage.
+  const accented = xml(Array.from({length: 40}, () => entry(page + '/é')).join(''));
+  for (let cut = 0; cut < 3; cut++) {
+    const r2 = await fetchSitemap(origin + '/s.xml', origin, async () => chunked(accented), {pageUrl: page, limits: {...small, sitemapBytes: 1000 + cut}});
+    assert.equal(r2.inspection.issues.at(-1).code, 'GOOGLE_SIZE_LIMIT');
+  }
+});
+test('download and decompression limits stay distinct: an oversized gzip transfer is a tool limit', async () => {
+  const noise = gzipSync(randomBytes(4000));
+  assert.ok(noise.length > small.transferBytes);
+  const r = await fetchSitemap(origin + '/sitemap.xml.gz', origin, async () => chunked(noise, 100), {pageUrl: page, limits: small});
+  assert.equal(r.state, 'unknown'); assert.equal(r.reason, 'TOOL_SIZE_LIMIT');
+});
+test('more than 50,000 entries are counted without keeping entries in memory', () => {
+  const count = GOOGLE_SITEMAP_LIMITS.entries + 1;
+  const body = xml(Array.from({length: count}, (_, i) => entry(i % 2 ? page : `${page}?p=${i}`, '<lastmod>bad</lastmod>')).join(''));
+  const p = inspectSitemap(body, page);
+  assert.equal(p.entryCount, count);
+  assert.equal(p.issueCounts.TOO_MANY_ENTRIES, 1);
+  assert.equal(p.issues.find(i => i.code === 'TOO_MANY_ENTRIES').value, count);
+  assert.equal(p.issueCounts.DUPLICATE_LOC, Math.floor(count / 2) - 1);
+  assert.equal(p.issueCounts.INVALID_LASTMOD_FORMAT, count);
+  assert.ok(p.issues.filter(i => i.code === 'DUPLICATE_LOC').length <= FILE_LIMITS.examplesPerCode);
+  assert.ok(p.issues.length <= 4 * FILE_LIMITS.examplesPerCode);
+  assert.equal(p.entries, undefined);
+});
+test('external entities and entity expansion are refused, never resolved', async () => {
+  const xxe = '<?xml version="1.0"?><!DOCTYPE urlset [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>' + xml(entry('&xxe;'));
+  const laughs = '<?xml version="1.0"?><!DOCTYPE urlset [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">' +
+    '<!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;"><!ENTITY d "&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;">]>' + xml(entry('https://example.com/&d;'));
+  for (const body of [xxe, laughs]) {
+    const r = await fetchSitemap(origin + '/sitemap.xml', origin, async () => chunked(body, 5), {pageUrl: page});
+    assert.equal(r.inspection.state, 'unknown'); assert.equal(r.inspection.issues[0].code, 'DTD_OR_ENTITY_UNSUPPORTED');
+    assert.doesNotMatch(JSON.stringify(r), /root:|aaaaaaaaaaaaaaaaaaaa/);
+  }
+  const undeclared = inspectSitemap(xml(entry('&xxe;')), page);
+  assert.equal(undeclared.state, 'invalid'); assert.match(undeclared.issues[0].value, /undefined entity/);
+});
+
+test('Google size and entry limits are reported as errors in French and English, not as unverified', async () => {
+  const body = xml(Array.from({length: 40}, (_, i) => entry(`${page}${i}`)).join(''));
+  const files = await collectSiteFiles(page, {state: 'absent'}, async url => url.endsWith('/sitemap.xml') ? new Response(gzipSync(body)) : new Response('', {status: 404}),
+    {includeLlms: false, limits: small});
+  for (const [Audit, error, scope] of [[SitemapFiles, 'Erreur', /au plus 6 fichiers lus par audit, même origine/], [SitemapFilesEn, 'Error', /at most 6 files read per audit, same origin/]]) {
+    const rows = Audit.audit({SeoGeoPage: {files}}).details.items;
+    const finding = rows.find(r => r.observation.includes('[GOOGLE_SIZE_LIMIT]'));
+    assert.equal(finding.priority, error);
+    assert.ok(rows.every(r => r.priorityCode !== 'unverified'));
+    assert.match(rows.at(-1).correction, scope);
+  }
 });

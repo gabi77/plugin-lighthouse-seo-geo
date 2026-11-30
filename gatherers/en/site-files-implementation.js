@@ -22,7 +22,8 @@ const labels = {
   "DTD_OR_ENTITY_UNSUPPORTED": "DTD or entity not supported by this check",
   "INVALID_XML": "Malformed XML",
   "UNSUPPORTED_ROOT_OR_NAMESPACE": "Unsupported root or namespace",
-  "TOO_MANY_ENTRIES": "More than 50,000 entries",
+  "TOO_MANY_ENTRIES": "More than 50,000 entries (Google limit)",
+  "GOOGLE_SIZE_LIMIT": "More than 50 MB (52,428,800 bytes) uncompressed (Google limit); reading stopped at the limit",
   "EMPTY_SITEMAP": "No sitemap entry detected",
   "EXPECTED_ONE_LOC": "Exactly one loc element expected per entry",
   "LOC_NOT_ABSOLUTE_HTTP_URL": "loc URL is not absolute or not HTTP(S)",
@@ -35,6 +36,8 @@ const labels = {
   "TOOL_CRAWL_LIMIT": "File count or depth limit reached"
 };
 const label = code => labels[code] ? `${labels[code]} [${code}]` : code;
+// Dépassements des limites Google : vrais constats, et non une limite de l'outil.
+const GOOGLE_LIMIT_CODES = new Set(['GOOGLE_SIZE_LIMIT', 'TOO_MANY_ENTRIES']);
 const stateLabel = state => ({ok: "Retrieved", absent: "Missing", unknown: "Unverified"}[state] || state);
 
 const references = {
@@ -66,27 +69,28 @@ export class RobotsFile extends Audit {
 export class SitemapFiles extends Audit {
   static get meta() { return {id: 'seo-sitemap-files', title: "XML sitemaps: discovery, structure and URLs",
     description: "Explores robots.txt Sitemap declarations, /sitemap.xml and /sitemaps.xml, including indexes and gzip. " +
-      "Limits: 6 files, depth 1, 2 MiB per file; other files remain unverified. " +
+      "Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap. " +
+      "Bounded collection: 6 files read, depth 1, same origin; other files remain unverified. " +
       "[Google documentation](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).",
     scoreDisplayMode: 'informative', requiredArtifacts: ['SeoGeoPage']}; }
   static audit({SeoGeoPage: {files}}) {
-    const items = [];
+    const items = [], limits = files.limits;
     for (const file of files.sitemaps) {
       const p = file.inspection;
       const issue = file.state === 'unknown' || p?.state === 'unknown';
-      items.push(row(file.url, `${stateLabel(file.state)} — ${label(file.reason) || p?.kind || ''} — ${p?.entries.length ?? 0} entries`,
+      items.push(row(file.url, `${stateLabel(file.state)} — ${label(file.reason) || p?.kind || ''} — ${p?.entryCount ?? 0} entries`,
         file.state === "absent" ? "Missing at this location; a sitemap may be declared elsewhere or submitted in Search Console." :
           "Check structure and listed URLs; target pages are not visited.", issue ? "Unverified" : "Information"));
       for (const item of p?.issues || []) items.push(row(`${file.url}:${item.line || '?'}`, `${label(item.code)}: ${item.value ?? ''}`,
         "Use absolute URLs, valid XML and accurate dates. Image/video extensions are not validated.",
-        p.state === 'unknown' ? "Unverified" : "Review"));
+        p.state === 'unknown' ? "Unverified" : GOOGLE_LIMIT_CODES.has(item.code) ? "Error" : "Review"));
       if (p?.kind === 'urlset') items.push(row(file.url, p.pageListed ? "The audited page appears in this file" : "The audited page does not appear in this file",
         "Absence from one file does not prove absence from all sitemaps and does not, by itself, prevent indexing."));
     }
     for (const skipped of files.skipped) items.push(row(skipped.url, label(skipped.reason),
       "Check this file separately: the audit covers only bounded collection on the same origin.", "Unverified"));
     items.push(row("Scope", "XML urlset/sitemapindex; content URLs are not crawled",
-      "Google allows up to 50,000 entries and 50 MB uncompressed per sitemap; this tool's limit is intentionally lower."));
+      `Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap; at most ${limits.files} files read per audit, same origin only.`));
     return {score: null, details: table(items), ...(items.length > 200 ? {warnings: ["Table limited to 200 items."]} : {})};
   }
 }
