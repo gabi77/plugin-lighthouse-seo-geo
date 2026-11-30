@@ -35,6 +35,7 @@ const labels = {
   "MULTIPLE_H1": "Multiple H1 headings",
   "TOOL_CRAWL_LIMIT": "File count or depth limit reached",
   "TIME_BUDGET": "Global time budget for sitemap collection exhausted",
+  "CROSS_SITE_ROBOTS_SITEMAP": "Sitemap on another host declared in robots.txt: accepted by Google, not checked for security reasons",
   "PAGE_LISTED_AS_VARIANT": "The audited page is listed under another URL; for Google, it is a distinct URL",
   "SCHEME": "http/https protocol",
   "WWW": "host with or without www",
@@ -104,7 +105,9 @@ export class SitemapFiles extends Audit {
         "List the exact page URL: a protocol, www host or trailing-slash variant is another URL for Google.", "Review"));
     }
     for (const skipped of files.skipped) items.push(row(skipped.url, label(skipped.reason),
-      "Check this file separately: the audit covers only bounded collection on the same origin.", "Unverified"));
+      skipped.reason === 'CROSS_SITE_ROBOTS_SITEMAP'
+        ? "Google accepts this cross-site submission. This check never downloads from another host: verify this sitemap in Search Console."
+        : "Check this file separately: the audit covers only bounded collection on the same origin.", "Unverified"));
     items.push(row("Scope", "XML urlset/sitemapindex; content URLs are not crawled",
       `Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap; at most ${limits.files} files read per audit, same origin only.`));
     return {score: null, details: table(items), ...(items.length > 200 ? {warnings: ["Table limited to 200 items."]} : {})};

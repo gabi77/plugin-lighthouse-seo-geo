@@ -399,9 +399,16 @@ function pagePresence(results, skipped) {
 export async function collectSiteFiles(pageUrl, robots, fetcher = fetch, {includeLlms = true, limits = FILE_LIMITS} = {}) {
   const origin = new URL(pageUrl).origin;
   const robotInspection = robots.state === 'ok' ? inspectRobots(robots.body) : {declarations: [], issues: []};
-  const queue = [...robotInspection.declarations.filter(d => d.url).map(d => ({url: d.url, depth: 0, source: 'robots.txt'})),
+  const declared = robotInspection.declarations.filter(d => d.url).map(d => ({url: d.url, depth: 0, source: 'robots.txt'}));
+  const queue = [...declared.filter(d => new URL(d.url).origin === origin),
     ...['/sitemap.xml', '/sitemaps.xml'].map(path => ({url: origin + path, depth: 0, source: 'conventional-path'}))];
   const results = [], skipped = [], seen = new Set(), active = new Set();
+  // Google accepte un sitemap d'un autre hôte déclaré dans robots.txt (soumission
+  // entre sites). Il n'est jamais téléchargé : la restriction de même origine
+  // protège contre les requêtes vers des hôtes tiers ou internes (SSRF).
+  for (const item of declared) if (new URL(item.url).origin !== origin && !seen.has(item.url)) {
+    seen.add(item.url); skipped.push({...item, reason: 'CROSS_SITE_ROBOTS_SITEMAP'});
+  }
   const budget = AbortSignal.timeout(limits.budgetMs);
   const llmsPromise = includeLlms ? fetchSiteFile(origin + '/llms.txt', origin, fetcher, {limits}) : null;
   let reserved = 0; // fichiers lus + lectures en cours

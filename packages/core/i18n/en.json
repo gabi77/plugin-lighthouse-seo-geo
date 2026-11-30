@@ -464,5 +464,7 @@
   " fichiers lus sur ": " files read out of ",
   " connus": " known",
   "L’absence dans les fichiers lus ne prouve pas l’absence dans tous les sitemaps et n’empêche pas à elle seule l’indexation.": "Absence from the files read does not prove absence from all sitemaps and does not, by itself, prevent indexing.",
-  "Lister l’URL exacte de la page : une variante de protocole, d’hôte www ou de barre oblique finale est une autre URL pour Google.": "List the exact page URL: a protocol, www host or trailing-slash variant is another URL for Google."
+  "Lister l’URL exacte de la page : une variante de protocole, d’hôte www ou de barre oblique finale est une autre URL pour Google.": "List the exact page URL: a protocol, www host or trailing-slash variant is another URL for Google.",
+  "Sitemap d’un autre hôte déclaré dans robots.txt : accepté par Google, non vérifié par sécurité": "Sitemap on another host declared in robots.txt: accepted by Google, not checked for security reasons",
+  "Google accepte cette soumission entre sites. Le contrôle ne télécharge jamais un autre hôte : vérifier ce sitemap dans Search Console.": "Google accepts this cross-site submission. This check never downloads from another host: verify this sitemap in Search Console."
 }

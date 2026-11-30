@@ -262,3 +262,16 @@ test('child sitemaps matching the audited page path are read first; absence is r
     assert.match(rows.find(r => r.priorityCode === 'review' && /VARIANT/.test(r.observation)).observation, variant);
   }
 });
+
+test('a sitemap on another host declared in robots.txt is reported as unverified for security, never downloaded', async () => {
+  const requests = [];
+  const files = await collectSiteFiles(page, {state: 'ok', body: 'User-agent: *\nSitemap: https://cdn.other.example/sitemap.xml\nSitemap: http://example.com/legacy.xml'},
+    async url => { requests.push(url); return new Response('', {status: 404}); }, {includeLlms: false});
+  assert.ok(requests.every(u => u.startsWith(origin + '/')));
+  assert.deepEqual(files.skipped.map(s => [s.url, s.reason]), [['https://cdn.other.example/sitemap.xml', 'CROSS_SITE_ROBOTS_SITEMAP'],
+    ['http://example.com/legacy.xml', 'CROSS_SITE_ROBOTS_SITEMAP']]);
+  for (const [Audit, text] of [[SitemapFiles, /accepté par Google, non vérifié par sécurité/], [SitemapFilesEn, /accepted by Google, not checked for security reasons/]]) {
+    const row = Audit.audit({SeoGeoPage: {files}}).details.items.find(r => r.element === 'https://cdn.other.example/sitemap.xml');
+    assert.match(row.observation, text); assert.equal(row.priorityCode, 'unverified');
+  }
+});

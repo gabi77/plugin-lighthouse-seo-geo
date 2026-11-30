@@ -34,6 +34,7 @@ const labels = {
   "MULTIPLE_H1": "Plusieurs titres H1",
   "TOOL_CRAWL_LIMIT": "Limite de fichiers ou de profondeur atteinte",
   "TIME_BUDGET": "Budget de temps global de la collecte des sitemaps épuisé",
+  "CROSS_SITE_ROBOTS_SITEMAP": "Sitemap d’un autre hôte déclaré dans robots.txt : accepté par Google, non vérifié par sécurité",
   "PAGE_LISTED_AS_VARIANT": "La page auditée figure sous une autre URL ; pour Google, c’est une URL distincte",
   "SCHEME": "protocole http/https",
   "WWW": "hôte avec ou sans www",
@@ -103,7 +104,9 @@ export class SitemapFiles extends Audit {
         'Lister l’URL exacte de la page : une variante de protocole, d’hôte www ou de barre oblique finale est une autre URL pour Google.', 'À vérifier'));
     }
     for (const skipped of files.skipped) items.push(row(skipped.url, label(skipped.reason),
-      'Vérifier ce fichier séparément : le contrôle ne couvre que la collecte bornée sur la même origine.', 'Non vérifié'));
+      skipped.reason === 'CROSS_SITE_ROBOTS_SITEMAP'
+        ? 'Google accepte cette soumission entre sites. Le contrôle ne télécharge jamais un autre hôte : vérifier ce sitemap dans Search Console.'
+        : 'Vérifier ce fichier séparément : le contrôle ne couvre que la collecte bornée sur la même origine.', 'Non vérifié'));
     items.push(row('Périmètre', 'XML urlset/sitemapindex ; pas de crawl des URL de contenu',
       `Limites Google appliquées : 50 000 entrées et 50 Mo non compressés par sitemap ; au plus ${limits.files} fichiers lus par audit, même origine uniquement.`));
     return {score: null, details: table(items), ...(items.length > 200 ? {warnings: ['Tableau limité à 200 éléments.']} : {})};
