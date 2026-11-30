@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.7.0 — 2026-11-30
+
+Behavior change: sitemaps are now checked against Google's limits (50,000 entries and 50 MB, i.e. 52,428,800 bytes, uncompressed per file) instead of a 2 MiB tool limit. Files previously reported as "Unverified" (TOOL_SIZE_LIMIT) are now read and analyzed. Exceeding a Google limit is reported as an Error (GOOGLE_SIZE_LIMIT, TOO_MANY_ENTRIES), not as a tool limit.
+
+- Stream sitemaps chunk by chunk into the XML parser, including gzip, without holding the file in memory. Entries are counted, not kept. Compressed (download) and uncompressed bytes are bounded separately. A gzip download over the transfer bound remains TOOL_SIZE_LIMIT. Measured with `npm run measure:sitemaps`.
+- Replace the 8 s per-file timeout with a 60 s global budget for sitemap collection (TIME_BUDGET) and a 15 s inactivity timeout per request. Read up to 2 files in parallel. Only files actually read count toward the 6-file quota: a 404 no longer uses a slot.
+- In a sitemap index, read first the child sitemaps whose URL matches the audited page path. Report absence as "not found in the N files read out of M known".
+- Compare the audited page after normalizing host case, default port and percent-encoding. A protocol, www or trailing-slash variant is reported separately, since Google treats it as another URL.
+- Report a sitemap on another host declared in robots.txt as accepted by Google but not checked for security reasons. It is still never downloaded.
+- New Google checks: `<loc>` longer than 2,048 characters, URL outside the sitemap host, non-UTF-8 encoding, lastmod in the future, sitemap index nested in an index, and ignored changefreq/priority (information only).
+- Report tables show at most 5 examples per issue code, followed by an exact "and N more" row. The 200-row warning states the real total.
+- The User-Agent version follows package.json instead of a fixed 0.3.
+
 ## 0.6.0 — 2026-11-13
 
 - Keep GEO sampling and scroll listeners off the measured navigation. Advanced shows the native Lighthouse Performance category and its original scoring weights.

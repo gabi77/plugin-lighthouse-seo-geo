@@ -31,7 +31,7 @@ test('CLI distinguishes findings from execution errors and launch failures', asy
 });
 test('executable help and version work from another directory without launching Chrome',()=>{
   const bin=new URL('../bin/lighthouse-seo-geo.js',import.meta.url);
-  for(const [args,pattern] of [[['--help'],/Langue du rapport/],[['--help','--lang','en'],/Report language/],[['--version'],/^0\.6\.0/]]) {
+  for(const [args,pattern] of [[['--help'],/Langue du rapport/],[['--help','--lang','en'],/Report language/],[['--version'],/^0\.7\.0/]]) {
     const result=spawnSync(process.execPath,[fileURLToPath(bin),...args],{cwd:tmpdir(),encoding:'utf8',env:{...process.env,CHROME_PATH:'/nonexistent'}});
     assert.equal(result.status,0,result.stderr); assert.match(result.stdout,pattern);
   }
