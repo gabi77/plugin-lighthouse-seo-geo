@@ -1,1 +1,1 @@
-{"name":"lighthouse-plugin-seo-advanced","version":"0.7.0","type":"module","main":"plugin.js","engines":{"node":">=22.19"},"dependencies":{"lighthouse-seo-geo-core":"0.7.0"},"peerDependencies":{"lighthouse":"^13.6.0"},"license":"MIT"}
+{"name":"lighthouse-plugin-seo-advanced","version":"0.7.1","type":"module","main":"plugin.js","engines":{"node":">=22.19"},"dependencies":{"lighthouse-seo-geo-core":"0.7.1"},"peerDependencies":{"lighthouse":"^13.6.0"},"license":"MIT"}

@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.7.1 — 2026-12-01
+
+Hardening of sitemap collection before integration into CWV. Behavior change: an audit now sends at most 12 requests and follows at most 50 `Sitemap:` declarations from robots.txt; files beyond these caps are reported as "Unverified" (REQUEST_LIMIT), never as missing.
+
+- Cap requests per audit at 12. Every request counts: 404s, errors, each redirect and llms.txt. In 0.7.0, only the time budget bounded them: 3,000 dead `Sitemap:` lines produced 3,002 requests in under a second. The Scope row states the cap.
+- Read at most 50 `Sitemap:` declarations from robots.txt, followed by an "… and N more" row. Unread declarations count among known files.
+- Close the connection on any early stop. On the gzip path, a stalled server kept the socket open for several seconds; the body reader is now cancelled directly, even with a read pending.
+- Cap the size of an XML node (text, comment, CDATA, processing instruction, name or attributes) at 256 Ki characters: XML_NODE_TOO_LARGE, analysis stopped, "Unverified". A 50 MB text node or comment used to stay in memory; it now stops after about 320 KB read. Reject a DOCTYPE as soon as it opens: a huge DOCTYPE cut by the size limit was misreported as an unsupported root.
+- Stop parsing after 50,001 entries: the Google finding (TOO_MANY_ENTRIES) is certain, the rest is neither parsed nor downloaded, and the file is marked as partially read. 50 MB of minimal entries took 20.4 s of CPU, now 0.8 s (`npm run measure:sitemaps`). A file over both Google limits now reports TOO_MANY_ENTRIES only.
+- Fix `--crawl`, which crashed on `inspection.entries`: each URL sitemap keeps a sample of at most 64 URLs spread over the whole file. The crawl User-Agent now follows package.json (it still said 0.6.0).
+- Report wording: "split the sitemap" for Google limits, with a specific fix for each Google code; an "Expected" text consistent with "Error"; no more `url:?` or "Missing — — 0 entries"; correct plurals; thin no-break space as the French thousands separator. Page presence counts URL sitemaps apart from indexes, and a partially read file leaves it "Unverified". A cut table no longer claims that per-code totals remain exact.
+- Docs: `CHROME_NO_SANDBOX=1` when the container runs as root; `npm test` quotes its pattern so Node expands it (same form under Node 22, e.g. `node --test "tests/*.test.mjs"`).
+
 ## 0.7.0 — 2026-11-30
 
 Behavior change: sitemaps are now checked against Google's limits (50,000 entries and 50 MB, i.e. 52,428,800 bytes, uncompressed per file) instead of a 2 MiB tool limit. Files previously reported as "Unverified" (TOOL_SIZE_LIMIT) are now read and analyzed. Exceeding a Google limit is reported as an Error (GOOGLE_SIZE_LIMIT, TOO_MANY_ENTRIES), not as a tool limit.
