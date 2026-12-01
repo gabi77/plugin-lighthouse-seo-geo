@@ -30,6 +30,10 @@ export const FILE_LIMITS = Object.freeze({
   childCandidates: 50, // URL enfants d'un index gardées comme candidates (les 404 ne consomment pas de quota)
   locLength: GOOGLE_SITEMAP_LIMITS.locLength,
   examplesPerCode: 5, // exemples conservés par code de problème ; les autres sont seulement comptés
+  // Caractères qu'un nœud XML en cours (texte, commentaire, CDATA, nom, attributs)
+  // peut occuper dans les tampons du parseur. saxes accumule un nœud entier avant de
+  // l'émettre : sans ce plafond, un commentaire de 50 Mo restait 50 Mo en mémoire.
+  nodeChars: 256 * 1024,
 });
 const absoluteHttp = value => {
   try { const u = new URL(value); return /^https?:$/.test(u.protocol) && !u.username && !u.password ? u.href : null; }
@@ -271,7 +275,10 @@ export function childPriority(childUrl, pageUrl) {
   const page = new Set(tokens(pagePath));
   return tokens(new URL(childUrl).pathname).filter(t => page.has(t)).length;
 }
-const MAX_CAPTURE = 4096; // texte conservé par balise : une balise géante ne grossit pas la mémoire
+// Texte gardé par l'inspecteur pour une balise loc/lastmod. Cela ne borne pas le
+// tampon interne de saxes : c'est le rôle de limits.nodeChars (voir write()).
+const MAX_CAPTURE = 4096;
+const PIECE = 64 * 1024; // le parseur reçoit au plus PIECE caractères entre deux contrôles
 const shown = value => typeof value === 'string' && value.length > 300 ? value.slice(0, 300) + '…' : value;
 // Ensemble d'empreintes de 64 bits à adressage ouvert, de taille fixe : 1 Mo pour
 // 50 000 entrées (taux de remplissage < 0,4), au lieu de 3 à 4 Mo pour un Set de
@@ -401,10 +408,24 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
   // Octets non UTF-8 : la suite du fichier n'est pas interprétable.
   self.invalidEncoding = () => ({kind: root?.local || 'unknown', state: 'invalid', entryCount,
     issues: [{code: 'NOT_UTF8'}], issueCounts: {NOT_UTF8: 1}});
+  // Taille du nœud en cours dans les tampons de saxes 6 (champs internes : text,
+  // name, piTarget, entity, attribList). Un test casse si une version les renomme.
+  const pending = () => (parser.text?.length ?? 0) + (parser.name?.length ?? 0) + (parser.piTarget?.length ?? 0) + (parser.entity?.length ?? 0) +
+    (parser.attribList ?? []).reduce((sum, a) => sum + (a.name?.length ?? 0) + (a.value?.length ?? 0), 0);
+  let tail = '';
   self.write = chunk => {
-    if (self.stopped || error) return;
-    try { parser.write(chunk); } catch (e) { error ??= e.message; }
-    if (error) self.stopped = true;
+    for (let i = 0; i < chunk.length && !self.stopped && !error; i += PIECE) {
+      const piece = chunk.slice(i, i + PIECE);
+      // Un DOCTYPE est refusé dès son ouverture : ni lu jusqu'au bout, ni confondu
+      // avec une racine inconnue quand la limite de taille le coupe.
+      if (!root) {
+        if ((tail + piece).includes('<!DOCTYPE')) { stop(unknown('DTD_OR_ENTITY_UNSUPPORTED')); break; }
+        tail = piece.slice(-8);
+      }
+      try { parser.write(piece); } catch (e) { error ??= e.message; }
+      if (error) self.stopped = true;
+      else if (!self.stopped && pending() > limits.nodeChars) stop(unknown('XML_NODE_TOO_LARGE', limits.nodeChars));
+    }
   };
   self.end = () => {
     if (!self.stopped && !error) try { parser.close(); } catch (e) { error ??= e.message; }

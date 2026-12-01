@@ -20,6 +20,7 @@ const labels = {
   "NOT_SUPPORTED_BY_GOOGLE": "Directive not supported by Google in robots.txt",
   "UNRECOGNIZED_FIELD": "Field not recognized by this check",
   "DTD_OR_ENTITY_UNSUPPORTED": "DTD or entity not supported by this check",
+  "XML_NODE_TOO_LARGE": "XML node (text, comment, CDATA or tag) too long for this check: analysis stopped",
   "INVALID_XML": "Malformed XML",
   "UNSUPPORTED_ROOT_OR_NAMESPACE": "Unsupported root or namespace",
   "TOO_MANY_ENTRIES": "More than 50,000 entries (Google limit)",

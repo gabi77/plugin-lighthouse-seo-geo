@@ -87,3 +87,25 @@ test('the connection is closed within 500 ms when a read stops early on a stalle
   }
 });
 
+// 3. Nœud XML géant et DOCTYPE géant
+test('a giant text node or comment stops the analysis instead of being buffered', () => {
+  const limits = {...FILE_LIMITS, nodeChars: 100000};
+  for (const [open, close] of [[xml('').slice(0, -9) + '<url><loc>', '</loc></url></urlset>'], [xml('').slice(0, -9) + '<!--', '--></urlset>'],
+    [xml('').slice(0, -9) + '<url><loc><![CDATA[', ']]></loc></url></urlset>'], [xml('').slice(0, -9) + '<url a="', '"><loc>x</loc></url></urlset>'],
+    [xml('').slice(0, -9) + '<?pi ', '?></urlset>'], [xml('').slice(0, -9) + '<u', '/></urlset>']]) {
+    const inspector = createSitemapInspector({pageUrl: page, limits});
+    inspector.write(open);
+    let written = 0;
+    for (let i = 0; i < 40 && !inspector.stopped; i++) { inspector.write('x'.repeat(50000)); written += 50000; }
+    assert.ok(inspector.stopped, 'analyse arrêtée'); assert.ok(written <= 200000, `${written} caractères écrits`);
+    inspector.write(close);
+    const r = inspector.end();
+    assert.equal(r.state, 'unknown'); assert.equal(r.issues[0].code, 'XML_NODE_TOO_LARGE');
+  }
+});
+test('a giant DOCTYPE cut by the size limit is classified as an unsupported DTD, not as an unknown root', async () => {
+  const body = '<?xml version="1.0"?><!DOCTYPE urlset [' + '<!-- x -->'.repeat(500) + ']>' + xml(entry(page));
+  const r = await fetchSitemap(origin + '/sitemap.xml', origin, async () => new Response(body), {pageUrl: page, limits: {...FILE_LIMITS, sitemapBytes: 1000}});
+  assert.equal(r.inspection.issues[0].code, 'DTD_OR_ENTITY_UNSUPPORTED');
+});
+

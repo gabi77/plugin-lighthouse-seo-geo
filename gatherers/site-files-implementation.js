@@ -19,6 +19,7 @@ const labels = {
   "NOT_SUPPORTED_BY_GOOGLE": "Directive non prise en charge par Google dans robots.txt",
   "UNRECOGNIZED_FIELD": "Champ non reconnu par ce contrôle",
   "DTD_OR_ENTITY_UNSUPPORTED": "DTD ou entité non prise en charge par ce contrôle",
+  "XML_NODE_TOO_LARGE": "Nœud XML (texte, commentaire, CDATA ou balise) trop long pour ce contrôle : analyse arrêtée",
   "INVALID_XML": "XML mal formé",
   "UNSUPPORTED_ROOT_OR_NAMESPACE": "Racine ou espace de noms non pris en charge",
   "TOO_MANY_ENTRIES": "Plus de 50 000 entrées (limite Google)",
