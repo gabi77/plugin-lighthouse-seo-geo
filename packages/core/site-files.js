@@ -494,6 +494,7 @@ function pagePresence(results, skipped, omitted = 0) {
   return {listedIn: urlsets.filter(r => r.inspection.pageListed).map(r => r.url),
     variant: urlsets.map(r => r.inspection.pageVariant && {...r.inspection.pageVariant, file: r.url}).find(Boolean),
     partial: read.filter(r => r.inspection?.truncated).length, // lus en partie : limite Google atteinte
+    urlsets: urlsets.length, indexes: read.filter(r => r.inspection?.kind === 'sitemapindex').length,
     read: read.length, known: read.length + skipped.length + unretained + omitted + denied};
 }
 

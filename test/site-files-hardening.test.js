@@ -146,3 +146,51 @@ test('the crawl sample is bounded and spread from the start to the end of the si
   assert.ok(Number(sample.at(-1).match(/p(\d+)$/)[1]) >= 900, sample.at(-1));
 });
 
+// 7. et 8. Codes et textes du rapport
+test('report wording: honest truncation, URL sitemaps counted apart from indexes, plurals, no “:?” nor “— —”', async () => {
+  const files = await collectSiteFiles(page, {state: 'absent'}, async url => {
+    if (url.endsWith('/sitemap.xml')) return new Response(indexOf([origin + '/a.xml', origin + '/b.xml']));
+    if (url.endsWith('/a.xml')) return new Response(xml(entry(origin + '/x')));
+    if (url.endsWith('/b.xml')) return new Response(xml(entry(origin + '/y') + entry(origin + '/z')));
+    return new Response('', {status: 404});
+  }, {includeLlms: false});
+  for (const [Audit, absent, one, two, sitemapsRead] of [
+    [SitemapFiles, 'Absent — HTTP 404', '1 entrée', '2 entrées', 'Non trouvée dans 2 sitemaps d’URL lus (1 index lu ; 3 fichiers connus)'],
+    [SitemapFilesEn, 'Missing — HTTP 404', '1 entry', '2 entries', 'Not found in 2 URL sitemaps read (1 index read; 3 files known)']]) {
+    const items = rows(Audit, files);
+    const text = JSON.stringify(items);
+    assert.doesNotMatch(text, /:\?|— —|—  —|— 0 entr/);
+    assert.equal(items.find(r => r.element === origin + '/sitemaps.xml').observation, absent);
+    assert.ok(items.some(r => r.element === origin + '/a.xml' && r.observation.endsWith(one)));
+    assert.ok(items.some(r => r.element === origin + '/b.xml' && r.observation.endsWith(two)));
+    assert.ok(items.some(r => r.observation === sitemapsRead), sitemapsRead);
+  }
+  const issueWithoutLine = {...files, page: undefined, sitemaps: [{url: origin + '/s.xml', state: 'ok', inspection: {kind: 'urlset', state: 'parsed', entryCount: 1,
+    issues: [{code: 'NOT_UTF8', value: 'ISO-8859-1'}], issueCounts: {NOT_UTF8: 1}}}]};
+  assert.ok(rows(SitemapFiles, issueWithoutLine).some(r => r.element === origin + '/s.xml' && /NOT_UTF8/.test(r.observation)));
+});
+test('Google limits: “split the sitemap”, an Expected text consistent with Error, thin-space thousands', async () => {
+  const body = xml(Array.from({length: 40}, (_, i) => entry(`${page}${i}`)).join(''));
+  const files = await collectSiteFiles(page, {state: 'absent'}, async url => url.endsWith('/sitemap.xml') ? new Response(body) : new Response('', {status: 404}),
+    {includeLlms: false, limits: {...FILE_LIMITS, sitemapBytes: 1000}});
+  for (const [Audit, split, thousands, error] of [[SitemapFiles, /découper le sitemap/i, '50 000', 'Erreur'], [SitemapFilesEn, /split the sitemap/i, '50,000', 'Error']]) {
+    const finding = rows(Audit, files).find(r => /GOOGLE_SIZE_LIMIT/.test(r.observation));
+    assert.equal(finding.priority, error);
+    assert.match(finding.correction, split);
+    assert.doesNotMatch(finding.expected, /ne constituent pas une non-conformité|do not constitute non-compliance/);
+    assert.ok(Audit.meta.description.includes(thousands), Audit.meta.description);
+    assert.ok(rows(Audit, files).at(-1).correction.includes(thousands));
+  }
+  const many = inspectSitemap(xml(Array.from({length: 1234}, (_, i) => entry(`${origin}/q${i}`)).join('')), page, {limits: {...FILE_LIMITS, entries: 1000}});
+  const items = rows(SitemapFiles, {...files, page: undefined, sitemaps: [{url: origin + '/big.xml', state: 'ok', inspection: many}]});
+  assert.ok(items.some(r => r.element === origin + '/big.xml' && /1 001 entrées/.test(r.observation)), JSON.stringify(items.map(r => r.observation)));
+});
+test('a cut report table no longer claims that per-code totals remain exact', () => {
+  const many = {robots: {declarations: [], issues: []}, limits: FILE_LIMITS, page: undefined, skipped: [], sitemaps: Array.from({length: 40}, (_, i) => ({url: `${origin}/s${i}.xml`, state: 'ok',
+    inspection: inspectSitemap(xml(entry('/rel', '<lastmod>bad</lastmod>') + entry(page + '#x') + entry(page + '#x') + entry(origin + '/a', '<lastmod>2999-01-01</lastmod>')), page)}))};
+  for (const Audit of [SitemapFiles, SitemapFilesEn]) {
+    const result = Audit.audit({SeoGeoPage: {files: many}});
+    assert.doesNotMatch(result.warnings[0], /exact/);
+    assert.match(result.warnings[0], /200/);
+  }
+});
