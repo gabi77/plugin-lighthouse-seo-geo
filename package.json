@@ -10,7 +10,7 @@
     "node": ">=22.19"
   },
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "node --test \"test/*.test.js\"",
     "test:integration": "node scripts/integration.js",
     "audit": "node scripts/audit.js",
     "build": "node scripts/build-translations.js && node scripts/build-catalog.js",
