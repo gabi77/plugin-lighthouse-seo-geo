@@ -6,7 +6,7 @@ import {classifyTimeline} from '../gatherers/lcp-snap-audit.js';
 test('first-run sitemap evidence, explicit intent and category pagination share one budget',async()=>{
   const start='https://example.com/';
   const listed=start+'products/a';
-  const files={sitemaps:[{url:start+'map.xml',inspection:{kind:'urlset',state:'parsed',entries:[{url:listed}]}}]};
+  const files={sitemaps:[{url:start+'map.xml',inspection:{kind:'urlset',state:'parsed',entryCount:1,sample:[listed]}}]};
   const pages=await crawlSite(start,{files, robots:{state:'absent'},profile:[{pathPrefix:'/products/',indexable:true}],maxPages:3,
     fetcher:async url=>new Response(url===listed?'<meta name="robots" content="noindex">':'<a href="/?p=2">2</a>',
       {headers:{'content-type':'text/html'}})});

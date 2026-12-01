@@ -1,6 +1,7 @@
 import {attr, clean, directives, documentModel, text} from './document.js';
 
-import {sitemapIndex, validateProfile, assessPage, googlePolicy, nextPage} from './first-run.js';
+import {sitemapIndex, sitemapEntryCount, validateProfile, assessPage, googlePolicy, nextPage} from './first-run.js';
+import {userAgent} from './user-agent.js';
 import {httpLinks} from './detailed-rules.js';
 
 export const SITE_CRAWL_LIMITS = Object.freeze({
@@ -57,7 +58,7 @@ async function fetchPage(url, origin, fetcher, limits) {
         redirect: 'manual',
         signal: AbortSignal.timeout(limits.timeoutMs),
         headers: {
-          'user-agent': 'lighthouse-seo-geo/0.6.0 (+bounded-site-crawl)',
+          'user-agent': userAgent('+bounded-site-crawl'),
           accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1',
         },
       });
@@ -426,7 +427,7 @@ export async function crawlSite(startUrl, {
     },
     assessments, pagination, sitemapChecks,
     loadMoreControls:pages.filter(p => p.loadMore?.length && !p.nextLinks.length).map(p => ({url:p.finalUrl,labels:p.loadMore})),
-    sitemapCoverage:{available:!!files, declared:listed.size, attempted:sitemapChecks.length,
+    sitemapCoverage:{available:!!files, declared:sitemapEntryCount(files), attempted:sitemapChecks.length,
       htmlChecked:sitemapChecks.filter(p=>p.state==='ok').length, skippedFiles:files?.skipped?.length ?? null},
     pages: pages.map(publicPage),
     duplicateMetadata,

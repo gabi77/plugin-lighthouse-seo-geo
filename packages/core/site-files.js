@@ -34,6 +34,8 @@ export const FILE_LIMITS = Object.freeze({
   // peut occuper dans les tampons du parseur. saxes accumule un nœud entier avant de
   // l'émettre : sans ce plafond, un commentaire de 50 Mo restait 50 Mo en mémoire.
   nodeChars: 256 * 1024,
+  // URL d'un urlset gardées pour le crawl (--crawl), réparties sur tout le fichier.
+  sampleUrls: 64,
 });
 const absoluteHttp = value => {
   try { const u = new URL(value); return /^https?:$/.test(u.protocol) && !u.username && !u.password ? u.href : null; }
@@ -309,6 +311,9 @@ function fingerprintSet(capacity) {
 export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMITS, depth: fileDepth = 0, now = Date.now()} = {}) {
   const parser = new SaxesParser({xmlns: true});
   const examples = [], issueCounts = {}, children = [];
+  // Échantillon systématique : une URL sur `stride` ; quand il déborde, on garde une
+  // URL sur deux et le pas double. Mémoire fixe, couverture du début à la fin.
+  let sample = [], stride = 1, urlIndex = 0;
   let seen; // alloué à la première URL valide
   const target = pageUrl && normalizeUrl(pageUrl), variants = pageUrl ? pageVariants(pageUrl) : new Map();
   const sitemapOrigin = sitemapUrl && new URL(sitemapUrl).origin;
@@ -343,6 +348,9 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
       if (sitemapOrigin && new URL(url).origin !== sitemapOrigin) issue('LOC_OUTSIDE_SITEMAP_HOST', {line: entry.line, value: url});
       seen ??= fingerprintSet(limits.entries);
       if (seen.seen(url)) issue('DUPLICATE_LOC', {line: entry.line, value: url});
+      if (root.local === 'urlset' && urlIndex++ % stride === 0 && sample.push(url) > limits.sampleUrls) {
+        sample = sample.filter((_, i) => i % 2 === 0); stride *= 2;
+      }
       if (root.local === 'urlset' && target) {
         const normalized = normalizeUrl(url);
         if (normalized === target) pageListed = true;
@@ -407,7 +415,7 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
     if (nested) issue('NESTED_SITEMAP_INDEX', {value: entryCount});
     if (ignoredTags) issue('GOOGLE_IGNORES_CHANGEFREQ_PRIORITY', {value: ignoredTags});
     return {kind: root.local, state: 'parsed', entryCount, issues: examples, issueCounts, pageListed, ...(pageVariant ? {pageVariant} : {}),
-      ...(root.local === 'sitemapindex' ? {children: children.map(c => c.url), childCount} : {}), ...(truncated ? {truncated: true} : {})};
+      ...(root.local === 'sitemapindex' ? {children: children.map(c => c.url), childCount} : {sample}), ...(truncated ? {truncated: true} : {})};
   };
   // Octets non UTF-8 : la suite du fichier n'est pas interprétable.
   self.invalidEncoding = () => ({kind: root?.local || 'unknown', state: 'invalid', entryCount,

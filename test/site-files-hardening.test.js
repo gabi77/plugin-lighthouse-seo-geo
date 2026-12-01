@@ -125,3 +125,24 @@ test('analysis stops after limit + 1 entries: Google finding without parsing the
   assert.ok(delivered < body.length / 2, `${delivered} octets lus sur ${body.length}`);
 });
 
+// 5. et 6. CLI --crawl et User-Agent du crawl
+test('--crawl uses a bounded sample of the streamed sitemaps and sends the current User-Agent', async () => {
+  const listed = Array.from({length: 30}, (_, i) => `${origin}/products/p${i}`);
+  const agents = [];
+  const files = await collectSiteFiles(origin + '/', {state: 'absent'}, async url => url.endsWith('/sitemap.xml')
+    ? new Response(xml(listed.map(u => entry(u)).join(''))) : new Response('', {status: 404}), {includeLlms: false});
+  const site = await crawlSite(origin + '/', {files, robots: {state: 'absent'}, profile: [], maxPages: 4, fetcher: async (url, init) => {
+    agents.push(init.headers['user-agent']);
+    return new Response('<title>x</title>', {headers: {'content-type': 'text/html'}});
+  }});
+  assert.equal(site.sitemapCoverage.declared, 30);
+  assert.equal(site.sitemapChecks.length, 1);
+  assert.ok(agents.length && agents.every(a => a === `LighthouseSeoGeoAudit/${version} (+bounded-site-crawl)`), agents[0]);
+});
+test('the crawl sample is bounded and spread from the start to the end of the sitemap', () => {
+  const {sample} = inspectSitemap(xml(Array.from({length: 1000}, (_, i) => entry(`${origin}/p${i}`)).join('')), page);
+  assert.ok(sample.length <= FILE_LIMITS.sampleUrls && sample.length >= FILE_LIMITS.sampleUrls / 2, String(sample.length));
+  assert.equal(sample[0], origin + '/p0');
+  assert.ok(Number(sample.at(-1).match(/p(\d+)$/)[1]) >= 900, sample.at(-1));
+});
+

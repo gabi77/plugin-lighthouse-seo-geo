@@ -1,10 +1,12 @@
 import robotsParser from 'robots-parser';
 
+const parsedUrlsets = files => (files?.sitemaps || []).filter(file => file.inspection?.kind === 'urlset' && file.inspection.state === 'parsed');
+// URL échantillonnées dans les sitemaps lus (inspection.sample) : les entrées ne
+// sont plus conservées depuis la lecture en flux.
 export function sitemapIndex(files) {
   const urls = new Map();
-  for (const file of files?.sitemaps || []) {
-    if (file.inspection?.kind !== 'urlset' || file.inspection.state !== 'parsed') continue;
-    for (const {url} of file.inspection.entries) {
+  for (const file of parsedUrlsets(files)) {
+    for (const url of file.inspection.sample || []) {
       if (!url) continue;
       if (!urls.has(url)) urls.set(url,new Set());
       urls.get(url).add(file.url);
@@ -12,6 +14,8 @@ export function sitemapIndex(files) {
   }
   return urls;
 }
+// Entrées déclarées dans les sitemaps lus (doublons entre fichiers compris).
+export const sitemapEntryCount = files => parsedUrlsets(files).reduce((sum, file) => sum + file.inspection.entryCount, 0);
 export function validateProfile(profile) {
   if (!Array.isArray(profile) || profile.some(rule => typeof rule?.pathPrefix !== 'string' ||
       !rule.pathPrefix.startsWith('/') || typeof rule.indexable !== 'boolean')) {
