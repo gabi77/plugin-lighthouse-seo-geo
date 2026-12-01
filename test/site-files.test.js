@@ -171,11 +171,12 @@ test('Google size and entry limits are reported as errors in French and English,
   const body = xml(Array.from({length: 40}, (_, i) => entry(`${page}${i}`)).join(''));
   const files = await collectSiteFiles(page, {state: 'absent'}, async url => url.endsWith('/sitemap.xml') ? new Response(gzipSync(body)) : new Response('', {status: 404}),
     {includeLlms: false, limits: small});
-  for (const [Audit, error, scope] of [[SitemapFiles, 'Erreur', /au plus 6 fichiers lus par audit, même origine/], [SitemapFilesEn, 'Error', /at most 6 files read per audit, same origin/]]) {
+  for (const [Audit, error, scope] of [[SitemapFiles, 'Erreur', /au plus 12 requêtes et 6 fichiers lus par audit, même origine/], [SitemapFilesEn, 'Error', /at most 12 requests and 6 files read per audit, same origin/]]) {
     const rows = Audit.audit({SeoGeoPage: {files}}).details.items;
     const finding = rows.find(r => r.observation.includes('[GOOGLE_SIZE_LIMIT]'));
     assert.equal(finding.priority, error);
-    assert.ok(rows.every(r => r.priorityCode !== 'unverified'));
+    // Seule la présence de la page reste non vérifiée : le fichier n'a été lu qu'en partie.
+    assert.deepEqual(rows.filter(r => r.priorityCode === 'unverified').map(r => r.element), [rows.find(r => /^(Page auditée|Audited page)$/.test(r.element)).element]);
     assert.match(rows.at(-1).correction, scope);
   }
 });
@@ -252,10 +253,10 @@ test('child sitemaps matching the audited page path are read first; absence is r
   assert.equal(requests[2], `${origin}/sitemap-blog.xml`);
   const index = files.sitemaps[0].inspection;
   assert.equal(index.childCount, 81); assert.equal(index.children.length, FILE_LIMITS.childCandidates);
-  assert.deepEqual({...files.page, variant: undefined}, {listedIn: [], variant: undefined, read: 6, known: 81 + 1});
+  assert.deepEqual({...files.page, variant: undefined}, {listedIn: [], variant: undefined, partial: 0, urlsets: 5, indexes: 1, read: 6, known: 81 + 1});
   assert.deepEqual(files.page.variant.differences, ['SCHEME']);
-  for (const [Audit, text, variant] of [[SitemapFiles, 'Non trouvée dans les 6 fichiers lus sur 82 connus', /autre URL.*protocole http\/https/],
-    [SitemapFilesEn, 'Not found in the 6 files read out of 82 known', /another URL.*http\/https protocol/]]) {
+  for (const [Audit, text, variant] of [[SitemapFiles, 'Non trouvée dans 5 sitemaps d’URL lus (1 index lu ; 82 fichiers connus)', /autre URL.*protocole http\/https/],
+    [SitemapFilesEn, 'Not found in 5 URL sitemaps read (1 index read; 82 files known)', /another URL.*http\/https protocol/]]) {
     const rows = Audit.audit({SeoGeoPage: {files}}).details.items;
     const absent = rows.find(r => r.observation === text);
     assert.equal(absent.priorityCode, 'unverified');
@@ -312,7 +313,7 @@ test('Google checks: loc length, sitemap host, UTF-8, future lastmod, nested ind
   assert.deepEqual(priorities, {LOC_TOO_LONG: 'Error', LASTMOD_IN_FUTURE: 'Review', GOOGLE_IGNORES_CHANGEFREQ_PRIORITY: 'Information'});
 });
 
-test('report tables keep a few examples per code followed by an exact “and N more” row, with a truthful warning', async () => {
+test('report tables keep a few examples per code followed by an exact “and N more” row, with an honest warning when cut', async () => {
   const body = xml(Array.from({length: 1000}, (_, i) => entry(i % 2 ? page : `${page}?p=${i}`, '<lastmod>bad</lastmod>')).join(''));
   const files = await collectSiteFiles(page, {state: 'absent'}, async url => url.endsWith('/sitemap.xml') ? new Response(body) : new Response('', {status: 404}), {includeLlms: false});
   for (const [Audit, more] of [[SitemapFiles, n => `: … et ${n} autres occurrences non listées`], [SitemapFilesEn, n => `: … and ${n} more occurrences not listed`]]) {
@@ -328,8 +329,8 @@ test('report tables keep a few examples per code followed by an exact “and N m
   // Plus de 200 lignes même après regroupement : avertissement exact et Périmètre conservé.
   const many = {...files, page: undefined, skipped: [], sitemaps: Array.from({length: 40}, (_, i) => ({url: `${origin}/s${i}.xml`, state: 'ok',
     inspection: inspectSitemap(xml(entry('/rel', '<lastmod>bad</lastmod>') + entry(page + '#x') + entry(page + '#x') + entry('https://example.com/a', '<lastmod>2999-01-01</lastmod>')), page)}))};
-  for (const [Audit, warning, scope] of [[SitemapFiles, /^Tableau limité à 200 lignes sur \d+ ; les totaux par code restent exacts\.$/, 'Périmètre'],
-    [SitemapFilesEn, /^Table limited to 200 rows out of \d+; per-code totals remain exact\.$/, 'Scope']]) {
+  for (const [Audit, warning, scope] of [[SitemapFiles, /^Tableau limité à 200 lignes sur \d+ ; \d+ lignes ne sont pas affichées, ni les totaux par code qu’elles portent\.$/, 'Périmètre'],
+    [SitemapFilesEn, /^Table limited to 200 rows out of \d+; \d+ rows are not displayed, nor the per-code totals they carry\.$/, 'Scope']]) {
     const result = Audit.audit({SeoGeoPage: {files: many}});
     assert.equal(result.details.items.length, 200); assert.match(result.warnings[0], warning);
     assert.equal(result.details.items.at(-1).element, scope);

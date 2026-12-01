@@ -21,10 +21,21 @@ export const FILE_LIMITS = Object.freeze({
   // Délai d'inactivité par requête : pas d'en-têtes ni d'octets pendant 15 s.
   requestTimeoutMs: 15000,
   files: 6, depth: 1, redirects: 5,
+  // Plafond de requêtes par audit : toute requête compte (404, erreurs, chaque
+  // redirection, llms.txt). Sans lui, 3 000 lignes Sitemap: mortes donnaient 3 002
+  // requêtes ; seul le budget de temps les bornait.
+  requests: 12,
+  robotsDeclarations: 50, // déclarations Sitemap: lues dans robots.txt ; les suivantes sont seulement comptées
   concurrency: 2, // fichiers lus en parallèle ; 2 × 3 audits par conteneur reste raisonnable
   childCandidates: 50, // URL enfants d'un index gardées comme candidates (les 404 ne consomment pas de quota)
   locLength: GOOGLE_SITEMAP_LIMITS.locLength,
   examplesPerCode: 5, // exemples conservés par code de problème ; les autres sont seulement comptés
+  // Caractères qu'un nœud XML en cours (texte, commentaire, CDATA, nom, attributs)
+  // peut occuper dans les tampons du parseur. saxes accumule un nœud entier avant de
+  // l'émettre : sans ce plafond, un commentaire de 50 Mo restait 50 Mo en mémoire.
+  nodeChars: 256 * 1024,
+  // URL d'un urlset gardées pour le crawl (--crawl), réparties sur tout le fichier.
+  sampleUrls: 64,
 });
 const absoluteHttp = value => {
   try { const u = new URL(value); return /^https?:$/.test(u.protocol) && !u.username && !u.password ? u.href : null; }
@@ -34,10 +45,13 @@ const looksLikeHtml = (text, contentType) => /text\/html/i.test(contentType || '
 
 // Suit au plus `redirects` redirections, sur la même origine et sans identifiants.
 // Renvoie {url, response} pour un 200, sinon le résultat final (corps annulé).
-async function openFile(requestedUrl, origin, fetcher, limits, signal, accept, onResponse = () => {}) {
+// `requests` ({used, max}) est partagé par toute la collecte : chaque appel au
+// fetcher, redirection comprise, le décrémente avant d'être émis.
+async function openFile(requestedUrl, origin, fetcher, limits, signal, accept, onResponse = () => {}, requests) {
   let url = absoluteHttp(requestedUrl);
   if (!url || new URL(url).origin !== origin) return {url: requestedUrl, state: 'unknown', reason: 'OUTSIDE_ORIGIN'};
   for (let hop = 0; hop <= limits.redirects; hop++) {
+    if (requests) { if (requests.used >= requests.max) return {url, state: 'unknown', reason: 'REQUEST_LIMIT'}; requests.used++; }
     const response = await untilAbort(fetcher(url, {redirect: 'manual', signal, headers: {'User-Agent': userAgent('site-files'), Accept: accept}}), signal);
     onResponse();
     if ([301, 302, 303, 307, 308].includes(response.status)) {
@@ -75,11 +89,11 @@ function inactivity(ms, budget) {
 }
 
 // Petits fichiers texte (llms.txt) : lecture bornée en mémoire.
-export async function fetchSiteFile(requestedUrl, origin, fetcher = fetch, {limits = FILE_LIMITS} = {}) {
+export async function fetchSiteFile(requestedUrl, origin, fetcher = fetch, {limits = FILE_LIMITS, requests} = {}) {
   let url = requestedUrl;
   try {
     const opened = await openFile(requestedUrl, origin, fetcher, limits, AbortSignal.timeout(limits.requestTimeoutMs),
-      'application/xml,text/plain,text/markdown,*/*;q=0.1');
+      'application/xml,text/plain,text/markdown,*/*;q=0.1', undefined, requests);
     url = opened.url;
     if (!opened.response) return opened;
     const {response} = opened;
@@ -102,10 +116,16 @@ export async function fetchSiteFile(requestedUrl, origin, fetcher = fetch, {limi
 // signature (fichier .xml.gz) ; un Content-Encoding est déjà décodé par fetch.
 // Deux bornes distinctes : octets reçus (transferBytes, gzip seulement) et octets
 // décompressés (vérifiés par l'appelant contre sitemapBytes).
+// Le lecteur du corps reste entre nos mains : state.cancel() l'annule même pendant
+// une lecture en attente (serveur qui cale), ce qui ferme la connexion aussitôt.
+// Un itérateur de flux, lui, attendrait la fin de la lecture en cours avant d'annuler.
 async function decompressedChunks(body, limits, state, watch) {
-  const iterator = body[Symbol.asyncIterator]();
-  const source = {next: async () => { const r = await untilAbort(iterator.next(), watch.signal); watch.arm(); return r; },
-    return: () => iterator.return?.()};
+  const reader = body?.getReader();
+  state.cancel = reason => { reader?.cancel(reason).catch(() => {}); };
+  const source = {next: async () => {
+    if (!reader) return {done: true};
+    const r = await untilAbort(reader.read(), watch.signal); watch.arm(); return r;
+  }};
   const head = []; let headBytes = 0;
   while (headBytes < 2) {
     const {value, done} = await source.next();
@@ -123,7 +143,7 @@ async function decompressedChunks(body, limits, state, watch) {
         if (state.gzip && state.transfer > limits.transferBytes) throw Object.assign(new Error('transfer limit'), {name: 'TransferLimit'});
         yield r.value;
       }
-    } finally { source.return()?.catch?.(() => {}); } // sans attendre : une lecture bloquée ne doit pas bloquer l'arrêt
+    } finally { state.cancel(); } // sans attendre : une lecture bloquée ne doit pas bloquer l'arrêt
   })();
   if (state.gzip && state.transfer > limits.transferBytes) throw Object.assign(new Error('transfer limit'), {name: 'TransferLimit'});
   return state.gzip ? ReadableStream.from(received).pipeThrough(new DecompressionStream('gzip')) : received;
@@ -131,13 +151,13 @@ async function decompressedChunks(body, limits, state, watch) {
 
 // Sitemap lu en flux : le parseur reçoit chaque morceau décodé, rien n'est concaténé.
 // `read` indique qu'un corps 200 a été lu : seuls ces fichiers consomment le quota.
-export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageUrl, limits = FILE_LIMITS, depth = 0, budget, now} = {}) {
+export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageUrl, limits = FILE_LIMITS, depth = 0, budget, now, requests} = {}) {
   let url = requestedUrl;
   const state = {};
   const watch = inactivity(limits.requestTimeoutMs, budget);
   try {
     const opened = await openFile(requestedUrl, origin, fetcher, limits, watch.signal,
-      'application/xml,text/xml,application/gzip,*/*;q=0.1', watch.arm);
+      'application/xml,text/xml,application/gzip,*/*;q=0.1', watch.arm, requests);
     url = opened.url;
     if (!opened.response) return opened;
     const {response} = opened;
@@ -156,7 +176,7 @@ export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageU
       sniffed = true;
       if (!looksLikeHtml(head, '')) inspector.write(head);
     };
-    for await (const chunk of await decompressedChunks(response.body || [], limits, state, watch)) {
+    for await (const chunk of await decompressedChunks(response.body, limits, state, watch)) {
       const room = limits.sitemapBytes - bytes;
       bytes += chunk.byteLength;
       // Le morceau qui franchit la limite est analysé jusqu'à elle, jamais au-delà.
@@ -176,12 +196,17 @@ export async function fetchSitemap(requestedUrl, origin, fetcher = fetch, {pageU
   } catch (error) {
     if (error.name === 'TransferLimit') return {url, state: 'unknown', reason: 'TOOL_SIZE_LIMIT', gzip: true, read: true};
     return {...failure(url, error, budget), ...(state.read ? {read: true} : {})};
-  } finally { watch.stop(); }
+  } finally {
+    // Tout arrêt (limite, HTML, analyse stoppée, erreur, délai) annule le corps : la
+    // socket est libérée sans attendre la fin d'une lecture bloquée.
+    watch.stop(); state.cancel?.(new Error('lecture arrêtée'));
+  }
 }
 
-export function inspectRobots(body) {
+// Au plus `maxDeclarations` déclarations Sitemap: gardées ; `declarationCount` les compte toutes.
+export function inspectRobots(body, {maxDeclarations = FILE_LIMITS.robotsDeclarations} = {}) {
   const declarations = [], issues = [];
-  let group = false;
+  let group = false, declarationCount = 0;
   for (const [i, raw] of body.replace(/^\uFEFF/, '').split(/\r?\n/).entries()) {
     const line = raw.replace(/#.*/, '').trim();
     if (!line) continue;
@@ -191,14 +216,14 @@ export function inspectRobots(body) {
     if (key === 'user-agent') { group = !!value; if (!value) issues.push({line: i + 1, code: 'EMPTY_USER_AGENT', value}); }
     else if (key === 'license') continue; // Extension metadata; never an access rule.
     else if (key === 'sitemap') {
-      declarations.push({line: i + 1, value, url: absoluteHttp(value)});
+      if (++declarationCount <= maxDeclarations) declarations.push({line: i + 1, value, url: absoluteHttp(value)});
       if (!absoluteHttp(value)) issues.push({line: i + 1, code: 'SITEMAP_NOT_ABSOLUTE_HTTP_URL', value});
     } else if (['allow', 'disallow'].includes(key)) {
       if (!group) issues.push({line: i + 1, code: 'RULE_WITHOUT_USER_AGENT', value: line});
       if (value && !value.startsWith('/')) issues.push({line: i + 1, code: 'PATH_WITHOUT_LEADING_SLASH', value});
     } else issues.push({line: i + 1, code: ['noindex', 'crawl-delay', 'host'].includes(key) ? 'NOT_SUPPORTED_BY_GOOGLE' : 'UNRECOGNIZED_FIELD', value: line});
   }
-  return {declarations, issues};
+  return {declarations, declarationCount, issues};
 }
 
 function validDate(value) {
@@ -252,7 +277,10 @@ export function childPriority(childUrl, pageUrl) {
   const page = new Set(tokens(pagePath));
   return tokens(new URL(childUrl).pathname).filter(t => page.has(t)).length;
 }
-const MAX_CAPTURE = 4096; // texte conservé par balise : une balise géante ne grossit pas la mémoire
+// Texte gardé par l'inspecteur pour une balise loc/lastmod. Cela ne borne pas le
+// tampon interne de saxes : c'est le rôle de limits.nodeChars (voir write()).
+const MAX_CAPTURE = 4096;
+const PIECE = 64 * 1024; // le parseur reçoit au plus PIECE caractères entre deux contrôles
 const shown = value => typeof value === 'string' && value.length > 300 ? value.slice(0, 300) + '…' : value;
 // Ensemble d'empreintes de 64 bits à adressage ouvert, de taille fixe : 1 Mo pour
 // 50 000 entrées (taux de remplissage < 0,4), au lieu de 3 à 4 Mo pour un Set de
@@ -283,11 +311,14 @@ function fingerprintSet(capacity) {
 export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMITS, depth: fileDepth = 0, now = Date.now()} = {}) {
   const parser = new SaxesParser({xmlns: true});
   const examples = [], issueCounts = {}, children = [];
+  // Échantillon systématique : une URL sur `stride` ; quand il déborde, on garde une
+  // URL sur deux et le pas double. Mémoire fixe, couverture du début à la fin.
+  let sample = [], stride = 1, urlIndex = 0;
   let seen; // alloué à la première URL valide
   const target = pageUrl && normalizeUrl(pageUrl), variants = pageUrl ? pageVariants(pageUrl) : new Map();
   const sitemapOrigin = sitemapUrl && new URL(sitemapUrl).origin;
   let root, current, capture, content = '', contentLength = 0, error, depth = 0, entryCount = 0, childCount = 0, ignoredTags = 0;
-  let pageListed = false, pageVariant, verdict, nested = false;
+  let pageListed = false, pageVariant, verdict, nested = false, overEntries = false;
   // Garde les `childCandidates` meilleurs enfants (score décroissant, puis ordre du fichier).
   const keepChild = url => {
     const candidate = {url, score: pageUrl ? childPriority(url, pageUrl) : 0, order: childCount++};
@@ -317,6 +348,9 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
       if (sitemapOrigin && new URL(url).origin !== sitemapOrigin) issue('LOC_OUTSIDE_SITEMAP_HOST', {line: entry.line, value: url});
       seen ??= fingerprintSet(limits.entries);
       if (seen.seen(url)) issue('DUPLICATE_LOC', {line: entry.line, value: url});
+      if (root.local === 'urlset' && urlIndex++ % stride === 0 && sample.push(url) > limits.sampleUrls) {
+        sample = sample.filter((_, i) => i % 2 === 0); stride *= 2;
+      }
       if (root.local === 'urlset' && target) {
         const normalized = normalizeUrl(url);
         if (normalized === target) pageListed = true;
@@ -328,6 +362,10 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
     if (entry.lastmod !== undefined && !validDate(entry.lastmod)) issue('INVALID_LASTMOD_FORMAT', {line: entry.line, value: entry.lastmod});
     // Tolérance de 24 h : une date seule vaut minuit UTC, et les fuseaux vont jusqu'à +14 h.
     else if (entry.lastmod !== undefined && Date.parse(entry.lastmod) > now + 24 * 3600 * 1000) issue('LASTMOD_IN_FUTURE', {line: entry.line, value: entry.lastmod});
+    // Au-delà de la limite Google, le constat TOO_MANY_ENTRIES est acquis : la suite
+    // n'est ni analysée ni téléchargée. 50 Mo d'entrées minimales (≈ 1,3 million)
+    // coûtaient sinon plusieurs secondes de CPU.
+    if (entryCount > limits.entries) { overEntries = true; self.stopped = true; }
   };
   parser.on('error', e => { error ??= e.message; });
   parser.on('doctype', () => stop(unknown('DTD_OR_ENTITY_UNSUPPORTED')));
@@ -377,19 +415,33 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
     if (nested) issue('NESTED_SITEMAP_INDEX', {value: entryCount});
     if (ignoredTags) issue('GOOGLE_IGNORES_CHANGEFREQ_PRIORITY', {value: ignoredTags});
     return {kind: root.local, state: 'parsed', entryCount, issues: examples, issueCounts, pageListed, ...(pageVariant ? {pageVariant} : {}),
-      ...(root.local === 'sitemapindex' ? {children: children.map(c => c.url), childCount} : {}), ...(truncated ? {truncated: true} : {})};
+      ...(root.local === 'sitemapindex' ? {children: children.map(c => c.url), childCount} : {sample}), ...(truncated ? {truncated: true} : {})};
   };
   // Octets non UTF-8 : la suite du fichier n'est pas interprétable.
   self.invalidEncoding = () => ({kind: root?.local || 'unknown', state: 'invalid', entryCount,
     issues: [{code: 'NOT_UTF8'}], issueCounts: {NOT_UTF8: 1}});
+  // Taille du nœud en cours dans les tampons de saxes 6 (champs internes : text,
+  // name, piTarget, entity, attribList). Un test casse si une version les renomme.
+  const pending = () => (parser.text?.length ?? 0) + (parser.name?.length ?? 0) + (parser.piTarget?.length ?? 0) + (parser.entity?.length ?? 0) +
+    (parser.attribList ?? []).reduce((sum, a) => sum + (a.name?.length ?? 0) + (a.value?.length ?? 0), 0);
+  let tail = '';
   self.write = chunk => {
-    if (self.stopped || error) return;
-    try { parser.write(chunk); } catch (e) { error ??= e.message; }
-    if (error) self.stopped = true;
+    for (let i = 0; i < chunk.length && !self.stopped && !error; i += PIECE) {
+      const piece = chunk.slice(i, i + PIECE);
+      // Un DOCTYPE est refusé dès son ouverture : ni lu jusqu'au bout, ni confondu
+      // avec une racine inconnue quand la limite de taille le coupe.
+      if (!root) {
+        if ((tail + piece).includes('<!DOCTYPE')) { stop(unknown('DTD_OR_ENTITY_UNSUPPORTED')); break; }
+        tail = piece.slice(-8);
+      }
+      try { parser.write(piece); } catch (e) { error ??= e.message; }
+      if (error) self.stopped = true;
+      else if (!self.stopped && pending() > limits.nodeChars) stop(unknown('XML_NODE_TOO_LARGE', limits.nodeChars));
+    }
   };
   self.end = () => {
     if (!self.stopped && !error) try { parser.close(); } catch (e) { error ??= e.message; }
-    return result(false);
+    return result(overEntries);
   };
   // Lecture interrompue à la limite Google : le constat porte sur la partie lue.
   self.truncate = (code, value) => { const r = result(true); if (r.state === 'parsed') { issue(code, {value}); } return r; };
@@ -434,21 +486,27 @@ export function nativeLlmsFile(pageUrl, artifact) {
 // Présence de la page auditée sur l'ensemble de la collecte : « non trouvée dans
 // N fichiers lus sur M connus », M comptant aussi les fichiers non lus et les
 // enfants d'index non retenus comme candidats.
-function pagePresence(results, skipped) {
+function pagePresence(results, skipped, omitted = 0) {
   const read = results.filter(r => r.read);
+  const denied = results.filter(r => r.reason === 'REQUEST_LIMIT').length; // redirection refusée faute de requête
   const unretained = read.reduce((sum, r) => sum + Math.max(0, (r.inspection?.childCount ?? 0) - (r.inspection?.children?.length ?? 0)), 0);
   const urlsets = read.filter(r => r.inspection?.kind === 'urlset');
   return {listedIn: urlsets.filter(r => r.inspection.pageListed).map(r => r.url),
     variant: urlsets.map(r => r.inspection.pageVariant && {...r.inspection.pageVariant, file: r.url}).find(Boolean),
-    read: read.length, known: read.length + skipped.length + unretained};
+    partial: read.filter(r => r.inspection?.truncated).length, // lus en partie : limite Google atteinte
+    urlsets: urlsets.length, indexes: read.filter(r => r.inspection?.kind === 'sitemapindex').length,
+    read: read.length, known: read.length + skipped.length + unretained + omitted + denied};
 }
 
 // Lecture parallèle bornée (limits.concurrency) dans un budget de temps global.
 // Le quota limits.files ne compte que les fichiers réellement lus : un 404, une
-// erreur HTTP ou une redirection refusée libèrent leur emplacement.
+// erreur HTTP ou une redirection refusée libèrent leur emplacement, mais consomment
+// le plafond limits.requests, qui compte chaque requête émise.
 export async function collectSiteFiles(pageUrl, robots, fetcher = fetch, {includeLlms = true, limits = FILE_LIMITS, now} = {}) {
   const origin = new URL(pageUrl).origin;
-  const robotInspection = robots.state === 'ok' ? inspectRobots(robots.body) : {declarations: [], issues: []};
+  const robotInspection = robots.state === 'ok' ? inspectRobots(robots.body, {maxDeclarations: limits.robotsDeclarations})
+    : {declarations: [], declarationCount: 0, issues: []};
+  const requests = {used: 0, max: limits.requests};
   const declared = robotInspection.declarations.filter(d => d.url).map(d => ({url: d.url, depth: 0, source: 'robots.txt'}));
   const queue = [...declared.filter(d => new URL(d.url).origin === origin),
     ...['/sitemap.xml', '/sitemaps.xml'].map(path => ({url: origin + path, depth: 0, source: 'conventional-path'}))];
@@ -460,11 +518,11 @@ export async function collectSiteFiles(pageUrl, robots, fetcher = fetch, {includ
     seen.add(item.url); skipped.push({...item, reason: 'CROSS_SITE_ROBOTS_SITEMAP'});
   }
   const budget = AbortSignal.timeout(limits.budgetMs);
-  const llmsPromise = includeLlms ? fetchSiteFile(origin + '/llms.txt', origin, fetcher, {limits}) : null;
+  const llmsPromise = includeLlms ? fetchSiteFile(origin + '/llms.txt', origin, fetcher, {limits, requests}) : null;
   let reserved = 0; // fichiers lus + lectures en cours
   const skip = (item, reason) => { if (!seen.has(item.url)) { seen.add(item.url); skipped.push({...item, reason}); } };
   while (true) {
-    while (active.size < limits.concurrency && queue.length && reserved < limits.files && !budget.aborted) {
+    while (active.size < limits.concurrency && queue.length && reserved < limits.files && requests.used < requests.max && !budget.aborted) {
       const item = queue.shift();
       if (seen.has(item.url)) continue;
       if (new URL(item.url).origin !== origin) { skip(item, 'OUTSIDE_ORIGIN'); continue; }
@@ -472,7 +530,7 @@ export async function collectSiteFiles(pageUrl, robots, fetcher = fetch, {includ
       seen.add(item.url);
       reserved++;
       const slot = results.push(null) - 1; // ordre du rapport = ordre de lancement, pas d'arrivée
-      const task = fetchSitemap(item.url, origin, fetcher, {pageUrl, limits, depth: item.depth, budget, now}).then(file => {
+      const task = fetchSitemap(item.url, origin, fetcher, {pageUrl, limits, depth: item.depth, budget, now, requests}).then(file => {
         results[slot] = {...item, ...file};
         if (!file.read) reserved--;
         if (file.inspection?.kind === 'sitemapindex') for (const child of file.inspection.children || []) queue.push({url: child, depth: item.depth + 1, source: item.url});
@@ -482,9 +540,10 @@ export async function collectSiteFiles(pageUrl, robots, fetcher = fetch, {includ
     if (!active.size) break;
     await Promise.race(active);
   }
-  for (const item of queue) skip(item, budget.aborted ? 'TIME_BUDGET' : 'TOOL_CRAWL_LIMIT');
+  // Non tentées : non vérifiées, jamais absentes.
+  for (const item of queue) skip(item, budget.aborted ? 'TIME_BUDGET' : requests.used >= requests.max ? 'REQUEST_LIMIT' : 'TOOL_CRAWL_LIMIT');
   const llms = await llmsPromise;
   return {robots: robotInspection, sitemaps: results, skipped, limits, ...(budget.aborted ? {budgetExhausted: true} : {}),
-    page: pagePresence(results, skipped),
+    requests: requests.used, page: pagePresence(results, skipped, robotInspection.declarationCount - robotInspection.declarations.length),
     llms: llms && {...llms, body: undefined, inspection: llms.state === 'ok' ? inspectLlms(llms.body, llms.url) : undefined}};
 }

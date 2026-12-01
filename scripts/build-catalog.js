@@ -23,7 +23,7 @@ for (const [folder, rules, name, title, description] of groups) {
 doc += '## Collecte avancée\n\n';
 for (const [id, scope, source] of [
   ['seo-robots-file', 'Récupération, syntaxe des directives, groupes et déclarations Sitemap.', 'https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec'],
-  ['seo-sitemap-files', 'Sitemaps déclarés et chemins usuels, index et gzip ; limites Google de 50 000 entrées et 50 Mo non compressés par sitemap ; 6 fichiers lus (2 en parallèle), profondeur 1, même origine, 60 s au total.', 'https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap'],
+  ['seo-sitemap-files', 'Sitemaps déclarés et chemins usuels, index et gzip ; limites Google de 50 000 entrées et 50 Mo non compressés par sitemap ; 6 fichiers lus (2 en parallèle), 12 requêtes et 50 déclarations robots.txt au plus, profondeur 1, même origine, 60 s au total.', 'https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap'],
   ['geo-llms-file', 'Diagnostic facultatif du Markdown à /llms.txt. Aucune exigence Google ni garantie de citation.', 'https://llmstxt.org/'],
   ['geo-robots-access', 'Décisions robots.txt par agent, indépendamment du WAF et des droits d’entraînement.', 'https://developers.google.com/search/docs/crawling-indexing/robots/intro'],
   ['geo-field-timeline', 'Disponibilité des champs produit ou article dans le HTML, le JSON-LD et le DOM, avec repère LCP observé sur un second chargement après la mesure Lighthouse.', 'https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics'],

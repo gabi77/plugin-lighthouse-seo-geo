@@ -2,7 +2,7 @@
 
 **Français** · [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-0.7.0-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.1-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Audits](https://img.shields.io/badge/audits-43%20Advanced%20%7C%2034%20Basic-7b61ff)](#choisir-le-mode)
@@ -25,7 +25,7 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang fr --output reports/premier
 ```
 
-Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.7.0` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
+Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.7.1` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
 
 ## Choisir le mode
 
@@ -142,6 +142,12 @@ npm run test:integration
 npm run test:cli
 ```
 
-Les tests d’intégration utilisent Chrome sur des pages locales, dont un carrousel hors écran et des réponses HTTP 429. Après validation des tests sur `main`, GitHub Actions crée le tag annoté `vX.Y.Z` correspondant à la version de `package.json`. Le workflow publie ensuite la version dans **Releases** avec les notes générées par GitHub. Une relance conserve le tag et la release déjà publiés.
+Les tests d’intégration utilisent Chrome sur des pages locales, dont un carrousel hors écran et des réponses HTTP 429. `CHROME_PATH` désigne l’exécutable de Chrome ou de Chromium. Dans un conteneur exécuté en root, Chrome refuse de démarrer avec son sandbox : lancer alors `CHROME_NO_SANDBOX=1 npm run test:integration` et `CHROME_NO_SANDBOX=1 npm run test:cli`.
+
+Le script `npm test` passe le motif entre guillemets, `node --test "test/*.test.js"` : Node l’étend lui-même, sans dépendre du shell. Lancer les tests sans npm, sous Node 22 ou sur un autre dépôt qui embarque ce plugin, demande la même forme, par exemple `node --test "tests/*.test.mjs"`. Sans les guillemets, un shell qui n’étend pas le motif transmet le texte tel quel et Node ne trouve aucun fichier.
+
+`npm run measure:sitemaps` mesure la mémoire et le temps CPU de la lecture des sitemaps sur des fichiers synthétiques de 50 Mo, cas adverses compris.
+
+Après validation des tests sur `main`, GitHub Actions crée le tag annoté `vX.Y.Z` correspondant à la version de `package.json`. Le workflow publie ensuite la version dans **Releases** avec les notes générées par GitHub. Une relance conserve le tag et la release déjà publiés.
 
 [Historique des versions](CHANGELOG.md) · [Licence MIT](LICENSE)

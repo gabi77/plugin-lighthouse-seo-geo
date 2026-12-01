@@ -20,6 +20,7 @@ const labels = {
   "NOT_SUPPORTED_BY_GOOGLE": "Directive not supported by Google in robots.txt",
   "UNRECOGNIZED_FIELD": "Field not recognized by this check",
   "DTD_OR_ENTITY_UNSUPPORTED": "DTD or entity not supported by this check",
+  "XML_NODE_TOO_LARGE": "XML node (text, comment, CDATA or tag) too long for this check: analysis stopped",
   "INVALID_XML": "Malformed XML",
   "UNSUPPORTED_ROOT_OR_NAMESPACE": "Unsupported root or namespace",
   "TOO_MANY_ENTRIES": "More than 50,000 entries (Google limit)",
@@ -35,6 +36,7 @@ const labels = {
   "MULTIPLE_H1": "Multiple H1 headings",
   "TOOL_CRAWL_LIMIT": "File count or depth limit reached",
   "TIME_BUDGET": "Global time budget for sitemap collection exhausted",
+  "REQUEST_LIMIT": "Per-audit request cap reached: file not attempted, unverified",
   "LOC_TOO_LONG": "loc URL longer than 2,048 characters",
   "LOC_OUTSIDE_SITEMAP_HOST": "URL outside the sitemap host (different host, protocol or port)",
   "NOT_UTF8": "Encoding other than UTF-8 (XML declaration or invalid bytes)",
@@ -48,6 +50,14 @@ const labels = {
   "TRAILING_SLASH": "trailing slash"
 };
 const label = code => labels[code] ? `${labels[code]} [${code}]` : code;
+// Nombres et pluriels selon la langue du rapport : 'fr-FR' est traduit en 'en-US'
+// dans la version anglaise générée (séparateur de milliers : espace fine insécable
+// en français, virgule en anglais ; 0 et 1 au singulier en français seulement).
+const LOCALE = "en-US";
+const formatNumber = value => typeof value === 'number' ? value.toLocaleString(LOCALE) : value;
+const pluralRules = new Intl.PluralRules(LOCALE);
+const plural = (count, one, many) => `${formatNumber(count)} ${pluralRules.select(count) === 'one' ? one : many}`;
+const withValue = (code, value) => value === undefined || value === '' ? label(code) : `${label(code)}: ${formatNumber(value)}`;
 // Dépassements des limites Google : vrais constats, et non une limite de l'outil.
 const GOOGLE_LIMIT_CODES = new Set(['GOOGLE_SIZE_LIMIT', 'TOO_MANY_ENTRIES', 'LOC_TOO_LONG', 'NOT_UTF8', 'NESTED_SITEMAP_INDEX']);
 const INFORMATION_CODES = new Set(['GOOGLE_IGNORES_CHANGEFREQ_PRIORITY']);
@@ -60,11 +70,26 @@ const references = {
   sitemap: 'https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap',
   llms: 'https://llmstxt.org/',
 };
+// Le texte « Attendu » suit la priorité : une Erreur est une non-conformité, une
+// ligne « Non vérifié » relève d'une limite de l'outil.
+const expectedFor = priority => priority === "Error" ? "Sitemap within Google limits; any excess must be fixed"
+  : priority === "Unverified" ? "Interpretable file; a collection limit of the tool is not a site non-compliance"
+  : "Interpretable file that follows the protocol";
 const row = (element, observation, correction, priority = "Information", source = references.sitemap) => ({
-  element, observation, priority, correction, basis: "File diagnostic",
-  expected: "Interpretable file; collection limits do not constitute site non-compliance",
+  element, observation, priority, correction, basis: "File diagnostic", expected: expectedFor(priority),
   reference: {type: 'link', url: source, text: source === references.llms ? "llms.txt proposal" : 'Google Search Central'},
 });
+const SPLIT = "Split the sitemap into files of at most 50,000 URLs and 50 MB uncompressed, grouped in a sitemap index.";
+const corrections = {
+  GOOGLE_SIZE_LIMIT: SPLIT,
+  TOO_MANY_ENTRIES: SPLIT,
+  LOC_TOO_LONG: "Shorten the URL to at most 2,048 characters, or remove it from the sitemap.",
+  NOT_UTF8: "Save the file as UTF-8 and declare it as such in the XML declaration.",
+  NESTED_SITEMAP_INDEX: "List URL sitemaps directly in a single index: Google does not accept an index inside an index.",
+  GOOGLE_IGNORES_CHANGEFREQ_PRIORITY: "These tags can stay: Google ignores them, without penalty.",
+};
+const DEFAULT_CORRECTION = "Use absolute URLs on the sitemap host and accurate dates. Image/video extensions are not validated.";
+const element = (url, line) => line ? `${url}:${line}` : url;
 // Tableau borné : au plus MAX_EXAMPLES lignes par code de problème, suivies d'une
 // ligne « et N autres » calculée sur les totaux exacts ; puis MAX_ROWS lignes au plus.
 const MAX_EXAMPLES = 5, MAX_ROWS = 200;
@@ -76,7 +101,7 @@ function boundedRows(list, toRow, counts = {}) {
     const shown = group.slice(0, MAX_EXAMPLES);
     rows.push(...shown.map(toRow));
     const extra = (counts[code] ?? group.length) - shown.length;
-    if (extra > 0) rows.push({...toRow(shown[0]), observation: `${label(code)}: … and ${extra} more occurrences not listed`});
+    if (extra > 0) rows.push({...toRow(shown[0]), observation: `${label(code)}: … and ${plural(extra, "more occurrence not listed", "more occurrences not listed")}`});
   }
   return rows;
 }
@@ -84,7 +109,16 @@ function boundedRows(list, toRow, counts = {}) {
 function finish(items, keepLast = false) {
   if (items.length <= MAX_ROWS) return {score: null, details: table(items)};
   const shown = keepLast ? [...items.slice(0, MAX_ROWS - 1), items.at(-1)] : items.slice(0, MAX_ROWS);
-  return {score: null, details: table(shown), warnings: [`Table limited to ${MAX_ROWS} rows out of ${items.length}; per-code totals remain exact.`]};
+  return {score: null, details: table(shown), warnings: [`Table limited to ${MAX_ROWS} rows out of ${formatNumber(items.length)}; ${plural(items.length - MAX_ROWS, "row is not displayed", "rows are not displayed")}, nor the per-code totals they carry.`]};
+}
+// Ligne de synthèse d'un fichier : jamais de segment vide (« Absent — — 0 entrées »).
+function describeFile(file) {
+  const p = file.inspection;
+  if (file.state === "absent") return `${stateLabel("absent")} — HTTP ${file.status}`;
+  if (file.state === 'unknown') return [stateLabel('unknown'), file.status && `HTTP ${file.status}`, file.reason && !/^HTTP_/.test(file.reason) && label(file.reason)].filter(Boolean).join(' — ');
+  if (p?.state !== 'parsed') return `${stateLabel(file.state)} — ${p?.state === 'invalid' ? "XML could not be parsed" : "format not verified"}`;
+  const entries = p.entryCount ? plural(p.entryCount, "entry", "entries") : "no entries";
+  return `${stateLabel(file.state)} — ${p.kind} — ${p.truncated ? "partially read, " : ''}${entries}`;
 }
 export class RobotsFile extends Audit {
   static get meta() { return {id: 'seo-robots-file', title: "robots.txt: retrieval and directives",
@@ -92,13 +126,16 @@ export class RobotsFile extends Audit {
       "[Google documentation](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec).",
     scoreDisplayMode: 'informative', requiredArtifacts: ['SeoGeoPage']}; }
   static audit({SeoGeoPage: {robots, files}}) {
-    const items = [row(robots.url, `${stateLabel(robots.state)} — HTTP ${robots.status ?? '?'} — ${robots.reason || ''}`,
+    const items = [row(robots.url, [stateLabel(robots.state), robots.status && `HTTP ${robots.status}`, robots.reason && label(robots.reason)].filter(Boolean).join(' — '),
       "Distinguish a missing file, inaccessible file and declared rules. Check per-robot decisions in the dedicated audit.",
       robots.state === 'unknown' ? "Unverified" : "Information", references.robots)];
-    items.push(...boundedRows(files.robots.issues, issue => row(`robots.txt:${issue.line}`, `${label(issue.code)}: ${issue.value || ''}`,
+    items.push(...boundedRows(files.robots.issues, issue => row(element('robots.txt', issue.line), withValue(issue.code, issue.value),
       "Fix malformed directives. Google ignores, among others, noindex, crawl-delay and host in robots.txt.", "Review", references.robots)));
     for (const d of files.robots.declarations) items.push(row(`robots.txt:${d.line}`, d.value,
       "Declare an absolute sitemap URL. Cross-origin declarations require separate verification.", d.url ? "Information" : "Review", references.robots));
+    const omitted = (files.robots.declarationCount ?? 0) - files.robots.declarations.length;
+    if (omitted > 0) items.push(row('robots.txt', `… and ${plural(omitted, "more Sitemap declaration not read", "more Sitemap declarations not read")}`,
+      "Only the first Sitemap declarations are followed by this check; group sitemaps in an index file.", "Unverified", references.robots));
     return finish(items);
   }
 }
@@ -106,7 +143,7 @@ export class SitemapFiles extends Audit {
   static get meta() { return {id: 'seo-sitemap-files', title: "XML sitemaps: discovery, structure and URLs",
     description: "Explores robots.txt Sitemap declarations, /sitemap.xml and /sitemaps.xml, including indexes and gzip. " +
       "Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap. " +
-      "Bounded collection: 6 files read (2 in parallel), depth 1, same origin, 60 s in total; other files remain unverified. " +
+      "Bounded collection: 6 files read (2 in parallel), at most 12 requests, depth 1, same origin, 60 s in total; other files remain unverified. " +
       "[Google documentation](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).",
     scoreDisplayMode: 'informative', requiredArtifacts: ['SeoGeoPage']}; }
   static audit({SeoGeoPage: {files}}) {
@@ -114,23 +151,24 @@ export class SitemapFiles extends Audit {
     for (const file of files.sitemaps) {
       const p = file.inspection;
       const issue = file.state === 'unknown' || p?.state === 'unknown';
-      items.push(row(file.url, `${stateLabel(file.state)} — ${label(file.reason) || p?.kind || ''} — ${p?.entryCount ?? 0} entries`,
+      items.push(row(file.url, describeFile(file),
         file.state === "absent" ? "Missing at this location; a sitemap may be declared elsewhere or submitted in Search Console." :
           "Check structure and listed URLs; target pages are not visited.", issue ? "Unverified" : "Information"));
-      items.push(...boundedRows(p?.issues || [], item => row(`${file.url}:${item.line || '?'}`, `${label(item.code)}: ${item.value ?? ''}`,
-        INFORMATION_CODES.has(item.code) ? "These tags can stay: Google ignores them, without penalty." :
-          "Use absolute URLs under 2,048 characters on the sitemap host, valid UTF-8 XML and accurate dates. Image/video extensions are not validated.",
-        issuePriority(p, item.code)), p?.issueCounts));
+      items.push(...boundedRows(p?.issues || [], item => row(element(file.url, item.line), withValue(item.code, item.value),
+        corrections[item.code] || DEFAULT_CORRECTION, issuePriority(p, item.code)), p?.issueCounts));
       if (p?.kind === 'urlset' && p.pageListed) items.push(row(file.url, "The audited page appears in this file",
         "Keep the exact canonical URL of the page in the sitemap."));
-      if (p?.kind === 'sitemapindex') items.push(row(file.url, `Index: ${p.childCount} sitemaps declared, ${p.children.length} candidates kept`,
+      if (p?.kind === 'sitemapindex' && p.state === 'parsed') items.push(row(file.url,
+        `Index: ${plural(p.childCount, "sitemap declared", "sitemaps declared")}, ${plural(p.children.length, "candidate kept", "candidates kept")}`,
         "Child sitemaps whose URL matches the audited page path are read first."));
     }
     const presence = files.page;
     if (presence?.read && !presence.listedIn.length) {
-      items.push(row("Audited page", `Not found in the ${presence.read} files read out of ${presence.known} known`,
-        "Absence from the files read does not prove absence from all sitemaps and does not, by itself, prevent indexing.",
-        presence.read < presence.known ? "Unverified" : "Information"));
+      items.push(row("Audited page", `Not found in ${plural(presence.urlsets, "URL sitemap read", "URL sitemaps read")} ` +
+        `(${plural(presence.indexes, "index read", "indexes read")}; ${plural(presence.known, "file known", "files known")})`,
+        "Absence from the files read does not prove absence from all sitemaps and does not, by itself, prevent indexing. " +
+        "A partially read file (Google limit reached) leaves the question open.",
+        presence.read < presence.known || presence.partial ? "Unverified" : "Information"));
       if (presence.variant) items.push(row(`${presence.variant.file}:${presence.variant.line}`,
         `${label('PAGE_LISTED_AS_VARIANT')}: ${presence.variant.value} — ${presence.variant.differences.map(label).join(', ')}`,
         "List the exact page URL: a protocol, www host or trailing-slash variant is another URL for Google.", "Review"));
@@ -140,7 +178,7 @@ export class SitemapFiles extends Audit {
         ? "Google accepts this cross-site submission. This check never downloads from another host: verify this sitemap in Search Console."
         : "Check this file separately: the audit covers only bounded collection on the same origin.", "Unverified")));
     items.push(row("Scope", "XML urlset/sitemapindex; content URLs are not crawled",
-      `Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap; at most ${limits.files} files read per audit, same origin only.`));
+      `Google limits applied: 50,000 entries and 50 MB uncompressed per sitemap; at most ${limits.requests} requests and ${limits.files} files read per audit, same origin only.`));
     return finish(items, true);
   }
 }

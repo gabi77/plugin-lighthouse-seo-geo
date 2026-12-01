@@ -1,4 +1,4 @@
-// Mesure du pic de mémoire de la lecture en flux des sitemaps.
+// Mesure du pic de mémoire et du temps CPU de la lecture en flux des sitemaps.
 // Usage : node --expose-gc scripts/measure-sitemap-memory.js
 // Le sitemap synthétique (≈ 50 Mo, 50 000 entrées) est généré à la volée :
 // il n'existe jamais en entier en mémoire, ni dans le script ni dans l'outil.
@@ -17,6 +17,18 @@ const sample = () => {
   const m = process.memoryUsage();
   peak = {rss: Math.max(peak.rss, m.rss), heapUsed: Math.max(peak.heapUsed, m.heapUsed), external: Math.max(peak.external, m.external + m.arrayBuffers)};
 };
+// Flux d'environ `bytes` octets : `head`, puis `unit` répété (ASCII), puis `tail`.
+function repeated(head, unit, bytes, tail) {
+  const block = encoder.encode(unit.repeat(Math.ceil(65536 / unit.length)));
+  bytes -= bytes % unit.length; // jamais d'unité coupée : le XML reste valide
+  let sent = 0, step = 0;
+  return new ReadableStream({pull(controller) {
+    sample();
+    if (step === 0) { step = 1; return controller.enqueue(encoder.encode(head)); }
+    if (sent < bytes) { const part = block.subarray(0, Math.min(block.length, bytes - sent)); sent += part.length; return controller.enqueue(part); }
+    controller.enqueue(encoder.encode(tail)); controller.close();
+  }});
+}
 function syntheticSitemap({entries = ENTRIES} = {}) {
   let i = -1;
   return new ReadableStream({
@@ -45,11 +57,11 @@ async function measure(label, run) {
   const base = process.memoryUsage();
   peak = {rss: base.rss, heapUsed: base.heapUsed, external: base.external + base.arrayBuffers};
   const timer = setInterval(sample, 5);
-  const started = performance.now();
+  const started = performance.now(), cpu = process.cpuUsage();
   const result = await run();
   clearInterval(timer);
-  const ms = Math.round(performance.now() - started);
-  console.log(`${label}\n  durée ${ms} ms ; pic RSS +${mb(peak.rss - base.rss)} (total ${mb(peak.rss)}) ; ` +
+  const ms = Math.round(performance.now() - started), used = process.cpuUsage(cpu);
+  console.log(`${label}\n  durée ${ms} ms ; CPU ${Math.round((used.user + used.system) / 1000)} ms ; pic RSS +${mb(peak.rss - base.rss)} (total ${mb(peak.rss)}) ; ` +
     `pic tas JS +${mb(peak.heapUsed - base.heapUsed)} ; pic buffers +${mb(peak.external - base.external - base.arrayBuffers)}`);
   return result;
 }
@@ -70,3 +82,14 @@ const fetcher = async url => url.endsWith('/sitemap.xml') ? new Response(index) 
 const audits = await measure('3 audits en parallèle × (1 index + 5 sitemaps de 50 Mo), 2 lectures parallèles par audit', () =>
   Promise.all([0, 1, 2].map(() => collectSiteFiles(page, {state: 'absent'}, fetcher, {includeLlms: false, limits: {...FILE_LIMITS, ...unlimited}}))));
 console.log(`  fichiers lus par audit : ${audits.map(a => a.sitemaps.filter(s => s.read).length).join(', ')} ; page trouvée : ${audits.every(a => a.page.listedIn.length === 5)}`);
+
+// Cas adverses (0.7.1) : 50 Mo sans aucune entrée utile pour l'outil.
+const head = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+const minimal = await measure('50 Mo d\'entrées minimales (≈ 1,4 million), analyse arrêtée à 50 001', () =>
+  fetchSitemap(origin + '/sitemap.xml', origin, async () => new Response(repeated(head, `<url><loc>${origin}/a</loc></url>`, 50 * 1024 * 1024 - 200, '</urlset>')), {pageUrl: page}));
+console.log(`  ${minimal.bytes} octets lus, ${minimal.inspection.entryCount} entrées analysées, constats : ${JSON.stringify(minimal.inspection.issueCounts)}`);
+for (const [label, open, close] of [['texte', '<url><loc>', '</loc></url></urlset>'], ['commentaire', '<!--', '--></urlset>']]) {
+  const giant = await measure(`Nœud géant : ${label} de 50 Mo`, () =>
+    fetchSitemap(origin + '/sitemap.xml', origin, async () => new Response(repeated(head + open, 'x', 50 * 1024 * 1024 - 200, close)), {pageUrl: page}));
+  console.log(`  ${giant.bytes} octets lus, constat : ${giant.inspection.issues[0]?.code}`);
+}
