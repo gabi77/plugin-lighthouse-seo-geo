@@ -175,7 +175,8 @@ test('Google size and entry limits are reported as errors in French and English,
     const rows = Audit.audit({SeoGeoPage: {files}}).details.items;
     const finding = rows.find(r => r.observation.includes('[GOOGLE_SIZE_LIMIT]'));
     assert.equal(finding.priority, error);
-    assert.ok(rows.every(r => r.priorityCode !== 'unverified'));
+    // Seule la présence de la page reste non vérifiée : le fichier n'a été lu qu'en partie.
+    assert.deepEqual(rows.filter(r => r.priorityCode === 'unverified').map(r => r.element), [rows.find(r => /^(Page auditée|Audited page)$/.test(r.element)).element]);
     assert.match(rows.at(-1).correction, scope);
   }
 });
@@ -252,7 +253,7 @@ test('child sitemaps matching the audited page path are read first; absence is r
   assert.equal(requests[2], `${origin}/sitemap-blog.xml`);
   const index = files.sitemaps[0].inspection;
   assert.equal(index.childCount, 81); assert.equal(index.children.length, FILE_LIMITS.childCandidates);
-  assert.deepEqual({...files.page, variant: undefined}, {listedIn: [], variant: undefined, read: 6, known: 81 + 1});
+  assert.deepEqual({...files.page, variant: undefined}, {listedIn: [], variant: undefined, partial: 0, read: 6, known: 81 + 1});
   assert.deepEqual(files.page.variant.differences, ['SCHEME']);
   for (const [Audit, text, variant] of [[SitemapFiles, 'Non trouvée dans les 6 fichiers lus sur 82 connus', /autre URL.*protocole http\/https/],
     [SitemapFilesEn, 'Not found in the 6 files read out of 82 known', /another URL.*http\/https protocol/]]) {

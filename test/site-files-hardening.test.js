@@ -109,3 +109,19 @@ test('a giant DOCTYPE cut by the size limit is classified as an unsupported DTD,
   assert.equal(r.inspection.issues[0].code, 'DTD_OR_ENTITY_UNSUPPORTED');
 });
 
+// 4. Coût CPU : analyse arrêtée au-delà de la limite Google d'entrées
+test('analysis stops after limit + 1 entries: Google finding without parsing the rest of the file', async () => {
+  const limits = {...FILE_LIMITS, entries: 100};
+  const body = xml(Array.from({length: 2000}, (_, i) => entry(`${origin}/p${i}`)).join(''));
+  let delivered = 0;
+  const stream = new ReadableStream({pull(c) {
+    if (delivered >= body.length) return c.close();
+    c.enqueue(new TextEncoder().encode(body.slice(delivered, delivered += 512)));
+  }});
+  const r = await fetchSitemap(origin + '/sitemap.xml', origin, async () => new Response(stream), {pageUrl: page, limits});
+  assert.equal(r.inspection.entryCount, 101);
+  assert.equal(r.inspection.truncated, true);
+  assert.equal(r.inspection.issueCounts.TOO_MANY_ENTRIES, 1);
+  assert.ok(delivered < body.length / 2, `${delivered} octets lus sur ${body.length}`);
+});
+

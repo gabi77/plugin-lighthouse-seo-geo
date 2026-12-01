@@ -134,7 +134,7 @@ export class SitemapFiles extends Audit {
     if (presence?.read && !presence.listedIn.length) {
       items.push(row('Page auditée', `Non trouvée dans les ${presence.read} fichiers lus sur ${presence.known} connus`,
         'L’absence dans les fichiers lus ne prouve pas l’absence dans tous les sitemaps et n’empêche pas à elle seule l’indexation.',
-        presence.read < presence.known ? 'Non vérifié' : 'Information'));
+        presence.read < presence.known || presence.partial ? 'Non vérifié' : 'Information'));
       if (presence.variant) items.push(row(`${presence.variant.file}:${presence.variant.line}`,
         `${label('PAGE_LISTED_AS_VARIANT')}: ${presence.variant.value} — ${presence.variant.differences.map(label).join(', ')}`,
         'Lister l’URL exacte de la page : une variante de protocole, d’hôte www ou de barre oblique finale est une autre URL pour Google.', 'À vérifier'));

@@ -135,7 +135,7 @@ export class SitemapFiles extends Audit {
     if (presence?.read && !presence.listedIn.length) {
       items.push(row("Audited page", `Not found in the ${presence.read} files read out of ${presence.known} known`,
         "Absence from the files read does not prove absence from all sitemaps and does not, by itself, prevent indexing.",
-        presence.read < presence.known ? "Unverified" : "Information"));
+        presence.read < presence.known || presence.partial ? "Unverified" : "Information"));
       if (presence.variant) items.push(row(`${presence.variant.file}:${presence.variant.line}`,
         `${label('PAGE_LISTED_AS_VARIANT')}: ${presence.variant.value} — ${presence.variant.differences.map(label).join(', ')}`,
         "List the exact page URL: a protocol, www host or trailing-slash variant is another URL for Google.", "Review"));

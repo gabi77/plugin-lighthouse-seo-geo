@@ -313,7 +313,7 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
   const target = pageUrl && normalizeUrl(pageUrl), variants = pageUrl ? pageVariants(pageUrl) : new Map();
   const sitemapOrigin = sitemapUrl && new URL(sitemapUrl).origin;
   let root, current, capture, content = '', contentLength = 0, error, depth = 0, entryCount = 0, childCount = 0, ignoredTags = 0;
-  let pageListed = false, pageVariant, verdict, nested = false;
+  let pageListed = false, pageVariant, verdict, nested = false, overEntries = false;
   // Garde les `childCandidates` meilleurs enfants (score décroissant, puis ordre du fichier).
   const keepChild = url => {
     const candidate = {url, score: pageUrl ? childPriority(url, pageUrl) : 0, order: childCount++};
@@ -354,6 +354,10 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
     if (entry.lastmod !== undefined && !validDate(entry.lastmod)) issue('INVALID_LASTMOD_FORMAT', {line: entry.line, value: entry.lastmod});
     // Tolérance de 24 h : une date seule vaut minuit UTC, et les fuseaux vont jusqu'à +14 h.
     else if (entry.lastmod !== undefined && Date.parse(entry.lastmod) > now + 24 * 3600 * 1000) issue('LASTMOD_IN_FUTURE', {line: entry.line, value: entry.lastmod});
+    // Au-delà de la limite Google, le constat TOO_MANY_ENTRIES est acquis : la suite
+    // n'est ni analysée ni téléchargée. 50 Mo d'entrées minimales (≈ 1,3 million)
+    // coûtaient sinon plusieurs secondes de CPU.
+    if (entryCount > limits.entries) { overEntries = true; self.stopped = true; }
   };
   parser.on('error', e => { error ??= e.message; });
   parser.on('doctype', () => stop(unknown('DTD_OR_ENTITY_UNSUPPORTED')));
@@ -429,7 +433,7 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
   };
   self.end = () => {
     if (!self.stopped && !error) try { parser.close(); } catch (e) { error ??= e.message; }
-    return result(false);
+    return result(overEntries);
   };
   // Lecture interrompue à la limite Google : le constat porte sur la partie lue.
   self.truncate = (code, value) => { const r = result(true); if (r.state === 'parsed') { issue(code, {value}); } return r; };
@@ -481,6 +485,7 @@ function pagePresence(results, skipped, omitted = 0) {
   const urlsets = read.filter(r => r.inspection?.kind === 'urlset');
   return {listedIn: urlsets.filter(r => r.inspection.pageListed).map(r => r.url),
     variant: urlsets.map(r => r.inspection.pageVariant && {...r.inspection.pageVariant, file: r.url}).find(Boolean),
+    partial: read.filter(r => r.inspection?.truncated).length, // lus en partie : limite Google atteinte
     read: read.length, known: read.length + skipped.length + unretained + omitted + denied};
 }
 
