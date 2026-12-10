@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.10.0 — 2026-12-10
+
+- Strengthen editorial date diagnostics with calendar validation, explicit timezone handling and comparison only between compatible date precisions.
+- Extend GEO entity linking with declared JSON-LD citation/isBasedOn provenance and explicit HTML cite, q[cite] and blockquote[cite] evidence.
+- Distinguish declared source URLs, textual citations, inline source objects and unique local references; ambiguous or unsupported contexts remain unverified.
+- Extend identity diagnostics with sameAs URL evidence and shared Person/Organization identifiers for manual review.
+- Keep optional fields optional, avoid remote source requests or authority predictions, and bound evidence collection.
+- Add 32 bilingual regression tests across the four GEO changes. Synchronize documentation and coverage policy. Counts remain 31 Basic and 40 Advanced; native Lighthouse scores and LCP unchanged.
+
 ## 0.9.0 — 2026-12-10
 
 - Add a dedicated AEO category with three informational audits for explicit question sections, FAQPage pairs and QAPage accepted/suggested answers.
