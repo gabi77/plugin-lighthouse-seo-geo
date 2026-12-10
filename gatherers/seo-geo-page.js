@@ -36,8 +36,16 @@ export default class SeoGeoPage extends Gatherer {
         value:(node.getAttribute('datetime')||'').slice(0,100),
         itemId:node.closest('[itemscope][itemid]')?.getAttribute('itemid')?.slice(0,4096)||null
       })).filter(x=>x.properties.length);
+      const scopes=document.querySelectorAll('[itemscope][itemid][itemtype]');
+      const productScopes=Array.from(scopes).filter(n=>/(?:^|\s)https?:\/\/schema\.org\/Product(?:\s|$)/.test(n.getAttribute('itemtype')||''));
+      const products=productScopes.slice(0,100).map(scope=>{
+        const field=(property,owner)=>{const nodes=Array.from(owner.querySelectorAll(`[itemprop~="${property}"]`)).filter(n=>n.closest('[itemscope]')===owner&&visible(n));return nodes.length===1?(nodes[0].innerText||'').trim().slice(0,300):null;};
+        const ratings=Array.from(scope.querySelectorAll('[itemprop~="aggregateRating"][itemscope]')).filter(n=>n.parentElement?.closest('[itemscope]')===scope);
+        const rating=ratings.length===1?ratings[0]:null;
+        return {id:scope.getAttribute('itemid'),sku:field('sku',scope),ratingValue:rating?field('ratingValue',rating):null,reviewCount:rating?field('reviewCount',rating):null};
+      });
       return ({
-      evidence:{baseUrl:document.baseURI,jsonld,jsonldLimited:limited,visibleTextLimited:visibleText.length>200000,questions,questionLimited,formEvidence,formsLimited:namedForms.length>100,dates,datesLimited:timeNodes.length>100},
+      evidence:{products,productsLimited:productScopes.length>100,baseUrl:document.baseURI,jsonld,jsonldLimited:limited,visibleTextLimited:visibleText.length>200000,questions,questionLimited,formEvidence,formsLimited:namedForms.length>100,dates,datesLimited:timeNodes.length>100},
       url: location.href,
       // Snapshot only; no interaction, clicks or authenticated external requests.
       text: visibleText.slice(0,200000),
