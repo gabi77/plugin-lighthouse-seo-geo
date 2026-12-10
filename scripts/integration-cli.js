@@ -24,6 +24,9 @@ try {
     const report=JSON.parse(await readFile(join(directory,mode,'audit.findings.json'),'utf8'));
     assert.equal(report.audits.length,count);assert.equal(report.language,language);
     assert.equal(report.webMcpObservation.schemaVersion,1);
+    assert.equal(report.feedDiscovery.schemaVersion,1);
+    assert.equal(report.feedDiscovery.networkChecked,false);
+    assert.ok(['discovered','not-declared','partial','unverified'].includes(report.feedDiscovery.status));
     assert.equal(report.webMcpObservation.toolExecutionPerformed,false);
     assert.ok(['compared','not-applicable','partial','unverified'].includes(report.webMcpObservation.status));
     const reportHtml=await readFile(join(directory,mode,'audit.report.html'),'utf8');

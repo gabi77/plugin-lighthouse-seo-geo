@@ -12,6 +12,7 @@ const nativeAudits = {
   'seo-anchor-specificity': ['link-text'], 'seo-robots-file': ['robots-txt'], 'geo-llms-file': ['llms-txt'],
 };
 import {webMcpDeclarationDrift} from '../packages/core/webmcp-declaration-drift.js';
+import {discoverFeeds} from '../packages/core/feed-discovery.js';
 
 export function findingsReport(lhr, artifacts) {
   const english = !String(lhr.configSettings?.locale || 'fr').startsWith('fr');
@@ -66,7 +67,7 @@ export function findingsReport(lhr, artifacts) {
     nativeVersionMatchesReview: lhr.lighthouseVersion === reviewedLighthouseVersion,
     // References only: native results remain in audit.report.json, outside custom coverage.
     nativeAgenticReferences: nativeAgenticAudits.map(id => ({id, available: !!lhr.audits[id]})),
-    ...(artifacts ? {webMcpObservation: webMcpDeclarationDrift(artifacts)} : {}),
+    ...(artifacts ? {webMcpObservation: webMcpDeclarationDrift(artifacts), feedDiscovery: discoverFeeds(artifacts.MainDocumentContent, lhr.finalDisplayedUrl)} : {}),
     ...(lhr.audits['perf-lcp-scroll-snap'] ? {lcp:{
       milliseconds:lhr.audits['largest-contentful-paint']?.numericValue ?? null,
       error:lhr.audits['largest-contentful-paint']?.errorMessage ?? null,
