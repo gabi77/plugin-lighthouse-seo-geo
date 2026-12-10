@@ -349,3 +349,7 @@ Interaction entre blocage robots.txt et directive noindex, sans répéter les ve
 ### perf-lcp-scroll-snap
 
 Défilements et candidats LCP du second chargement, hors score. [Étude de cas](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).
+
+## AEO — Questions et réponses
+
+[Documentation et limites AEO](aeo.md). Trois diagnostics informatifs, hors score.

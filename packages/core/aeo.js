@@ -10,6 +10,14 @@ const allowed = node => { for(let n=node;n;n=n.parentNode) if(isHidden(n)) retur
 const text = node => isHidden(node) ? '' : node.nodeName === '#text' ? node.value :
   (node.childNodes || []).map(text).join(' ');
 const normalized = value => clean(value).normalize('NFKC').toLowerCase();
+const containsPassage = (haystack,needle) => {
+  const word = c => /[\p{L}\p{N}\p{M}]/u.test(c || '');
+  for(let i=haystack.indexOf(needle);i!==-1;i=haystack.indexOf(needle,i+1)){
+    const end=i+needle.length;
+    if((!word(needle[0])||!word(haystack[i-1]))&&(!word(needle.at(-1))||!word(haystack[end])))return true;
+  }
+  return false;
+};
 const schemaText = value => typeof value === 'string' ? clean(text(parseFragment(value))) : '';
 const heading = node => /^h[1-6]$/.test(node.tagName || '');
 const blocks = new Set(['p','li','dd','blockquote','pre','td','th','div','section','article']);
@@ -47,6 +55,7 @@ export function questionSections(m) {
     const responses=[];
     for(let k=i+1;k<tokens.length;k++){
       const next=tokens[k];
+      if(!within(next.node,node.parentNode))break;
       if(node.tagName==='summary'&&!within(next.node,node.parentNode))break;
       if(node.tagName==='dt'&&!within(next.node,node.parentNode))break;
       if(heading(next.node)||['summary','dt'].includes(next.node.tagName))break;
@@ -60,11 +69,14 @@ export function questionMarkup(m,type,sections=questionSections(m)) {
   const pages=m.entityRecords.filter(r=>types(r.value).includes(type));
   const result={declared:pages.length,items:[],truncated:sections.truncated,unverified:0};
   const add=item=>{if(result.items.length<MAX_ITEMS)result.items.push(item);else result.truncated=true;};
-  for(const record of pages){
+  let examined=0;
+  pageLoop: for(const record of pages){
+    if(++examined>MAX_ITEMS){result.truncated=true;break;}
     if(!record.schemaContext){result.unverified++;continue;}
     const questions=entries(record.value.mainEntity);
     if(!questions.length){result.unverified++;continue;}
     for(const raw of questions){
+      if(++examined>MAX_ITEMS){result.truncated=true;break pageLoop;}
       const q=m.dereference(raw);
       if(!q||!types(q).includes('Question')){result.unverified++;continue;}
       const question=schemaText(q.name);
@@ -73,12 +85,13 @@ export function questionMarkup(m,type,sections=questionSections(m)) {
       if(!question||!answers.length){result.unverified++;continue;}
       const matches=sections.sections.filter(s=>normalized(s.question)===normalized(question));
       for(const [kind,rawAnswer] of answers){
+        if(++examined>MAX_ITEMS){result.truncated=true;break pageLoop;}
         const a=m.dereference(rawAnswer);
         const answer=a&&types(a).includes('Answer')?schemaText(a.text):'';
         if(!answer){result.unverified++;continue;}
         // Require an exact normalized passage within an unambiguous local section,
         // not an unrelated passage elsewhere. No match is not proof of inconsistency.
-        const match=matches.length===1 && normalized(matches[0].answer).includes(normalized(answer));
+        const match=matches.length===1 && containsPassage(normalized(matches[0].answer),normalized(answer));
         add({question,kind,answer,matched:match,ambiguous:matches.length>1,line:matches.length===1?matches[0].line:null});
       }
     }

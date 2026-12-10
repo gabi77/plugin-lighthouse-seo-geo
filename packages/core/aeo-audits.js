@@ -17,7 +17,7 @@ const strings={
 function localized(def,lang){
  const s=strings[lang], makeTable=lang==='fr'?frTable:enTable;
  return class extends Audit {
-   static get meta(){return {id:def.id,title:def[lang][0],description:def[lang][1]+' [Reference]('+def.source+').',scoreDisplayMode:'informative',requiredArtifacts:['MainDocumentContent','URL']};}
+   static get meta(){return {id:def.id,title:def[lang][0],description:def[lang][1]+' ['+s.reference+']('+def.source+').',scoreDisplayMode:'informative',requiredArtifacts:['MainDocumentContent','URL']};}
    static audit(artifacts){
      const m=modelForAudit(artifacts);
      const sections=questionSections(m);

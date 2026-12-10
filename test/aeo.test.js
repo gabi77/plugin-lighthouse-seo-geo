@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {documentModel} from '../packages/core/document.js';
+import {questionSections,questionMarkup} from '../packages/core/aeo.js';
+import {makeAeoAudit} from '../packages/core/aeo-audits.js';
+
+const url='https://example.com/';
+const model=html=>documentModel(html,url);
+const question=(name,answer)=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text:answer}});
+const markup=(type,mainEntity)=>'<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':type,mainEntity})+'</script>';
+const body='<main><h2>Quel prix ?</h2><p>Le prix est de 20 euros.</p><h2>Où ?</h2><p>À Paris.</p></main>';
+test('question sections exclude navigation, hidden nodes and unrelated sections',()=>{
+ const {sections}=questionSections(model('<nav><h2>Contact ?</h2></nav><main><h2>Quel prix ?</h2><p hidden>99 euros</p><p>20 euros.</p><section><h2>Où ?</h2><p>Paris.</p></section></main>'));
+ assert.deepEqual(sections.map(s=>s.question),['Quel prix ?','Où ?']);
+ assert.equal(sections[0].answer,'20 euros.');
+ assert.equal(sections[1].answer,'Paris.');
+});
+test('FAQ comparison requires the passage in its own question section',()=>{
+ const m=model(markup('FAQPage',[question('Quel prix ?','20 euros'),question('Où ?','20 euros')])+body);
+ const result=questionMarkup(m,'FAQPage');
+ assert.equal(result.items.length,2);
+ assert.deepEqual(result.items.map(x=>x.matched),[true,false]);
+});
+test('ambiguous questions and unsupported JSON-LD contexts are not validated',()=>{
+ // Use a single main with duplicate questions to test ambiguity.
+ const m=model(markup('FAQPage',question('Quel prix ?','20 euros'))+body.replace('</main>','<h2>Quel prix ?</h2><p>20 euros</p></main>'));
+ assert.equal(questionMarkup(m,'FAQPage').items[0].ambiguous,true);
+ assert.equal(questionMarkup(m,'FAQPage').items[0].matched,false);
+ const unsupported=model(markup('FAQPage',question('Quel prix ?','20 euros')).replace('https://schema.org','https://example.com/context')+body);
+ assert.equal(questionMarkup(unsupported,'FAQPage').unverified,1);
+});
+test('QAPage separates accepted and suggested answers without matching substrings in words',()=>{
+ const q=question('Quel prix ?','20 euros');q.suggestedAnswer=[{'@type':'Answer',text:'eu'},{'@type':'Answer',text:'Le prix est de 20 euros.'}];
+ const m=model(markup('QAPage',q)+body);
+ assert.deepEqual(questionMarkup(m,'QAPage').items.map(x=>[x.kind,x.matched]),[['acceptedAnswer',true],['suggestedAnswer',false],['suggestedAnswer',true]]);
+});
+test('bilingual AEO audits have informative mode and optional schema',async()=>{
+ for(const lang of ['fr','en-US']){
+   const audit=makeAeoAudit('aeo-faq-consistency');
+   assert.equal(audit.meta.scoreDisplayMode,'informative');
+   const artifacts={MainDocumentContent:body,URL:{finalDisplayedUrl:url},settings:{locale:lang}};
+   const absent=await audit.audit(artifacts,{settings:{locale:lang}});
+   assert.equal(absent.notApplicable,true);
+   const present=await audit.audit({...artifacts,MainDocumentContent:markup('FAQPage',question('Quel prix ?','20 euros'))+body},{settings:{locale:lang}});
+   assert.equal(present.score,null);
+   assert.equal(present.details.items[0].priorityCode,'info');
+ }
+});

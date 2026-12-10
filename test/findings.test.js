@@ -43,3 +43,13 @@ test('coverage policy exposes reviewed ownership, localized scope and actual nat
   assert.equal(report.audits[1].coveragePolicy.status,'unregistered');
   assert.equal(findingsReport({lighthouseVersion:'14.0.0',audits:{}}).nativeVersionMatchesReview,false);
 });
+
+test('AEO findings are separately attributed without native score duplication',()=>{
+ const report=findingsReport({lighthouseVersion:'13.6.0',audits:{
+   'aeo-faq-consistency':{id:'aeo-faq-consistency',scoreDisplayMode:'informative',score:null}
+ }});
+ assert.equal(report.audits.length,1);
+ assert.equal(report.audits[0].coveragePolicy.owner,'aeo');
+ assert.equal(report.aeoCoverage.checks,1);
+ assert.equal(report.audits[0].score,null);
+});
