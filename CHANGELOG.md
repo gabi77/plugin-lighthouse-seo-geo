@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.12.0 — 2026-12-10
+
+- Discover explicitly declared RSS and Atom feeds in initial HTML, resolve relative URLs, identify duplicates and separate external destinations.
+- Inspect up to four same-origin feed URLs in Advanced CLI after Lighthouse measurement, with bounded HTTP requests, redirects, time, size and gzip decoding.
+- Inspect RSS 2.0 and Atom 1.0 XML structure, repeated identifiers and declared publication/update dates separately. Flag future and uninterpreted dates; no universal freshness threshold or AI citation prediction.
+- Report evidence in bilingual HTML and JSON; Basic remains discovery-only. Add 14 unit tests and CLI integration coverage.
+- No changes to native Lighthouse scores, LCP or custom audit counts (31 Basic / 40 Advanced).
+
 ## 0.11.0 — 2026-12-10
 
 - Compare named declarative WebMCP forms between initial HTML and observed Lighthouse Inputs on the same navigation.
