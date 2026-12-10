@@ -1,6 +1,6 @@
 # Custom audit coverage matrix
 
-Reviewed against Lighthouse 13.6.0. Native IDs below are related references, not claims of complete equivalence. Basic checks also run in Advanced; no new native results are copied. The concept key is a review guard, not a semantic detector.
+Reviewed against Lighthouse 13.8.0. Native IDs below are related references, not claims of complete equivalence. Basic checks also run in Advanced; no new native results are copied. The concept key is a review guard, not a semantic detector.
 
 | Audit | Owner | Mode | Weight | Concept | Native references | Scope |
 |---|---|---|---:|---|---|---|
