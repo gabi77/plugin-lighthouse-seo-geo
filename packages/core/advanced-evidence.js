@@ -37,7 +37,7 @@ function structured(scripts,base,limited=false){
           const id=url(value['@id'],base);
           if(!id)unidentified++;
           else{
-            const row={id,types:set(types(value).filter(t=>t.length<=100))};
+            const row={id,types:set(types(value).filter(t=>t.length<=100)),present:fields.filter(field=>Object.hasOwn(value,field))};
             for(const field of fields){const v=normalizedField(field,value[field],base);if(v!==null)row[field]=v;}
             if(!map.has(id))map.set(id,[]);
             map.get(id).push(row);
@@ -81,7 +81,13 @@ export function analyzeAdvancedEvidence(html,pageUrl,rendered){
       continue;
     }
     for(const field of ['types',...fields]){
-      if(a[0][field]==null||b[0][field]==null)continue;
+      if(a[0][field]==null||b[0][field]==null){
+        if(initial.complete&&final.complete&&field!=='types'){
+          if(a[0][field]!=null&&!b[0].present.includes(field))push(report.structured.rows,{id,kind:'field-removed',field,before:a[0][field]});
+          if(b[0][field]!=null&&!a[0].present.includes(field))push(report.structured.rows,{id,kind:'field-added',field,after:b[0][field]});
+        }
+        continue;
+      }
       if(!same(a[0][field],b[0][field]))push(report.structured.rows,{id,kind:'value-difference',field,before:a[0][field],after:b[0][field]});
     }
   }
