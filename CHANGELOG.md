@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.11.0 — 2026-12-10
+
+- Compare named declarative WebMCP forms between initial HTML and observed Lighthouse Inputs on the same navigation.
+- Report missing evidence, ambiguous names and differences without repeating native registered-tools, form-coverage or schema-validity audits.
+- Add an escaped, bilingual HTML appendix and JSON observation, including frame-distribution context; security annotations are not collected by Lighthouse 13.6.0.
+- Add ten unit tests and CLI integration assertions. No tool execution, extra requests, changes to native scores or changes to custom audit counts (31 Basic / 40 Advanced).
+
 ## 0.10.0 — 2026-12-10
 
 - Strengthen editorial date diagnostics with calendar validation, explicit timezone handling and comparison only between compatible date precisions.
