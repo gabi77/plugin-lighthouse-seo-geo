@@ -1,6 +1,6 @@
 # WebMCP — observation complémentaire (v0.11.0)
 
-Lighthouse 13.6.0 reste propriétaire de l'inventaire des outils enregistrés, de la couverture des formulaires et de la validité des schémas. Le plugin ne réimplémente pas ces audits.
+Lighthouse 13.8.0 reste propriétaire de l'inventaire des outils enregistrés, de la couverture des formulaires et de la validité des schémas. Le plugin ne réimplémente pas ces audits.
 
 Le premier complément compare les annotations déclaratives des formulaires dans le HTML initial (`toolname`, `tooldescription`) avec l'artefact natif `Inputs.forms` de la même navigation. Il figure dans `audit.findings.json`, clé `webMcpObservation`, hors des scores et des compteurs d'audits. Un encart HTML bilingue est également ajouté à la fin de `audit.report.html`.
 
@@ -19,4 +19,6 @@ Références : [WebMCP Chrome](https://developer.chrome.com/docs/modern-web-guid
 
 ## Contexte d’exposition
 
-Le champ `exposureContext` indique le nombre de frames distinctes observées dans `WebMCP.tools` et les outils dont la frame n’est pas identifiée. Une frame distincte ne prouve pas une origine distincte ni un problème d’autorisation. Les annotations de sécurité ne figurent pas dans l’artefact Lighthouse 13.6.0 : elles restent explicitement non collectées. Au-delà de 1 000 outils, le contexte reste non vérifié.
+Le champ `exposureContext` indique le nombre de frames distinctes observées dans `WebMCP.tools` et les outils dont la frame n’est pas identifiée. Une frame distincte ne prouve pas une origine distincte ni un problème d’autorisation. Les annotations de sécurité ne figurent pas dans l’artefact Lighthouse 13.8.0 : elles restent explicitement non collectées. Au-delà de 1 000 outils, le contexte reste non vérifié.
+
+La collecte native 13.8.0 déduplique les outils par nom et ne traite pas complètement leur cycle de vie par frame. Le nombre de frames est limité aux outils retenus dans l’artefact, pas à l’ensemble des frames de la page.

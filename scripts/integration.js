@@ -155,7 +155,7 @@ try {
   for (const language of ['fr','en']) {
     const {lhr} = await auditUrl(url+'/good', {language,output:'reports/integration-429-'+language,
       chromeFlags:process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
-    assert.equal(lhr.lighthouseVersion,'13.6.0');
+    assert.equal(lhr.lighthouseVersion,'13.8.0');
     assert.equal(lhr.audits['robots-txt'].score,0);
     for (const id of ['seo-robots-file','geo-llms-file']) {
       const row = lhr.audits[id].details.items[0];

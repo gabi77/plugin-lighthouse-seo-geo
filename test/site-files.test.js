@@ -6,7 +6,7 @@ import {SitemapFiles as SitemapFilesEn} from '../gatherers/en/site-files-impleme
 import {gzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
-import {inspectRobots, inspectSitemap, inspectLlms, fetchSiteFile, fetchSitemap, collectSiteFiles, normalizeUrl, childPriority, FILE_LIMITS, GOOGLE_SITEMAP_LIMITS} from '../packages/core/site-files.js';
+import {nativeLlmsFile, inspectRobots, inspectSitemap, inspectLlms, fetchSiteFile, fetchSitemap, collectSiteFiles, normalizeUrl, childPriority, FILE_LIMITS, GOOGLE_SITEMAP_LIMITS} from '../packages/core/site-files.js';
 const page = 'https://example.com/page';
 const xml = content => `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${content}</urlset>`;
 const entry = (url, rest = '') => `<url><loc>${url}</loc>${rest}</url>`;
@@ -342,4 +342,19 @@ test('llms complementary analysis resolves repeated destinations without network
   assert.equal(inspected.h1Count, 1);
   assert.equal(inspected.issues.filter(i => i.code === 'DUPLICATE_LLMS_LINK').length, 1);
   assert.equal(inspected.issues.filter(i => i.code === 'LINK_NOT_HTTP_URL').length, 1);
+});
+
+test('native llms artifact accepts mislabeled Markdown but rejects observed HTML challenges',()=>{
+  const page='https://example.com/';
+  const markdown='# Site\n\n- [Article](/article)';
+  const mislabeled=nativeLlmsFile(page,{status:200,content:markdown,headers:{'content-type':'text/html; charset=utf-8'}});
+  assert.equal(mislabeled.state,'ok');
+  assert.equal(mislabeled.inspection.links[0].url,'https://example.com/article');
+  for(const body of ['<!doctype html><html></html>','<head><title>Challenge</title></head>','<script>challenge()</script>']){
+    const result=nativeLlmsFile(page,{status:200,content:body,headers:{'Content-Type':'text/html'}});
+    assert.equal(result.reason,'HTML_OR_CHALLENGE');
+  }
+  assert.equal(nativeLlmsFile(page,{status:429,content:'Please retry'}).reason,'HTTP_429');
+  assert.equal(nativeLlmsFile(page,undefined).state,'unknown');
+  assert.equal(nativeLlmsFile(page,{errorMessage:'Timed out'}).state,'unknown');
 });

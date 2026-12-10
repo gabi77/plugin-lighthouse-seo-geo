@@ -1,4 +1,4 @@
-# Politique de couverture — Lighthouse 13.6.0
+# Politique de couverture — Lighthouse 13.8.0
 
 Le plugin complète Lighthouse. Les catégories SEO, Accessibility et Agentic Browsing sont natives et actives dans les deux modes. Performance reste native en Advanced. Aucun outil WebMCP n'est exécuté par le plugin.
 
@@ -34,8 +34,10 @@ Le JSON des constats référence les audits Agentic Browsing natifs sans les com
 
 Le registre de couverture et les tests vérifient les retraits, l'existence des audits natifs associés et la priorité des poids natifs. Une revue manuelle des implémentations est nécessaire à chaque mise à jour de Lighthouse : un test d'identifiants ne détecte pas tous les doublons fonctionnels.
 
-Référence : [configuration native Lighthouse 13.6.0](https://github.com/GoogleChrome/lighthouse/blob/v13.6.0/core/config/default-config.js). [English](audit-coverage.en.md)
+Référence : [configuration native Lighthouse 13.8.0](https://github.com/GoogleChrome/lighthouse/blob/v13.8.0/core/config/default-config.js). [English](audit-coverage.en.md)
 
-## Registre exhaustif (0.8.2)
+## Registre exhaustif
 
-[Matrice de couverture](coverage-matrix.md) : les 37 identifiants personnalisés, une catégorie propriétaire, le mode d’exécution, le concept revu, les références natives, le périmètre et le poids. Un instantané versionné des catégories et poids natifs détecte les ajouts, retraits et changements de poids en CI. La cohérence canonical HTTP reste un diagnostic, Lighthouse collectant déjà les en-têtes HTTP Link. Une revue humaine reste nécessaire pour les changements sémantiques.
+[Matrice de couverture](coverage-matrix.md) : les 40 identifiants personnalisés, une catégorie propriétaire, le mode d’exécution, le concept revu, les références natives, le périmètre et le poids. Un instantané versionné des catégories et poids natifs détecte les ajouts, retraits et changements de poids en CI. La cohérence canonical HTTP reste un diagnostic, Lighthouse collectant déjà les en-têtes HTTP Link. Une revue humaine reste nécessaire pour les changements sémantiques.
+
+Revue 13.8.0 : `frame-title-unique` reste dans Accessibility natif (poids 0). Le diagnostic llms.txt complémentaire n’exige pas de type MIME Markdown et conserve uniquement les destinations, répétitions et placement de titre distincts des vérifications natives. Les artefacts WebMCP restent dépourvus d’annotations de sécurité.

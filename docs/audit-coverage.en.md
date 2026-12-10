@@ -1,4 +1,4 @@
-# Coverage policy — Lighthouse 13.6.0
+# Coverage policy — Lighthouse 13.8.0
 
 This plugin complements Lighthouse. Native SEO, Accessibility and Agentic Browsing are enabled in both modes. Native Performance remains enabled in Advanced. The plugin does not execute WebMCP tools.
 
@@ -34,8 +34,10 @@ The findings JSON references native Agentic Browsing audits without counting the
 
 Coverage tests check retired IDs, existence of associated native audits and score ownership. Manual implementation review is still required on Lighthouse upgrades: identifier comparisons do not detect every semantic overlap.
 
-Reference: [Lighthouse 13.6.0 native configuration](https://github.com/GoogleChrome/lighthouse/blob/v13.6.0/core/config/default-config.js). [Français](audit-coverage.md)
+Reference: [Lighthouse 13.8.0 native configuration](https://github.com/GoogleChrome/lighthouse/blob/v13.8.0/core/config/default-config.js). [Français](audit-coverage.md)
 
-## Exhaustive registry (0.8.2)
+## Exhaustive registry
 
-[Coverage matrix](coverage-matrix.en.md): all 37 custom audit IDs, one category owner, execution mode, reviewed concept, native references, scope and category weight. A version-pinned snapshot of all native category memberships and weights detects additions, removals and changed weights at CI time. Canonical HTTP consistency remains evidence-only because Lighthouse already collects HTTP Link headers. Semantic changes still require manual review.
+[Coverage matrix](coverage-matrix.en.md): all 40 custom audit IDs, one category owner, execution mode, reviewed concept, native references, scope and category weight. A version-pinned snapshot of all native category memberships and weights detects additions, removals and changed weights at CI time. Canonical HTTP consistency remains evidence-only because Lighthouse already collects HTTP Link headers. Semantic changes still require manual review.
+
+13.8.0 review: `frame-title-unique` remains native Accessibility (weight 0). The complementary llms.txt diagnostic does not require a Markdown MIME type and retains destination, repetition and heading-placement checks distinct from native checks. WebMCP artifacts still lack security annotations.

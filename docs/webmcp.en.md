@@ -1,6 +1,6 @@
 # WebMCP — complementary observation (v0.11.0)
 
-Lighthouse 13.6.0 owns registered tool inventory, form coverage and schema validity. The plugin does not reimplement these audits.
+Lighthouse 13.8.0 owns registered tool inventory, form coverage and schema validity. The plugin does not reimplement these audits.
 
 The first supplement compares declarative form annotations in initial HTML (`toolname`, `tooldescription`) with native `Inputs.forms` from the same navigation. It appears under `webMcpObservation` in `audit.findings.json`, outside scores and audit counts. A bilingual HTML appendix is also added at the end of `audit.report.html`.
 
@@ -19,4 +19,6 @@ References: [Chrome WebMCP](https://developer.chrome.com/docs/modern-web-guidanc
 
 ## Exposure context
 
-`exposureContext` reports distinct observed frame identifiers in `WebMCP.tools` and tools with no identifiable frame. A distinct frame does not establish a distinct origin or authorization issue. Security annotations are not included in the Lighthouse 13.6.0 artifact and are explicitly marked as not collected. Above 1,000 tools the context remains unverified.
+`exposureContext` reports distinct observed frame identifiers in `WebMCP.tools` and tools with no identifiable frame. A distinct frame does not establish a distinct origin or authorization issue. Security annotations are not included in the Lighthouse 13.8.0 artifact and are explicitly marked as not collected. Above 1,000 tools the context remains unverified.
+
+Native 13.8.0 collection deduplicates tools by name and does not fully handle their lifecycle per frame. The frame count is limited to tools retained in the artifact, not every frame on the page.
