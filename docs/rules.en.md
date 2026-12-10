@@ -218,7 +218,7 @@ Inventories Person, Organization, LocalBusiness, WebSite and ProfilePage entitie
 
 **Relationships between JSON-LD entities**
 
-Locally checks author, publisher, isPartOf, brand, mainEntity and about relationships, as well as @id references resolvable within the document.
+Examines local JSON-LD relationships and declared citation/isBasedOn references. Does not verify remote sources, factual accuracy or citations by AI engines.
 
 - Treatment: informational or manual; excluded from score.
 - Scope: initial HTML.

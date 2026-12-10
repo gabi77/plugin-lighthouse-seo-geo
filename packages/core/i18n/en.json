@@ -541,5 +541,16 @@
   "Impossible de vérifier l’interaction sans réponse HTTP et politique robots exploitables.": "Cannot verify the interaction without an available HTTP response and robots policy.",
   "Aucune interaction bloquant la lecture de noindex détectée dans le périmètre observé.": "No interaction preventing noindex from being read was detected in the observed scope.",
   "Couverture partielle de l’interaction": "Partial interaction coverage",
-  "Diagnostic croisé uniquement": "Cross-check only"
+  "Diagnostic croisé uniquement": "Cross-check only",
+  "Examine les relations JSON-LD locales et les références citation/isBasedOn déclarées. Ne vérifie ni les sources distantes, ni la véracité, ni les citations des moteurs IA.": "Examines local JSON-LD relationships and declared citation/isBasedOn references. Does not verify remote sources, factual accuracy or citations by AI engines.",
+  "Contexte JSON-LD non interprété ; provenance non vérifiée.": "Uninterpreted JSON-LD context; provenance unverified.",
+  "Référence textuelle déclarée": "Declared textual reference",
+  "URL HTTP(S) déclarée": "Declared HTTP(S) URL",
+  "Objet source déclaré": "Declared source object",
+  "Référence @id locale unique": "Unique local @id reference",
+  "Référence @id non résolue ou ambiguë": "Unresolved or ambiguous @id reference",
+  "Valeur non interprétée": "Uninterpreted value",
+  "Aucune vérification distante ; contrôler la correspondance avec le contenu et la fiabilité de la source.": "No remote verification; review correspondence with content and source reliability.",
+  "Collecte des références de provenance limitée à 100 valeurs.": "Provenance reference collection limited to 100 values.",
+  "Provenance": "Provenance"
 }
