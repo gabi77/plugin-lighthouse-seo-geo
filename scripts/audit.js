@@ -37,7 +37,7 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     }
     await writeFile(resolve(directory, 'audit.report.html'), result.report[0]);
     await writeFile(resolve(directory, 'audit.report.json'), result.report[1]);
-    const findings = findingsReport(result.lhr);
+    const findings = findingsReport(result.lhr, result.artifacts || {});
     let siteAudit;
     if (crawlPages > 0 || profile || baseline) {
       const collection = result.artifacts?.SeoGeoPage;
