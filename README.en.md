@@ -2,10 +2,10 @@
 
 [Français](README.md) · **English**
 
-[![Version](https://img.shields.io/badge/version-0.8.2-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.0-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#install-and-run-your-first-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#install-and-run-your-first-audit)
-[![Audits](https://img.shields.io/badge/audits-37%20Advanced%20%7C%2028%20Basic-7b61ff)](#choose-a-mode)
+[![Audits](https://img.shields.io/badge/audits-40%20Advanced%20%7C%2031%20Basic-7b61ff)](#choose-a-mode)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optional-2ea44f)](#crawl-multiple-pages-and-compare-runs)
 [![Languages](https://img.shields.io/badge/languages-FR%20%7C%20EN-007acc)](README.md)
 [![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#choose-a-mode)
@@ -25,22 +25,23 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang en --output reports/first
 ```
 
-Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mode on one page and requires no previous report. To install a specific published version, add `--branch v0.8.2` to the clone command once it appears in the [tag list](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Install the package from the Git repository.
+Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mode on one page and requires no previous report. To install a specific published version, add `--branch v0.9.0` to the clone command once it appears in the [tag list](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Install the package from the Git repository.
 
 ## Choose a mode
 
-There are **28 checks in Basic mode** and **37 checks in Advanced mode**. These counts cover the project's own audits, in addition to native Lighthouse SEO, Accessibility and Agentic Browsing.
+There are **31 checks in Basic mode** and **40 checks in Advanced mode**. These counts cover the project's own audits, in addition to native Lighthouse SEO, Accessibility and Agentic Browsing.
 
 | Feature | Basic | Advanced (default) |
 |---|---|---|
 | Advanced SEO and GEO on the initial HTML and HTTP response | Yes | Yes |
+| AEO: question sections, FAQPage and QAPage correspondence (unscored) | Yes | Yes |
 | Native Agentic Browsing (WebMCP, llms.txt, ARD) and Accessibility | Yes | Yes |
 | Initial HTML compared with the rendered DOM | — | Yes |
 | Dedicated robots.txt, XML sitemap and llms.txt diagnostics | — | Yes |
 | Field availability and GEO timeline | — | Yes |
 | Native Lighthouse Performance and scroll diagnostics | — | Yes |
 | Optional CLI crawl | Yes | Yes, including sitemap and robots policy checks |
-| Audit count | **28** | **37** |
+| Audit count | **31** | **40** |
 
 **Dedicated CLI.** To use the command from any directory, run `npm link` in the repository after `npm ci`. Alternatively, use `npm run audit --` from the repository.
 
@@ -50,7 +51,7 @@ lighthouse-seo-geo --help --lang en
 lighthouse-seo-geo --version
 ```
 
-**Direct Lighthouse use.** Run either configuration from the repository root. Basic loads both local plugins. Advanced adds the gathering needed for rendering, site files and LCP. Use the dedicated CLI for cross-page exports and report comparison.
+**Direct Lighthouse use.** Run either configuration from the repository root. Basic loads three local plugins. Advanced adds the gathering needed for rendering, site files and LCP. Use the dedicated CLI for cross-page exports and report comparison.
 
 ```bash
 npx lighthouse https://www.lemonde.fr/ --config-path=./config/basic.js --locale=en-US
@@ -65,6 +66,7 @@ The [coverage policy](docs/audit-coverage.en.md) documents retired audits and na
 |---|---|
 | **Advanced SEO** | Multiple titles or descriptions, HTML and HTTP canonicals, Googlebot directives, hreflang and structured data. JSON-LD paths identify the affected product property. A visible price comparison requires an identifiable offer and comparable values. |
 | **GEO** | The robots rule applicable to each agent and URL, search or training purpose, snippet controls and editorial signals. Native SEO owns overall indexability; GEO only cross-checks crawl blocking and noindex. Only Google snippet eligibility contributes to the GEO score, so a score of 100 can coexist with a noindex directive. |
+| **AEO** | Initial HTML question passages and local correspondence with declared FAQPage or QAPage answers. No score, mandatory FAQ or prediction. CSS/JS visibility and semantic meaning require manual review. |
 | **Performance · LCP** | Read the LCP of the first load in the Performance category. LCP candidates, user input and scroll events in the timeline come from the second load. If an offscreen carousel with CSS `mandatory` snapping scrolls before the first candidate, repeat comparable runs with snap enabled later. Timing alone cannot establish that CSS caused a `NO_LCP` error. |
 
 The report distinguishes scored failures, recommendations, partial checks and manual observations. Scores describe the observed navigation. Actual indexing and citations in AI responses require separate evidence. The [audit catalog](docs/rules.en.md) lists each rule and its reference. The [LCP and scroll-snap case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory) explains the performance diagnostic.
@@ -156,3 +158,5 @@ Once tests pass on `main`, GitHub Actions creates the annotated `vX.Y.Z` tag cor
 [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
 [Complete custom audit coverage matrix](docs/coverage-matrix.en.md) — reviewed native references, scope, owners and weights.
+
+[AEO methodology and limitations](docs/aeo.en.md).

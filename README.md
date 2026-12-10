@@ -2,10 +2,10 @@
 
 **Français** · [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-0.8.2-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.0-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#installer-et-lancer-le-premier-audit)
-[![Audits](https://img.shields.io/badge/audits-37%20Advanced%20%7C%2028%20Basic-7b61ff)](#choisir-le-mode)
+[![Audits](https://img.shields.io/badge/audits-40%20Advanced%20%7C%2031%20Basic-7b61ff)](#choisir-le-mode)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optionnel-2ea44f)](#explorer-plusieurs-pages-et-comparer-deux-passages)
 [![Langues](https://img.shields.io/badge/langues-FR%20%7C%20EN-007acc)](README.en.md)
 [![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#choisir-le-mode)
@@ -25,22 +25,23 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang fr --output reports/premier
 ```
 
-Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.8.2` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
+Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.9.0` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
 
 ## Choisir le mode
 
-Le projet fournit **28 contrôles en mode Basic** et **37 contrôles en mode Advanced**. Ces nombres comptent les contrôles du projet, en complément des catégories natives SEO, Accessibility et Agentic Browsing.
+Le projet fournit **31 contrôles en mode Basic** et **40 contrôles en mode Advanced**. Ces nombres comptent les contrôles du projet, en complément des catégories natives SEO, Accessibility et Agentic Browsing.
 
 | Fonction | Basic | Advanced (par défaut) |
 |---|---|---|
 | SEO avancé et GEO sur le HTML initial et la réponse HTTP | Oui | Oui |
+| AEO : sections de questions, correspondances FAQPage et QAPage (hors score) | Oui | Oui |
 | Agentic Browsing natif (WebMCP, llms.txt, ARD) et Accessibility | Oui | Oui |
 | Comparaison HTML initial / DOM rendu | — | Oui |
 | Diagnostics dédiés robots.txt, sitemaps XML et llms.txt | — | Oui |
 | Disponibilité des champs et chronologie GEO | — | Oui |
 | Performance native de Lighthouse et diagnostic des défilements | — | Oui |
 | Crawl optionnel via la CLI | Oui | Oui, avec croisement des sitemaps et de la politique robots |
-| Nombre d'audits | **28** | **37** |
+| Nombre d'audits | **31** | **40** |
 
 **CLI dédiée.** Pour disposer de la commande depuis un autre dossier, exécuter `npm link` dans le dépôt après `npm ci`. Sans installation globale, utiliser `npm run audit --` depuis le dépôt.
 
@@ -50,7 +51,7 @@ lighthouse-seo-geo --help --lang fr
 lighthouse-seo-geo --version
 ```
 
-**Lighthouse direct.** Les deux configurations se lancent depuis la racine du dépôt. La configuration Basic charge les deux plugins locaux. Advanced ajoute les collecteurs nécessaires au rendu, aux fichiers du site et au LCP. Les exports inter-pages et la comparaison de rapports sont fournis par la CLI dédiée.
+**Lighthouse direct.** Les deux configurations se lancent depuis la racine du dépôt. La configuration Basic charge les trois plugins locaux. Advanced ajoute les collecteurs nécessaires au rendu, aux fichiers du site et au LCP. Les exports inter-pages et la comparaison de rapports sont fournis par la CLI dédiée.
 
 ```bash
 npx lighthouse https://www.lemonde.fr/ --config-path=./config/basic.js --locale=fr
@@ -65,6 +66,7 @@ La [politique de couverture](docs/audit-coverage.md) documente les audits retir�
 |---|---|
 | **SEO avancé** | Déclarations multiples de titre ou de description, canonical HTML et HTTP, directives Googlebot, hreflang et données structurées. Pour un produit, le chemin JSON-LD indique la propriété concernée. La comparaison avec le prix visible exige une offre identifiable et des valeurs comparables. |
 | **GEO** | Règle robots applicable à l’URL pour chaque agent, usage de recherche ou d’entraînement, restrictions d’extraits et signaux éditoriaux. Le SEO natif porte le verdict d’indexabilité ; le GEO croise uniquement blocage d’exploration et noindex ; seule l’autorisation des extraits Google contribue à la note GEO. Un 100 peut donc coexister avec un noindex. |
+| **AEO** | Passages associés aux questions du HTML initial et correspondance locale des réponses FAQPage ou QAPage déclarées. Sans score, obligation de FAQ ni prédiction. Visibilité CSS/JS et sens à vérifier manuellement. |
 | **Performance · LCP** | Lire le LCP du premier chargement dans la catégorie Performance. La frise des candidats LCP, des entrées utilisateur et des défilements provient du second chargement. Si un carrousel hors écran défile en mode CSS `mandatory` avant le premier candidat, refaire plusieurs mesures dans les mêmes conditions avec activation différée du snap. Une chronologie isolée ne suffit pas pour attribuer un `NO_LCP` au CSS. |
 
 Le rapport distingue les anomalies notées, les recommandations, les vérifications partielles et les observations manuelles. Les scores portent sur la navigation observée. L’indexation effective et les citations dans les réponses des IA nécessitent d’autres observations. Chaque règle et sa référence sont détaillées dans le [catalogue des contrôles](docs/rules.md). Le diagnostic de performance est illustré dans [l’étude de cas sur le LCP et le scroll-snap](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).
@@ -156,3 +158,5 @@ Après validation des tests sur `main`, GitHub Actions crée le tag annoté `vX.
 [Historique des versions](CHANGELOG.md) · [Licence MIT](LICENSE)
 
 [Matrice complète des audits personnalisés](docs/coverage-matrix.md) — références natives, périmètres, propriétaires et poids revus.
+
+[Méthodologie AEO et limites](docs/aeo.md).
