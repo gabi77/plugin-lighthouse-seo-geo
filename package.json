@@ -16,7 +16,8 @@
     "build": "node scripts/build-translations.js && node scripts/build-catalog.js",
     "test:cli": "node scripts/integration-cli.js",
     "docs:screenshots": "node scripts/docs-screenshots.js",
-    "measure:sitemaps": "node --expose-gc scripts/measure-sitemap-memory.js"
+    "measure:sitemaps": "node --expose-gc scripts/measure-sitemap-memory.js",
+    "measure:stability": "node scripts/benchmark-stability.js"
   },
   "devDependencies": {
     "acorn": "^8.18.0",
