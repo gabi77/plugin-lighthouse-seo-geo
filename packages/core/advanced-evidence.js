@@ -1,5 +1,5 @@
 // Bounded, evidence-only comparisons. Never expand remote contexts or infer identity from names.
-import {documentModel,types,clean} from './document.js';
+import {documentModel,types,clean,text} from './document.js';
 import {questionSections,questionMarkup} from './aeo.js';
 import {feedDate} from './feed-inspection.js';
 const MAX=100,MAX_HTML=5_000_000,MAX_JSON=500_000,MAX_RECORDS=2000;
@@ -66,7 +66,7 @@ const passage=(hay,needle)=>{
 const exactDate=v=>typeof v==='string'?feedDate(v,'iso'):null;
 const safeDestination=(v,base)=>{const a=url(v,base);if(!a)return null;const u=new URL(a);u.search='';u.hash='';return u.href;};
 export function analyzeAdvancedEvidence(html,pageUrl,rendered){
-  const report={schemaVersion:1,status:'unverified',structured:{status:'unverified',rows:[]},commercial:{status:'unverified',rows:[]},answers:{status:'unverified',rows:[]},dates:{status:'unverified',rows:[]},formContext:{status:'unverified',rows:[]}};
+  const report={schemaVersion:1,status:'unverified',structured:{status:'unverified',rows:[]},commercial:{status:'unverified',rows:[]},answers:{status:'unverified',rows:[]},dates:{status:'unverified',rows:[]},formContext:{status:'unverified',rows:[]},contentFields:{status:'unverified',rows:[]}};
   const ev=rendered?.evidence;
   if(!ev||typeof html!=='string'||html.length>MAX_HTML||rendered.url!==pageUrl)return report;
   let m;try{m=documentModel(html,pageUrl);}catch{return report;}
@@ -93,6 +93,22 @@ export function analyzeAdvancedEvidence(html,pageUrl,rendered){
   }
   report.structured.limited=report.structured.rows.length===MAX;
   if(report.structured.limited)report.structured.status='partial';
+  const contentFields=report.contentFields;
+  const main=m.all('main')[0]||m.nodes.find(n=>n.attrs?.some(a=>a.name==='role'&&a.value==='main'));
+  const initialText=main?clean(text(main)):m.bodyText;
+  if(typeof rendered.text==='string'&&initialText.length<=200000&&!ev.visibleTextLimited&&final.complete){
+    contentFields.status='compared';
+    for(const [id,records] of final.map){
+      if(records.length!==1)continue;
+      for(const field of ['name','headline','sku']){
+        const v=records[0][field];
+        if(typeof v!=='string'||v.length<4||v.length>300)continue;
+        if(passage(rendered.text,v)&&!passage(initialText,v))
+          push(contentFields.rows,{id,field,value:v,kind:'rendered-text-match-only'});
+      }
+    }
+    if(contentFields.rows.length===MAX)contentFields.status='partial';
+  }
   const commercial=report.commercial;
   commercial.status=Array.isArray(rendered.visibleOffers)&&final.complete?'compared':'partial';
   const visible=rendered.visibleOffers||[];
@@ -157,6 +173,6 @@ export function analyzeAdvancedEvidence(html,pageUrl,rendered){
       push(forms.rows,{name:f.name,action,method:f.method,explicitItemId:id,linkedEntityTypes:final.map.get(id)?.length===1?final.map.get(id)[0].types:null});
     }
   }
-  report.status=[report.structured,commercial,answers,dates,forms].every(x=>x.status!=='partial'&&x.status!=='unverified')?'compared':'partial';
+  report.status=[report.structured,commercial,answers,dates,forms,contentFields].every(x=>x.status!=='partial'&&x.status!=='unverified')?'compared':'partial';
   return report;
 }
