@@ -33,13 +33,13 @@ Revue pour Lighthouse 13.8.0. Les identifiants natifs sont des références asso
 | `geo-bing-grounding-controls` | geo | basic | 0 | `bing-grounding-policy` | `is-crawlable` | Directives spécifiques au grounding Bing, sans note. |
 | `geo-content-review` | geo | basic | 0 | `manual-content-value` | — | Revue humaine de la valeur du contenu. |
 | `seo-rendered-metadata-drift` | seo | advanced | 0 | `metadata-render-drift` | `document-title`, `meta-description`, `canonical`, `is-crawlable` | Différence entre métadonnées initiales et rendues. |
-| `seo-robots-file` | seo | advanced | 0 | `robots-file-detailed-evidence` | `robots-txt` | Syntaxe détaillée, limites de collecte et déclarations Sitemap. |
+| `seo-robots-file` | seo | basic | 0 | `robots-file-detailed-evidence` | `robots-txt` | Syntaxe détaillée, limites de collecte et déclarations Sitemap. |
 | `seo-sitemap-files` | seo | advanced | 0 | `sitemap-google-limits` | — | Limites Google, découverte et lecture bornée des sitemaps. |
 | `geo-field-timeline` | geo | advanced | 0 | `field-visibility-timeline` | — | Chronologie des champs sur second chargement isolé. |
-| `geo-robots-access` | geo | advanced | 0 | `agent-specific-robots-policy` | `is-crawlable` | Décisions robots.txt par agent, notamment IA. |
+| `geo-robots-access` | geo | basic | 0 | `agent-specific-robots-policy` | `is-crawlable` | Décisions robots.txt par agent, notamment IA. |
 | `geo-rendered-content` | geo | advanced | 0 | `content-render-drift` | — | Différence entre texte initial et rendu. |
-| `geo-google-access-summary` | geo | advanced | 0 | `robots-noindex-interaction` | `is-crawlable`, `http-status-code`, `robots-txt` | Interaction entre blocage d'exploration et noindex. |
-| `geo-llms-file` | geo | advanced | 0 | `llms-destination-structure` | `llms-txt` | Destinations, répétitions et placement du H1. |
+| `geo-google-access-summary` | geo | basic | 0 | `robots-noindex-interaction` | `is-crawlable`, `http-status-code`, `robots-txt` | Interaction entre blocage d'exploration et noindex. |
+| `geo-llms-file` | geo | basic | 0 | `llms-destination-structure` | `llms-txt` | Destinations, répétitions et placement du H1. |
 | `perf-lcp-scroll-snap` | performance | advanced | 0 | `scroll-snap-lcp-diagnostic` | `largest-contentful-paint` | Chronologie du défilement sur second chargement, pas une mesure LCP de remplacement. |
 | `aeo-question-sections` | aeo | basic | 0 | `question-section-passages` | — | Questions explicites et passages associés dans le HTML initial. |
 | `aeo-faq-consistency` | aeo | basic | 0 | `faq-pair-correspondence` | — | Correspondance textuelle locale des paires FAQPage déclarées. |
