@@ -190,7 +190,7 @@ export const geoRules = [
       }));
     }),
   definition('geo-entity-linking', 'Relations entre les entités JSON-LD', undefined,
-    'Vérifie localement les relations author, publisher, isPartOf, brand, mainEntity et about, ainsi que les références @id résolubles dans le document.', sources.schema, m => {
+    'Examine les relations JSON-LD locales et les références citation/isBasedOn déclarées. Ne vérifie ni les sources distantes, ni la véracité, ni les citations des moteurs IA.', sources.schema, m => {
       const relations = ['author', 'publisher', 'isPartOf', 'brand', 'mainEntity', 'about'];
       const items = [];
       for (const record of m.entityRecords) {
@@ -204,6 +204,63 @@ export const geoRules = [
               'Vérifier que la relation décrit bien le contenu visible et que les @id restent stables.', resolvedLocally ? 'Information' : 'À vérifier'));
         }
       }
+
+      // Provenance is declared evidence, not proof of factual accuracy or source quality.
+      // Keep this separate from ordinary links and from native Lighthouse checks.
+      const provenance = [];
+      const targets = new Map();
+      for (const record of m.entityRecords) {
+        const id = typeof record.value['@id'] === 'string' && clean(record.value['@id']) ? m.resolve(record.value['@id']) : null;
+        if (!id) continue;
+        if (!targets.has(id)) targets.set(id, []);
+        targets.get(id).push(record);
+      }
+      const action = 'Aucune vérification distante ; contrôler la correspondance avec le contenu et la fiabilité de la source.';
+      const webUrl = value => {
+        if (typeof value !== 'string' || !/^https?:\/\//i.test(value)) return null;
+        try { const url = new URL(value); return url.hostname ? url.href : null; } catch { return null; }
+      };
+      let limited = false;
+      records: for (const record of m.entityRecords) {
+        for (const property of ['citation', 'isBasedOn']) {
+          if (!Object.hasOwn(record.value, property)) continue;
+          for (const raw of values(record.value[property])) {
+            if (provenance.length >= 100) { limited = true; break records; }
+            const element = `${record.path}.${property}`;
+            let label = 'Valeur non interprétée', evidence = '', priority = 'Non vérifié';
+            if (!record.schemaContext) {
+              label = 'Contexte JSON-LD non interprété ; provenance non vérifiée.';
+            } else if (typeof raw === 'string' && clean(raw)) {
+              const url = webUrl(raw);
+              if (url) { label = 'URL HTTP(S) déclarée'; evidence = url; priority = 'Information'; }
+              else if (property === 'citation' && !/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) {
+                label = 'Référence textuelle déclarée'; evidence = raw; priority = 'Information';
+              }
+            } else if (isObject(raw)) {
+              const id = typeof raw['@id'] === 'string' && clean(raw['@id']) ? m.resolve(raw['@id']) : null;
+              const referenceOnly = Object.keys(raw).every(k => ['@id', '@context'].includes(k));
+              const candidates = id ? targets.get(id) || [] : [];
+              const target = referenceOnly && candidates.length === 1 ? candidates[0] : null;
+              const inline = m.entityRecords.find(r => r.value === raw);
+              const resolved = referenceOnly ? target : inline;
+              if (resolved?.schemaContext) {
+                label = referenceOnly ? 'Référence @id locale unique' : 'Objet source déclaré';
+                evidence = [entityName(resolved.value), webUrl(resolved.value.url) || webUrl(resolved.value['@id'])].filter(Boolean).join(' — ');
+                priority = 'Information';
+              } else if (referenceOnly && id) {
+                label = 'Référence @id non résolue ou ambiguë'; evidence = id;
+              } else if (inline && !inline.schemaContext) {
+                label = 'Contexte JSON-LD non interprété ; provenance non vérifiée.';
+              }
+            }
+            provenance.push(row(element, [label, evidence].filter(Boolean).join(' — '), action, priority));
+          }
+        }
+      }
+      if (limited) provenance.push(row('Provenance', 'Collecte des références de provenance limitée à 100 valeurs.', action, 'Non vérifié'));
+      // Prioritize bounded provenance evidence in the shared report's 200-row table.
+      items.unshift(...provenance);
+
       return items.length ? result(items) : result([], null, {notApplicable: true});
     }),
   definition('geo-author-publisher-consistency', 'Auteurs et éditeurs des contenus éditoriaux', undefined,
