@@ -35,9 +35,11 @@ export function correlatePageDates(pageUrl,advanced,feeds,files){
   report.status=report.limited?'partial':report.observations.length?'observed':'unverified';
   return report;
 }
-export function contentResourceEvidence(lhr){
+export function contentResourceEvidence(lhr,advanced){
+  const gaps=[...(advanced?.structured?.rows||[]).filter(r=>r.kind==='initial-only'||r.kind==='field-removed').map(r=>({id:r.id,field:r.field||null})),...(advanced?.answers?.rows||[]).filter(r=>r.initialMatch===true&&r.renderedMatch!==true).map(r=>({question:r.question}))].slice(0,50);
+  if(!gaps.length)return {status:'not-applicable',rows:[],gaps:[],causationEstablished:false};
   const items=lhr?.audits?.['network-requests']?.details?.items;
-  if(!Array.isArray(items))return {status:'unverified',rows:[]};
+  if(!Array.isArray(items))return {status:'unverified',rows:[],gaps,causationEstablished:false};
   const rows=[];let limited=false;
   for(const item of items){
     if(!['script','xhr','fetch'].includes(String(item.resourceType).toLowerCase())||!(Number(item.statusCode)>=400||item.failed===true))continue;
@@ -46,5 +48,5 @@ export function contentResourceEvidence(lhr){
     const u=new URL(url);u.search='';
     rows.push({url:u.href,type:item.resourceType,status:Number(item.statusCode)||null});
   }
-  return {status:limited?'partial':'observed',rows,causationEstablished:false};
+  return {status:limited?'partial':'observed',rows,gaps,causationEstablished:false};
 }
