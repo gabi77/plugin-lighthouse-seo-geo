@@ -15,9 +15,14 @@ import {validateProfile} from '../packages/core/first-run.js';
 import {compareSite} from './site-comparison.js';
 import {compareFeedCoverage} from '../packages/core/feed-coherence.js';
 import {crawlSite} from '../packages/core/site-crawl.js';
+import {analyzeAdvancedEvidence} from '../packages/core/advanced-evidence.js';
+import {correlatePageDates,contentResourceEvidence} from '../packages/core/page-provenance.js';
+import {inspectAgentProfiles} from '../packages/core/agent-profile-probes.js';
+import {embedAdvancedEvidence} from './advanced-evidence-report.js';
 
-export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr', crawlPages = 0, crawlDepth = 1, profile, baseline} = {}) {
+export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr', crawlPages = 0, crawlDepth = 1, profile, baseline, agentProbes = false} = {}) {
   if (!['fr', 'en'].includes(language)) throw new Error('Unsupported language: use fr or en.');
+  if (basicMode && agentProbes) throw new Error('--agent-probes requires Advanced mode');
   const target = new URL(url);
   if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) {
     throw new Error(language === 'fr' ? 'Fournir une URL HTTP(S) sans identifiants.' : 'Provide an HTTP(S) URL without credentials.');
@@ -40,8 +45,23 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
       await rm(svgPath, {force: true});
     }
     const findings = findingsReport(result.lhr, result.artifacts || {});
+    findings.mode=basicMode?'basic':'advanced';
+    findings.robotsEvidenceSource=basicMode?'lighthouse-native':'public-plugin-collection';
     result.report[0] = embedWebMcpObservation(result.report[0], findings.webMcpObservation, language);
-    if (!basicMode) findings.feedInspection = await inspectDeclaredFeeds(findings.feedDiscovery, result.lhr.finalDisplayedUrl);
+    if (!basicMode) {
+      const collection=result.artifacts?.SeoGeoPage;
+      const pageUrl=result.lhr.finalDisplayedUrl;
+      findings.feedInspection = await inspectDeclaredFeeds(findings.feedDiscovery, pageUrl);
+      try {
+        findings.advancedEvidence=analyzeAdvancedEvidence(result.artifacts?.MainDocumentContent,pageUrl,collection?.rendered);
+      } catch {
+        findings.advancedEvidence={schemaVersion:1,status:'unverified',reason:'local-comparison-failed'};
+      }
+      findings.advancedEvidence.pageDates=correlatePageDates(pageUrl,findings.advancedEvidence,findings.feedInspection,collection?.files);
+      findings.advancedEvidence.resources=contentResourceEvidence(result.lhr,findings.advancedEvidence);
+      if(agentProbes)findings.advancedEvidence.agentProfiles=await inspectAgentProfiles(pageUrl,collection?.robots);
+      result.report[0]=embedAdvancedEvidence(result.report[0],findings.advancedEvidence,language);
+    }
     result.report[0] = embedFeedReport(result.report[0], findings.feedDiscovery, findings.feedInspection, language);
     await writeFile(resolve(directory, 'audit.report.html'), result.report[0]);
     await writeFile(resolve(directory, 'audit.report.json'), result.report[1]);

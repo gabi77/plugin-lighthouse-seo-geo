@@ -33,13 +33,13 @@ Reviewed against Lighthouse 13.8.0. Native IDs below are related references, not
 | `geo-bing-grounding-controls` | geo | basic | 0 | `bing-grounding-policy` | `is-crawlable` | Bing grounding-specific directives, unscored. |
 | `geo-content-review` | geo | basic | 0 | `manual-content-value` | — | Human content-value review. |
 | `seo-rendered-metadata-drift` | seo | advanced | 0 | `metadata-render-drift` | `document-title`, `meta-description`, `canonical`, `is-crawlable` | Initial versus rendered metadata differences. |
-| `seo-robots-file` | seo | advanced | 0 | `robots-file-detailed-evidence` | `robots-txt` | Detailed syntax, collection limits and Sitemap declarations. |
+| `seo-robots-file` | seo | basic | 0 | `robots-file-detailed-evidence` | `robots-txt` | Detailed syntax, collection limits and Sitemap declarations. |
 | `seo-sitemap-files` | seo | advanced | 0 | `sitemap-google-limits` | — | Google limits, discovery and bounded sitemap reading. |
 | `geo-field-timeline` | geo | advanced | 0 | `field-visibility-timeline` | — | Field timeline on isolated second navigation. |
-| `geo-robots-access` | geo | advanced | 0 | `agent-specific-robots-policy` | `is-crawlable` | robots.txt decisions per agent, including AI. |
+| `geo-robots-access` | geo | basic | 0 | `agent-specific-robots-policy` | `is-crawlable` | robots.txt decisions per agent, including AI. |
 | `geo-rendered-content` | geo | advanced | 0 | `content-render-drift` | — | Initial versus rendered text differences. |
-| `geo-google-access-summary` | geo | advanced | 0 | `robots-noindex-interaction` | `is-crawlable`, `http-status-code`, `robots-txt` | Interaction between crawl blocking and noindex. |
-| `geo-llms-file` | geo | advanced | 0 | `llms-destination-structure` | `llms-txt` | Destinations, repetitions and H1 placement. |
+| `geo-google-access-summary` | geo | basic | 0 | `robots-noindex-interaction` | `is-crawlable`, `http-status-code`, `robots-txt` | Interaction between crawl blocking and noindex. |
+| `geo-llms-file` | geo | basic | 0 | `llms-destination-structure` | `llms-txt` | Destinations, repetitions and H1 placement. |
 | `perf-lcp-scroll-snap` | performance | advanced | 0 | `scroll-snap-lcp-diagnostic` | `largest-contentful-paint` | Second-navigation scroll timeline, not a replacement LCP measurement. |
 | `aeo-question-sections` | aeo | basic | 0 | `question-section-passages` | — | Explicit questions and associated passages in initial HTML. |
 | `aeo-faq-consistency` | aeo | basic | 0 | `faq-pair-correspondence` | — | Local textual correspondence of declared FAQPage pairs. |

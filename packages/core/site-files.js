@@ -319,6 +319,7 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
   const sitemapOrigin = sitemapUrl && new URL(sitemapUrl).origin;
   let root, current, capture, content = '', contentLength = 0, error, depth = 0, entryCount = 0, childCount = 0, ignoredTags = 0;
   let pageListed = false, pageVariant, verdict, nested = false, overEntries = false;
+  const pageLastmod=[];let pageLastmodLimited=false;
   // Garde les `childCandidates` meilleurs enfants (score décroissant, puis ordre du fichier).
   const keepChild = url => {
     const candidate = {url, score: pageUrl ? childPriority(url, pageUrl) : 0, order: childCount++};
@@ -353,7 +354,12 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
       }
       if (root.local === 'urlset' && target) {
         const normalized = normalizeUrl(url);
-        if (normalized === target) pageListed = true;
+        if (normalized === target) {
+          pageListed = true;
+          if(entry.locs===1 && url===target && entry.lastmod!==undefined && validDate(entry.lastmod)){
+            if(pageLastmod.length<20)pageLastmod.push(entry.lastmod);else pageLastmodLimited=true;
+          }
+        }
         else if (!pageVariant && variants.has(normalized)) pageVariant = {value: url, line: entry.line, differences: variants.get(normalized)};
       }
       // Index : seules les meilleures candidates sont gardées ; toutes sont comptées.
@@ -415,7 +421,7 @@ export function createSitemapInspector({pageUrl, sitemapUrl, limits = FILE_LIMIT
     if (nested) issue('NESTED_SITEMAP_INDEX', {value: entryCount});
     if (ignoredTags) issue('GOOGLE_IGNORES_CHANGEFREQ_PRIORITY', {value: ignoredTags});
     return {kind: root.local, state: 'parsed', entryCount, issues: examples, issueCounts, pageListed, ...(pageVariant ? {pageVariant} : {}),
-      ...(root.local === 'sitemapindex' ? {children: children.map(c => c.url), childCount} : {sample}), ...(truncated ? {truncated: true} : {})};
+      ...(root.local === 'sitemapindex' ? {children: children.map(c => c.url), childCount} : {sample,pageLastmod,pageLastmodLimited}), ...(truncated ? {truncated: true} : {})};
   };
   // Octets non UTF-8 : la suite du fichier n'est pas interprétable.
   self.invalidEncoding = () => ({kind: root?.local || 'unknown', state: 'invalid', entryCount,

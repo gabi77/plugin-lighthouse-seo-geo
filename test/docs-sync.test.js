@@ -1,21 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, existsSync} from 'node:fs';
-import seo from '../packages/seo/plugin.js';
-import geo from '../packages/geo/plugin.js';
-import aeo from '../packages/aeo/plugin.js';
+import basicConfig from '../config/basic.js';
 import advanced from '../config/advanced.js';
 import {helpText} from '../scripts/cli.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('README and CLI counts stay synchronized with generated plugin/config audit counts', () => {
-  const basic = seo.audits.length + geo.audits.length + aeo.audits.length;
+  const basic = basicConfig.audits.length;
   const advancedCount = advanced.audits.length;
   const fr = read('README.md');
   const en = read('README.en.md');
 
-  assert.equal(basic, 31);
+  assert.equal(basic, 35);
   assert.equal(advancedCount, 40);
 
   assert.match(fr, new RegExp(`audits-${advancedCount}%20Advanced%20%7C%20${basic}%20Basic`));
@@ -31,7 +29,7 @@ test('README and CLI counts stay synchronized with generated plugin/config audit
   assert.ok(helpText('fr').includes(`--mode advanced      ${advancedCount} audits`));
   assert.ok(helpText('fr').includes(`--mode basic         ${basic} audits`));
   assert.ok(helpText('en').includes(`--mode advanced      ${advancedCount} audits`));
-  assert.ok(helpText('en').includes(`--mode basic         ${basic} plugin audits`));
+  assert.ok(helpText('en').includes(`--mode basic         ${basic} complementary audits`));
 });
 
 test('README versions and visual references match the current package and generated screenshots', () => {

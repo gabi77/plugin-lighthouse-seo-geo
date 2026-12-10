@@ -5,7 +5,7 @@
 [![Version](https://img.shields.io/badge/version-0.13.0-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.8.0-F44B21?logo=lighthouse&logoColor=white)](#install-and-run-your-first-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#install-and-run-your-first-audit)
-[![Audits](https://img.shields.io/badge/audits-40%20Advanced%20%7C%2031%20Basic-7b61ff)](#choose-a-mode)
+[![Audits](https://img.shields.io/badge/audits-40%20Advanced%20%7C%2035%20Basic-7b61ff)](#choose-a-mode)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optional-2ea44f)](#crawl-multiple-pages-and-compare-runs)
 [![Languages](https://img.shields.io/badge/languages-FR%20%7C%20EN-007acc)](README.md)
 [![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#choose-a-mode)
@@ -29,7 +29,7 @@ Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mod
 
 ## Choose a mode
 
-There are **31 checks in Basic mode** and **40 checks in Advanced mode**. These counts cover the project's own audits, in addition to native Lighthouse SEO, Accessibility and Agentic Browsing.
+There are **35 checks in Basic mode** and **40 checks in Advanced mode**. These counts cover the project's own audits, in addition to native Lighthouse SEO, Accessibility and Agentic Browsing.
 
 | Feature | Basic | Advanced (default) |
 |---|---|---|
@@ -37,11 +37,14 @@ There are **31 checks in Basic mode** and **40 checks in Advanced mode**. These 
 | AEO: question sections, FAQPage and QAPage correspondence (unscored) | Yes | Yes |
 | Native Agentic Browsing (WebMCP, llms.txt, ARD) and Accessibility | Yes | Yes |
 | Initial HTML compared with the rendered DOM | — | Yes |
-| Dedicated robots.txt, XML sitemap and llms.txt diagnostics | — | Yes |
+| robots.txt and llms.txt diagnostics | Native artifacts | Public robots collection and native llms.txt artifact |
+| XML sitemaps and RSS/Atom inspection | — | Yes |
+| Semantic, commercial, AEO and date evidence | — | Yes (CLI) |
+| Identified HTTP test profiles | — | Opt-in `--agent-probes` (CLI) |
 | Field availability and GEO timeline | — | Yes |
 | Native Lighthouse Performance and scroll diagnostics | — | Yes |
 | Optional CLI crawl | Yes | Yes, including sitemap and robots policy checks |
-| Audit count | **31** | **40** |
+| Audit count | **35** | **40** |
 
 **Dedicated CLI.** To use the command from any directory, run `npm link` in the repository after `npm ci`. Alternatively, use `npm run audit --` from the repository.
 
@@ -51,12 +54,14 @@ lighthouse-seo-geo --help --lang en
 lighthouse-seo-geo --version
 ```
 
-**Direct Lighthouse use.** Run either configuration from the repository root. Basic loads three local plugins. Advanced adds the gathering needed for rendering, site files and LCP. Use the dedicated CLI for cross-page exports and report comparison.
+**Direct Lighthouse use.** Run either configuration from the repository root. Basic composes the three local plugins and four native-artifact diagnostics. Advanced adds the gathering needed for rendering, site files and LCP. Use the dedicated CLI for cross-page exports and report comparison.
 
 ```bash
 npx lighthouse https://www.lemonde.fr/ --config-path=./config/basic.js --locale=en-US
 npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --locale=en-US
 ```
+
+[Advanced evidence: scope, limits and optional HTTP profiles](docs/advanced-evidence.en.md).
 
 ## Read the diagnostics
 

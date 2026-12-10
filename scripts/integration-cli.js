@@ -17,7 +17,7 @@ const server = createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 try {
-  for (const [mode,language,count,crawl] of [['advanced','en',40,true],['basic','fr',31,false]]) {
+  for (const [mode,language,count,crawl] of [['advanced','en',40,true],['basic','fr',35,false]]) {
     const args = [fileURLToPath(new URL('../bin/lighthouse-seo-geo.js',import.meta.url)), '--mode', mode,
       `http://127.0.0.1:${server.address().port}/page`, '--lang',language,'--output',join(directory,mode)];
     if (crawl) args.push('--crawl-pages','3','--crawl-depth','1');
@@ -31,11 +31,15 @@ try {
     assert.equal(report.feedDiscovery.networkChecked,false);
     assert.equal(report.feedDiscovery.status,'discovered');
     if(mode==='advanced'){
+      assert.equal(report.advancedEvidence.schemaVersion,1);
+      assert.ok(['compared','partial'].includes(report.advancedEvidence.status));
+      assert.equal(report.advancedEvidence.agentProfiles,undefined);
       assert.equal(report.feedInspection.status,'completed');
       assert.equal(report.feedInspection.results[0].inspection.entries,1);
       assert.equal(feedRequests-beforeFeedRequests,1);
     }else{
       assert.equal(report.feedInspection,undefined);
+      assert.equal(report.advancedEvidence,undefined);
       assert.equal(feedRequests-beforeFeedRequests,0);
     }
     assert.ok(['discovered','not-declared','partial','unverified'].includes(report.feedDiscovery.status));
@@ -45,6 +49,7 @@ try {
     assert.ok(reportHtml.includes('<html'));
     assert.ok(reportHtml.includes('id="webmcp-observation-panel"'));
     assert.ok(reportHtml.includes('id="feed-observation-panel"'));
+    assert.equal(reportHtml.includes('id="advanced-evidence-panel"'),mode==='advanced');
     assert.ok(reportHtml.includes(language==='fr'?'WebMCP — observation complémentaire':'WebMCP — complementary observation'));
     assert.equal(report.webMcpObservation.exposureContext.securityAnnotations,'not-collected');
     if (crawl) {
