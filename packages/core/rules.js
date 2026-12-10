@@ -189,8 +189,8 @@ export const geoRules = [
           'Vérifier que les identifiants, URL et profils externes déclarés correspondent bien à la même entité.', 'Information');
       }));
     }),
-  definition('geo-entity-linking', 'Relations entre les entités JSON-LD', undefined,
-    'Examine les relations JSON-LD locales et les références citation/isBasedOn déclarées. Ne vérifie ni les sources distantes, ni la véracité, ni les citations des moteurs IA.', sources.schema, m => {
+  definition('geo-entity-linking', 'Relations JSON-LD et provenance éditoriale', undefined,
+    'Examine les relations JSON-LD, citation/isBasedOn et les éléments HTML cite, q[cite] et blockquote[cite]. Ne vérifie ni la visibilité réelle, ni les sources distantes, ni la véracité, ni les citations des moteurs IA.', sources.schema, m => {
       const relations = ['author', 'publisher', 'isPartOf', 'brand', 'mainEntity', 'about'];
       const items = [];
       for (const record of m.entityRecords) {
@@ -260,6 +260,51 @@ export const geoRules = [
       if (limited) provenance.push(row('Provenance', 'Collecte des références de provenance limitée à 100 valeurs.', action, 'Non vérifié'));
       // Prioritize bounded provenance evidence in the shared report's 200-row table.
       items.unshift(...provenance);
+
+      // Only explicit HTML citation semantics; ordinary links are not inferred as citations.
+      const htmlEvidence = [];
+      const ignored = new Set(['head','script','style','template','noscript','nav','aside','footer']);
+      const htmlNamespace = 'http://www.w3.org/1999/xhtml';
+      const hidden = n => ignored.has(n.tagName) || attr(n,'hidden') !== undefined ||
+        (attr(n,'aria-hidden') || '').toLowerCase() === 'true' ||
+        /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:!important\s*)?(?:;|$)/i.test(attr(n,'style') || '');
+      const allowed = node => { for(let n=node;n;n=n.parentNode) if(hidden(n)) return false; return true; };
+      // Iterative, bounded extraction avoids recursively traversing arbitrary citation markup.
+      const titleEvidence = node => {
+        const stack = [node], parts = [];
+        let visited = 0, length = 0;
+        while(stack.length && visited < 2000 && length < 1200){
+          const n=stack.pop(); visited++;
+          if(hidden(n))continue;
+          if(n.nodeName==='#text'){
+            const value=n.value || '';
+            parts.push(value.slice(0,1200-length)); length+=value.length;
+          }else{
+            for(let i=(n.childNodes || []).length-1;i>=0;i--)stack.push(n.childNodes[i]);
+          }
+        }
+        return {value:clean(parts.join(' ')), partial:stack.length>0 || length>1200};
+      };
+      for(const node of m.nodes){
+        if(node.namespaceURI!==htmlNamespace ||
+           !(node.tagName==='cite' || (['q','blockquote'].includes(node.tagName) && attr(node,'cite')!==undefined)) ||
+           !allowed(node)) continue;
+        if(htmlEvidence.length>=50){
+          htmlEvidence.push(row('Provenance','Collecte des preuves HTML limitée à 50 éléments.',action,'Non vérifié'));
+          break;
+        }
+        if(node.tagName==='cite'){
+          const {value,partial}=titleEvidence(node);
+          const label=partial?'Texte de citation partiellement collecté.':value?'Titre d’œuvre cité dans le HTML':'Titre cité vide ou non interprété';
+          htmlEvidence.push(row(location(node),[label,value].filter(Boolean).join(' — '),action,value&&!partial?'Information':'Non vérifié'));
+        }else{
+          const raw=clean(attr(node,'cite'));
+          const url=raw ? webUrl(m.resolve(raw)) : null;
+          htmlEvidence.push(row(location(node)+ '[cite]',url ? 'Source de citation déclarée dans le HTML'+' — '+url : 'Attribut cite vide ou URL non HTTP(S)',action,url?'Information':'Non vérifié'));
+        }
+      }
+      items.unshift(...htmlEvidence);
+
 
       return items.length ? result(items) : result([], null, {notApplicable: true});
     }),
