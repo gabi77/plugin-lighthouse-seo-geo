@@ -31,9 +31,23 @@ const hasType = (entity, names) => types(entity).some(t => names.includes(t));
 const values = value => value === undefined || value === null ? [] : Array.isArray(value) ? value : [value];
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const entityName = entity => clean(entity?.name || entity?.headline || entity?.['@id'] || '(sans nom)');
+// Compare only calendar dates with calendar dates, or explicit instants with instants.
+// Date.parse alone accepts non-ISO strings and silently normalizes impossible dates.
 const dateValue = value => {
-  const time = Date.parse(String(value || ''));
-  return Number.isFinite(time) ? time : null;
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?$/.exec(value);
+  if (!match) return null;
+  const [,y,m,d,h,min,s,f,zone] = match;
+  const date = new Date(0);
+  date.setUTCFullYear(Number(y), Number(m)-1, Number(d));
+  if (date.getUTCFullYear() !== Number(y) || date.getUTCMonth() !== Number(m)-1 || date.getUTCDate() !== Number(d)) return null;
+  if (h === undefined) return {kind:'date', value:date.getTime()};
+  if (+h > 23 || +min > 59 || +(s || 0) > 59) return null;
+  if (zone && zone !== 'Z' && (+zone.slice(1,3)>23 || +zone.slice(4)>59)) return null;
+  if (!zone) return {kind:'local', value:null};
+  // Normalize optional seconds and preserve explicit offset; JS stores millisecond precision.
+  const instant = Date.parse(y+'-'+m+'-'+d+'T'+h+':'+min+':'+(s||'00')+(f?'.'+f:'')+zone);
+  return Number.isFinite(instant) ? {kind:'instant',value:instant} : null;
 };
 const definition = (id, title, failureTitle, description, source, run, weight = 0, artifacts = ['MainDocumentContent', 'URL']) =>
   ({id, title, failureTitle, description, source, run, weight, artifacts});
@@ -230,9 +244,9 @@ export const geoRules = [
             parsed === null ? 'Utiliser une date ISO 8601 valide et fidèle à la date visible.' : 'Vérifier la cohérence avec la date réellement affichée.',
             parsed === null ? 'À vérifier' : 'Information'));
         }
-        if (published !== null && modified !== null) items.push(row(types(e).join(', ') || 'Entité',
-          `dateModified ${modified >= published ? 'postérieure ou égale' : 'antérieure'} à datePublished`,
-          'dateModified ne devrait pas précéder datePublished pour le même contenu.', modified >= published ? 'Information' : 'À vérifier'));
+        if (published !== null && modified !== null && published.kind === modified.kind && published.kind !== 'local') items.push(row(types(e).join(', ') || 'Entité',
+          `dateModified ${modified.value >= published.value ? 'postérieure ou égale' : 'antérieure'} à datePublished`,
+          'dateModified ne devrait pas précéder datePublished pour le même contenu.', modified.value >= published.value ? 'Information' : 'À vérifier'));
       }
       return result(items.length ? items : [row('Dates', 'Aucune date éditoriale JSON-LD détectée',
         'À vérifier uniquement si une date de publication ou de mise à jour est pertinente pour ce contenu.')]);
