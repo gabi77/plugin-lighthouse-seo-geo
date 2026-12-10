@@ -19,12 +19,6 @@ const plugin = {
       "path": "lighthouse-plugin-seo-advanced/audits/seo-heading-structure.js"
     },
     {
-      "path": "lighthouse-plugin-seo-advanced/audits/seo-link-details.js"
-    },
-    {
-      "path": "lighthouse-plugin-seo-advanced/audits/seo-language-details.js"
-    },
-    {
       "path": "lighthouse-plugin-seo-advanced/audits/seo-hreflang-details.js"
     },
     {
@@ -47,12 +41,6 @@ const plugin = {
     },
     {
       "path": "lighthouse-plugin-seo-advanced/audits/seo-hreflang-self-reference.js"
-    },
-    {
-      "path": "lighthouse-plugin-seo-advanced/audits/seo-image-alternatives.js"
-    },
-    {
-      "path": "lighthouse-plugin-seo-advanced/audits/seo-anchor-specificity.js"
     },
     {
       "path": "lighthouse-plugin-seo-advanced/audits/seo-jsonld-context.js"
@@ -93,27 +81,19 @@ const plugin = {
       },
       {
         "id": "seo-canonical-details",
-        "weight": 2
+        "weight": 0
       },
       {
         "id": "seo-indexability-details",
-        "weight": 3
+        "weight": 0
       },
       {
         "id": "seo-heading-structure",
         "weight": 0
       },
       {
-        "id": "seo-link-details",
-        "weight": 0
-      },
-      {
-        "id": "seo-language-details",
-        "weight": 0
-      },
-      {
         "id": "seo-hreflang-details",
-        "weight": 1
+        "weight": 0
       },
       {
         "id": "seo-jsonld-syntax",
@@ -137,18 +117,10 @@ const plugin = {
       },
       {
         "id": "seo-canonical-placement",
-        "weight": 1
+        "weight": 0
       },
       {
         "id": "seo-hreflang-self-reference",
-        "weight": 0
-      },
-      {
-        "id": "seo-image-alternatives",
-        "weight": 0
-      },
-      {
-        "id": "seo-anchor-specificity",
         "weight": 0
       },
       {

@@ -15,7 +15,7 @@ const server = createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 try {
-  for (const [mode,language,count,crawl] of [['advanced','en',43,true],['basic','fr',34,false]]) {
+  for (const [mode,language,count,crawl] of [['advanced','en',37,true],['basic','fr',28,false]]) {
     const args = [fileURLToPath(new URL('../bin/lighthouse-seo-geo.js',import.meta.url)), '--mode', mode,
       `http://127.0.0.1:${server.address().port}/page`, '--lang',language,'--output',join(directory,mode)];
     if (crawl) args.push('--crawl-pages','3','--crawl-depth','1');

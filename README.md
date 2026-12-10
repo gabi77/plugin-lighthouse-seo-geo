@@ -2,10 +2,10 @@
 
 **Français** · [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-0.7.1-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.8.0-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#installer-et-lancer-le-premier-audit)
-[![Audits](https://img.shields.io/badge/audits-43%20Advanced%20%7C%2034%20Basic-7b61ff)](#choisir-le-mode)
+[![Audits](https://img.shields.io/badge/audits-37%20Advanced%20%7C%2028%20Basic-7b61ff)](#choisir-le-mode)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optionnel-2ea44f)](#explorer-plusieurs-pages-et-comparer-deux-passages)
 [![Langues](https://img.shields.io/badge/langues-FR%20%7C%20EN-007acc)](README.en.md)
 [![CLI](https://img.shields.io/badge/CLI-supported-2ea44f?logo=gnubash&logoColor=white)](#choisir-le-mode)
@@ -25,21 +25,22 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang fr --output reports/premier
 ```
 
-Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.7.1` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
+Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.8.0` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
 
 ## Choisir le mode
 
-Le projet fournit **34 contrôles en mode Basic** et **43 contrôles en mode Advanced**. Ces nombres comptent les contrôles du projet, en complément de la catégorie SEO native.
+Le projet fournit **28 contrôles en mode Basic** et **37 contrôles en mode Advanced**. Ces nombres comptent les contrôles du projet, en complément des catégories natives SEO, Accessibility et Agentic Browsing.
 
 | Fonction | Basic | Advanced (par défaut) |
 |---|---|---|
 | SEO avancé et GEO sur le HTML initial et la réponse HTTP | Oui | Oui |
+| Agentic Browsing natif (WebMCP, llms.txt, ARD) et Accessibility | Oui | Oui |
 | Comparaison HTML initial / DOM rendu | — | Oui |
 | Diagnostics dédiés robots.txt, sitemaps XML et llms.txt | — | Oui |
 | Disponibilité des champs et chronologie GEO | — | Oui |
 | Performance native de Lighthouse et diagnostic des défilements | — | Oui |
 | Crawl optionnel via la CLI | Oui | Oui, avec croisement des sitemaps et de la politique robots |
-| Nombre d'audits | **34** | **43** |
+| Nombre d'audits | **28** | **37** |
 
 **CLI dédiée.** Pour disposer de la commande depuis un autre dossier, exécuter `npm link` dans le dépôt après `npm ci`. Sans installation globale, utiliser `npm run audit --` depuis le dépôt.
 
@@ -58,10 +59,12 @@ npx lighthouse https://www.lemonde.fr/ --config-path=./config/advanced.js --loca
 
 ## Lire les diagnostics
 
+La [politique de couverture](docs/audit-coverage.md) documente les audits retirés et la priorité de la notation native. Les anciens identifiants ne sont pas réutilisés pour des contrôles différents.
+
 | Volet | Que vérifier dans le rapport ? |
 |---|---|
 | **SEO avancé** | Déclarations multiples de titre ou de description, canonical HTML et HTTP, directives Googlebot, hreflang et données structurées. Pour un produit, le chemin JSON-LD indique la propriété concernée. La comparaison avec le prix visible exige une offre identifiable et des valeurs comparables. |
-| **GEO** | Règle robots applicable à l’URL pour chaque agent, usage de recherche ou d’entraînement, restrictions d’extraits et signaux éditoriaux. L’indexabilité renvoie au constat SEO ; seule l’autorisation des extraits Google contribue à la note GEO. Un 100 peut donc coexister avec un noindex. |
+| **GEO** | Règle robots applicable à l’URL pour chaque agent, usage de recherche ou d’entraînement, restrictions d’extraits et signaux éditoriaux. L’indexabilité est documentée uniquement dans SEO ; seule l’autorisation des extraits Google contribue à la note GEO. Un 100 peut donc coexister avec un noindex. |
 | **Performance · LCP** | Lire le LCP du premier chargement dans la catégorie Performance. La frise des candidats LCP, des entrées utilisateur et des défilements provient du second chargement. Si un carrousel hors écran défile en mode CSS `mandatory` avant le premier candidat, refaire plusieurs mesures dans les mêmes conditions avec activation différée du snap. Une chronologie isolée ne suffit pas pour attribuer un `NO_LCP` au CSS. |
 
 Le rapport distingue les anomalies notées, les recommandations, les vérifications partielles et les observations manuelles. Les scores portent sur la navigation observée. L’indexation effective et les citations dans les réponses des IA nécessitent d’autres observations. Chaque règle et sa référence sont détaillées dans le [catalogue des contrôles](docs/rules.md). Le diagnostic de performance est illustré dans [l’étude de cas sur le LCP et le scroll-snap](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).

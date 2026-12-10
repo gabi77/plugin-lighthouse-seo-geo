@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.8.0 — 2026-12-10
+
+- Retire six overlapping or reference-only custom reports while preserving legacy rule implementations and historical IDs.
+- Enable native Accessibility and Agentic Browsing, including WebMCP, in both configurations without altering native scores.
+- Keep partially overlapping canonical, hreflang and indexability details outside the custom category score.
+- Add reviewed coverage policy and regression tests; 28 Basic and 37 Advanced custom audits remain.
+- AEO, additional GEO diagnostics and advanced WebMCP remain subsequent milestones.
+
 ## 0.7.1 — 2026-12-01
 
 Hardening of sitemap collection before integration into CWV. Behavior change: an audit now sends at most 12 requests and follows at most 50 `Sitemap:` declarations from robots.txt; files beyond these caps are reported as "Unverified" (REQUEST_LIMIT), never as missing.

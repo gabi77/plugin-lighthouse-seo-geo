@@ -21,7 +21,10 @@ timelineFixtures.set('/timeline-product', timelineFixtures.get('/timeline-produc
 let rateLimited = false;
 let diagnosticRetries = 0;
 const server = createServer((req, res) => {
-  if (req.url === '/failed-replay' && ++replayRequests === 2) {
+  // Only count document navigations; native audits can make additional requests.
+  // Fail every subsequent navigation, not just one transient request.
+  if (req.url === '/failed-replay' && req.headers['sec-fetch-dest'] === 'document' &&
+      req.headers['sec-fetch-mode'] === 'navigate' && ++replayRequests >= 2) {
     res.writeHead(503); res.end(); return;
   }
   if (rateLimited && ['/robots.txt','/llms.txt'].includes(req.url)) {
@@ -51,7 +54,10 @@ try {
     assert.ok(lhr.categories['lighthouse-plugin-geo-audit']);
     assert.equal(lhr.categories['lighthouse-plugin-geo-audit'].score, 1);
     const custom = Object.values(lhr.audits).filter(a => /^(seo-|geo-|perf-)/.test(a.id));
-    assert.equal(custom.length, basicMode ? 34 : 43);
+    assert.equal(custom.length, basicMode ? 28 : 37);
+    assert.ok(lhr.categories['agentic-browsing']);
+    assert.ok(lhr.categories.accessibility);
+    for (const id of ['webmcp-registered-tools', 'webmcp-form-coverage', 'webmcp-schema-validity', 'llms-txt', 'ard-schema']) assert.ok(lhr.audits[id], id);
     const normalized = JSON.parse(await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.findings.json`, 'utf8'));
     assert.equal(normalized.audits.length, custom.length);
     const executionErrors = normalized.audits.filter(a => a.status === 'erreur-execution');

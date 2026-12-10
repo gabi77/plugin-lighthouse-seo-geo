@@ -32,7 +32,7 @@ La description peut servir à produire un extrait ; elle ne garantit pas celui a
 
 Vérifie la déclaration HTML locale. La cible et les canonical HTTP ne sont pas vérifiées ; une canonical externe peut être légitime.
 
-- Traitement : noté, poids 2 ; erreurs certaines uniquement.
+- Traitement : diagnostic hors score de catégorie ; notation native prioritaire.
 - Périmètre : HTML initial.
 - [Documentation officielle](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
@@ -43,7 +43,7 @@ Vérifie la déclaration HTML locale. La cible et les canonical HTTP ne sont pas
 
 Profil : page publique destinée à Google. Examine statut HTTP et directives génériques/Googlebot. Ne prouve ni exploration ni indexation.
 
-- Traitement : noté, poids 3 ; erreurs certaines uniquement.
+- Traitement : diagnostic hors score de catégorie ; notation native prioritaire.
 - Périmètre : HTML initial et réponse HTTP observée.
 - [Documentation officielle](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
@@ -59,35 +59,13 @@ Diagnostic éditorial : plusieurs H1 ou un saut de niveau ne constituent pas aut
 - [Documentation officielle](https://developers.google.com/search/docs/appearance/title-link).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
 
-## seo-link-details
-
-**Diagnostic des liens HTML**
-
-Inspecte les ancres du HTML initial. Ne visite pas les cibles et ne prétend pas détecter tous les liens cassés.
-
-- Traitement : informatif ou manuel, hors score.
-- Périmètre : HTML initial.
-- [Documentation officielle](https://developers.google.com/search/docs/crawling-indexing/links-crawlable).
-- Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
-
-## seo-language-details
-
-**Le document déclare une langue valide**
-
-Bonne pratique HTML/accessibilité. Google ne détermine pas la langue du contenu uniquement à partir de cet attribut.
-
-- Traitement : informatif ou manuel, hors score.
-- Périmètre : HTML initial.
-- [Documentation officielle](https://www.w3.org/International/questions/qa-html-language-declarations).
-- Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
-
 ## seo-hreflang-details
 
 **Les déclarations hreflang locales sont exploitables**
 
 Vérifie langues et URL absolues HTTP(S). La réciprocité et le statut des cibles nécessitent un crawl séparé.
 
-- Traitement : noté, poids 1 ; erreurs certaines uniquement.
+- Traitement : diagnostic hors score de catégorie ; notation native prioritaire.
 - Périmètre : HTML initial.
 - [Documentation officielle](https://developers.google.com/search/docs/specialty/international/localized-versions).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
@@ -153,7 +131,7 @@ Compare les déclarations locales ; ne visite pas la cible et ne détermine pas 
 
 Une canonical relative est prise en charge par Google mais déconseillée. Elle ne fait pas échouer ce contrôle.
 
-- Traitement : noté, poids 1 ; erreurs certaines uniquement.
+- Traitement : diagnostic hors score de catégorie ; notation native prioritaire.
 - Périmètre : HTML initial.
 - [Documentation officielle](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
@@ -167,28 +145,6 @@ Compare à l’URL finale observée. Les canonical alternatives et les liens de 
 - Traitement : informatif ou manuel, hors score.
 - Périmètre : HTML initial.
 - [Documentation officielle](https://developers.google.com/search/docs/specialty/international/localized-versions).
-- Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
-
-## seo-image-alternatives
-
-**Images : alternatives textuelles et contexte**
-
-Contrôle local uniquement.
-
-- Traitement : informatif ou manuel, hors score.
-- Périmètre : HTML initial.
-- [Documentation officielle](https://developers.google.com/search/docs/appearance/google-images).
-- Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
-
-## seo-anchor-specificity
-
-**Ancres : libellés génériques à contextualiser**
-
-Contrôle local uniquement.
-
-- Traitement : informatif ou manuel, hors score.
-- Périmètre : HTML initial.
-- [Documentation officielle](https://developers.google.com/search/docs/crawling-indexing/links-crawlable).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
 
 ## seo-jsonld-context
@@ -244,17 +200,6 @@ Google ne définit pas de propriété obligatoire pour Article dans cette docume
 - Traitement : informatif ou manuel, hors score.
 - Périmètre : HTML initial.
 - [Documentation officielle](https://developers.google.com/search/docs/appearance/structured-data/article).
-- Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
-
-## geo-indexability
-
-**Indexabilité Google : diagnostic SEO associé**
-
-Consulter seo-indexability-details pour le statut HTTP et les directives applicables à Googlebot.
-
-- Traitement : informatif ou manuel, hors score.
-- Périmètre : HTML initial.
-- [Documentation officielle](https://developers.google.com/search/docs/appearance/ai-features).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
 
 ## geo-snippet-eligibility
@@ -339,17 +284,6 @@ Diagnostic des médias visibles et des entités ImageObject/VideoObject. Google 
 **Le contenu principal est identifiable**
 
 Diagnostic de structure : privilégie un contenu principal identifiable et un HTML lisible, sans exiger un balisage sémantique parfait ni un nombre minimal de mots.
-
-- Traitement : informatif ou manuel, hors score.
-- Périmètre : HTML initial.
-- [Documentation officielle](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
-- Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
-
-## geo-agentic-readiness
-
-**Contrôles interactifs compréhensibles par les agents et technologies d’assistance**
-
-Diagnostic des noms accessibles et des contrôles HTML. Les agents de navigateur peuvent exploiter le DOM, le rendu visuel et l’arbre d’accessibilité ; ce contrôle ne garantit pas leur réussite.
 
 - Traitement : informatif ou manuel, hors score.
 - Périmètre : HTML initial.

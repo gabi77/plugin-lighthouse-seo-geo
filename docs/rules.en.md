@@ -30,7 +30,7 @@ The description may be used to generate a snippet; it does not guarantee the sni
 
 Checks the local HTML declaration. The target and HTTP canonicals are not checked; an external canonical can be legitimate.
 
-- Treatment: scored, weight 2; confirmed errors only.
+- Treatment: diagnostic excluded from category score; native scoring takes precedence.
 - Scope: initial HTML.
 - [Official documentation](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls).
 
@@ -40,7 +40,7 @@ Checks the local HTML declaration. The target and HTTP canonicals are not checke
 
 Profile: public page intended for Google. Examines HTTP status and generic/Googlebot directives. Does not prove crawling or indexing.
 
-- Treatment: scored, weight 3; confirmed errors only.
+- Treatment: diagnostic excluded from category score; native scoring takes precedence.
 - Scope: initial HTML and observed HTTP response.
 - [Official documentation](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag).
 
@@ -54,33 +54,13 @@ Editorial diagnostic: multiple H1 headings or a skipped level are not automatica
 - Scope: initial HTML.
 - [Official documentation](https://developers.google.com/search/docs/appearance/title-link).
 
-## seo-link-details
-
-**HTML link diagnostics**
-
-Inspects anchors in initial HTML. Does not visit targets or claim to detect all broken links.
-
-- Treatment: informational or manual; excluded from score.
-- Scope: initial HTML.
-- [Official documentation](https://developers.google.com/search/docs/crawling-indexing/links-crawlable).
-
-## seo-language-details
-
-**The document declares a valid language**
-
-HTML/accessibility best practice. Google does not determine the content language solely from this attribute.
-
-- Treatment: informational or manual; excluded from score.
-- Scope: initial HTML.
-- [Official documentation](https://www.w3.org/International/questions/qa-html-language-declarations).
-
 ## seo-hreflang-details
 
 **Local hreflang declarations are usable**
 
 Checks languages and absolute HTTP(S) URLs. Reciprocal links and target status require a separate crawl.
 
-- Treatment: scored, weight 1; confirmed errors only.
+- Treatment: diagnostic excluded from category score; native scoring takes precedence.
 - Scope: initial HTML.
 - [Official documentation](https://developers.google.com/search/docs/specialty/international/localized-versions).
 
@@ -140,7 +120,7 @@ Compares local declarations; does not visit the target or determine Google's sel
 
 Google supports relative canonicals but discourages them. They do not fail this check.
 
-- Treatment: scored, weight 1; confirmed errors only.
+- Treatment: diagnostic excluded from category score; native scoring takes precedence.
 - Scope: initial HTML.
 - [Official documentation](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls).
 
@@ -153,26 +133,6 @@ Compares with the observed final URL. Alternative canonicals and return links mu
 - Treatment: informational or manual; excluded from score.
 - Scope: initial HTML.
 - [Official documentation](https://developers.google.com/search/docs/specialty/international/localized-versions).
-
-## seo-image-alternatives
-
-**Images: text alternatives and context**
-
-Local check only.
-
-- Treatment: informational or manual; excluded from score.
-- Scope: initial HTML.
-- [Official documentation](https://developers.google.com/search/docs/appearance/google-images).
-
-## seo-anchor-specificity
-
-**Anchors: generic labels requiring context**
-
-Local check only.
-
-- Treatment: informational or manual; excluded from score.
-- Scope: initial HTML.
-- [Official documentation](https://developers.google.com/search/docs/crawling-indexing/links-crawlable).
 
 ## seo-jsonld-context
 
@@ -223,16 +183,6 @@ Google specifies no mandatory Article property in this documentation. Guidance o
 - Treatment: informational or manual; excluded from score.
 - Scope: initial HTML.
 - [Official documentation](https://developers.google.com/search/docs/appearance/structured-data/article).
-
-## geo-indexability
-
-**Google indexability: related SEO diagnostic**
-
-See seo-indexability-details for HTTP status and directives applicable to Googlebot.
-
-- Treatment: informational or manual; excluded from score.
-- Scope: initial HTML.
-- [Official documentation](https://developers.google.com/search/docs/appearance/ai-features).
 
 ## geo-snippet-eligibility
 
@@ -309,16 +259,6 @@ Diagnostic of visible media and ImageObject/VideoObject entities. Google recomme
 **The main content is identifiable**
 
 Structure diagnostic: favors identifiable main content and readable HTML without requiring perfect semantic markup or a minimum word count.
-
-- Treatment: informational or manual; excluded from score.
-- Scope: initial HTML.
-- [Official documentation](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
-
-## geo-agentic-readiness
-
-**Interactive controls understandable by agents and assistive technologies**
-
-Diagnostic of accessible names and HTML controls. Browser agents may use the DOM, visual rendering and accessibility tree; this check does not guarantee their success.
 
 - Treatment: informational or manual; excluded from score.
 - Scope: initial HTML.

@@ -4,9 +4,6 @@ const description = message('geo.description', "Score limit√© aux directives d‚Ä
 const plugin = {
   "audits": [
     {
-      "path": "lighthouse-plugin-geo-audit/audits/geo-indexability.js"
-    },
-    {
       "path": "lighthouse-plugin-geo-audit/audits/geo-snippet-eligibility.js"
     },
     {
@@ -31,9 +28,6 @@ const plugin = {
       "path": "lighthouse-plugin-geo-audit/audits/geo-main-content-readiness.js"
     },
     {
-      "path": "lighthouse-plugin-geo-audit/audits/geo-agentic-readiness.js"
-    },
-    {
       "path": "lighthouse-plugin-geo-audit/audits/geo-bing-grounding-controls.js"
     },
     {
@@ -53,10 +47,6 @@ const plugin = {
       "navigation"
     ],
     "auditRefs": [
-      {
-        "id": "geo-indexability",
-        "weight": 0
-      },
       {
         "id": "geo-snippet-eligibility",
         "weight": 1
@@ -87,10 +77,6 @@ const plugin = {
       },
       {
         "id": "geo-main-content-readiness",
-        "weight": 0
-      },
-      {
-        "id": "geo-agentic-readiness",
         "weight": 0
       },
       {
