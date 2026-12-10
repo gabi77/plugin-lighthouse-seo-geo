@@ -46,3 +46,16 @@ test('chunked HTML stops and cancels the stream at its byte budget', async () =>
   assert.equal(result.pages[0].reason, 'TOOL_SIZE_LIMIT');
   assert.equal(cancelled, true);
 });
+
+test('timeline includes optional commercial and editorial fields only when evidence exists',()=>{
+ const url='https://example.test/product';
+ const schema={'@context':'https://schema.org','@type':'Product',name:'Product',sku:'SKU-7',aggregateRating:{'@type':'AggregateRating',ratingValue:4.5,reviewCount:12}};
+ const m=modelForAudit({URL:{finalDisplayedUrl:url},MainDocumentContent:'<script type="application/ld+json">'+JSON.stringify(schema)+'</script><main><h1>Product</h1></main>'});
+ const t=fieldTimeline(m,{responseEnd:200,endedAt:800,observed:{sku:{time:350,value:'SKU-7',selector:'[itemprop=sku]'},reviewCount:{time:600,value:'12',selector:'[itemprop=reviewCount]'}}},null);
+ assert.equal(t.profile,'product');assert.equal(t.rows.find(r=>r.kind==='json'&&r.field==='rating').value,'4.5');
+ assert.ok(t.rows.some(r=>r.kind==='missing'&&r.field==='rating'));assert.ok(t.rows.some(r=>r.kind==='dom'&&r.field==='reviewCount'&&r.time===600));
+ assert.ok(!t.rows.some(r=>r.field==='modified'));
+ const article={'@context':'https://schema.org','@type':'Article',headline:'News',dateModified:'2025-01-03'};
+ const a=fieldTimeline(modelForAudit({URL:{finalDisplayedUrl:url},MainDocumentContent:'<script type="application/ld+json">'+JSON.stringify(article)+'</script>'}),{responseEnd:100,endedAt:200,observed:{}},null);
+ assert.equal(a.rows.find(r=>r.kind==='json'&&r.field==='modified').value,'2025-01-03');
+});
