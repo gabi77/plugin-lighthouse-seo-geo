@@ -11,6 +11,7 @@ import geo from '../packages/geo/plugin.js';
 import aeo from '../packages/aeo/plugin.js';
 import {aeoDefinitions} from '../packages/core/aeo-audits.js';
 import advanced from '../config/advanced.js';
+import basicConfig from '../config/basic.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const ids = Object.keys(coverageRegistry).sort();
@@ -27,8 +28,10 @@ test('native version and category membership/weights require explicit review on 
 });
 
 test('coverage registry is exhaustive, uniquely owned and consistent with both configurations', () => {
-  const basic = [...seo.category.auditRefs.map(ref => ({...ref, owner:'seo'})),
+  const standalone = [...seo.category.auditRefs.map(ref => ({...ref, owner:'seo'})),
     ...geo.category.auditRefs.map(ref => ({...ref, owner:'geo'})), ...aeo.category.auditRefs.map(ref=>({...ref,owner:'aeo'}))];
+  const basic = Object.entries(basicConfig.categories).flatMap(([category,config])=>config.auditRefs.map(ref=>({...ref,owner:Object.keys(categoryOwners).find(key=>categoryOwners[key]===category)})));
+  assert.equal(basic.length,35);
   const advancedRefs = Object.entries(advanced.categories).flatMap(([category,config]) =>
     config.auditRefs.map(ref=>({...ref, owner:Object.keys(categoryOwners).find(key=>categoryOwners[key]===category)})));
   assert.equal(ids.length,40);
@@ -45,7 +48,7 @@ test('coverage registry is exhaustive, uniquely owned and consistent with both c
     assert.ok(policy.scope.fr && policy.scope.en && policy.concept,ref.id);
   }
   for(const rules of [[...seoRules,...geoRules],[...enSeo,...enGeo]]) {
-    assert.deepEqual(activeRules(rules).map(r=>r.id).sort(),basic.filter(a=>a.owner!=='aeo').map(a=>a.id).sort());
+    assert.deepEqual(activeRules(rules).map(r=>r.id).sort(),standalone.filter(a=>a.owner!=='aeo').map(a=>a.id).sort());
     for (const rule of activeRules(rules)) assert.equal(categoryWeight(rule),coverageRegistry[rule.id].weight,rule.id);
     for (const id of Object.keys(retiredAudits)) assert.ok(rules.some(r=>r.id===id),id);
   }
