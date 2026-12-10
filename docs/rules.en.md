@@ -306,15 +306,15 @@ Compares title, description, robots, googlebot, canonical and JSON-LD block coun
 
 ### geo-google-access-summary
 
-**Google: prerequisite and coverage summary**
+**Google: robots.txt and noindex interaction**
 
-Combines HTTP, robots.txt and noindex. No verdict on actual indexing, WAF access or AI citation. [Google: AI features](https://developers.google.com/search/docs/appearance/ai-features). Informational; excluded from score.
+Examines when robots.txt prevents Googlebot from reading a noindex directive. HTTP and overall indexability remain native; no proof of indexing or citation. [Google: AI features](https://developers.google.com/search/docs/appearance/ai-features). Informational; excluded from score.
 
 ### geo-llms-file
 
 **llms.txt: optional diagnostic**
 
-Checks /llms.txt if present: Markdown, initial heading and HTTP(S) links. No penalty for absence. This file is not a Google Search requirement or a guarantee of AI citation. [Proposition llms.txt](https://llmstxt.org/) · [Google](https://developers.google.com/search/docs/appearance/ai-features). Informational; excluded from score.
+Complementary analysis of /llms.txt: resolved destinations, repetitions and Markdown structure not covered by Lighthouse. No penalty for absence. This file is not a Google Search requirement or a guarantee of AI citation. [Proposition llms.txt](https://llmstxt.org/) · [Google](https://developers.google.com/search/docs/appearance/ai-features). Informational; excluded from score.
 
 ### seo-robots-file
 

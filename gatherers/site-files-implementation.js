@@ -33,6 +33,7 @@ const labels = {
   "LINK_NOT_HTTP_URL": "Destination du lien non HTTP(S)",
   "MISSING_LEADING_H1": "Titre H1 initial absent",
   "MULTIPLE_H1": "Plusieurs titres H1",
+  "DUPLICATE_LLMS_LINK": "Destination répétée dans le fichier",
   "TOOL_CRAWL_LIMIT": "Limite de fichiers ou de profondeur atteinte",
   "TIME_BUDGET": "Budget de temps global de la collecte des sitemaps épuisé",
   "REQUEST_LIMIT": "Plafond de requêtes par audit atteint : fichier non tenté, non vérifié",
@@ -183,7 +184,7 @@ export class SitemapFiles extends Audit {
 }
 export class LlmsFile extends Audit {
   static get meta() { return {id: 'geo-llms-file', title: 'llms.txt : diagnostic facultatif',
-    description: 'Vérifie /llms.txt s’il existe : Markdown, titre initial et liens HTTP(S). Absence sans pénalité. ' +
+    description: 'Analyse complémentaire de /llms.txt : destinations résolues, répétitions et structure Markdown non couverte par Lighthouse. Absence sans pénalité. ' +
       'Ce fichier n’est pas une exigence de Google Search ni une garantie de citation IA. ' +
       '[Proposition llms.txt](https://llmstxt.org/) · [Google](https://developers.google.com/search/docs/appearance/ai-features).',
     scoreDisplayMode: 'informative', requiredArtifacts: ['URL', 'LlmsTxt']}; }
@@ -193,11 +194,17 @@ export class LlmsFile extends Audit {
       'La recherche est limitée à /llms.txt ; les fichiers de sous-répertoires ne sont pas découverts automatiquement.',
       llms.state === 'unknown' ? 'Non vérifié' : 'Information', references.llms)];
     if (llms.inspection) {
-      items.push(row('Markdown', `${llms.inspection.title} — ${llms.inspection.links.length} liens`,
-        'Le titre H1 initial est requis par la proposition ; résumé et sections supplémentaires restent facultatifs.', 'Information', references.llms));
-      items.push(...boundedRows(llms.inspection.issues, issue => row('llms.txt', `${label(issue.code)}: ${issue.value || ''}`,
-        'Vérifier le format Markdown et les destinations. Les liens ne sont pas visités ; le contenu n’est jamais exécuté.', 'À vérifier', references.llms)));
+      // Native llms-txt already reports missing H1, missing links and short content.
+      // Report leading-heading placement only if an actual H1 was recognized by both.
+      const nativeHasH1 = /^\s*#\s+.+/m.test(LlmsTxt.content);
+      const issues = llms.inspection.issues.filter(issue => issue.code !== 'MISSING_LEADING_H1' ||
+        (nativeHasH1 && llms.inspection.h1Count > 0));
+      const destinations = [...new Set(llms.inspection.links.map(link => link.url).filter(Boolean))];
+      if (destinations.length) items.push(row('Destinations résolues (échantillon)', destinations.slice(0, 10).join(' | '),
+        'Les destinations sont résolues sans requête réseau ; les liens ne sont pas visités.', 'Information', references.llms));
+      items.push(...boundedRows(issues, issue => row('llms.txt', withValue(issue.code, issue.value),
+        'Vérifier la structure et les destinations ; la présence d’un H1, de liens et la longueur relèvent de llms-txt natif.', 'À vérifier', references.llms)));
     }
-    return finish(items);
+    return finish(items.map(item => ({...item, expected: 'Diagnostic facultatif complémentaire, sans vérification des destinations distantes.'})));
   }
 }

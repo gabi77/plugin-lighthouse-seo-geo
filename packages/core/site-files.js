@@ -458,18 +458,20 @@ export function inspectLlms(body, url) {
   const tokens = marked.lexer(body.replace(/^\uFEFF/, ''));
   const headings = tokens.filter(t => t.type === 'heading');
   const first = tokens.find(t => t.type !== 'space');
-  const links = []; const issues = [];
+  const links = []; const issues = []; const destinations = new Set();
   marked.walkTokens(tokens, t => {
     if (t.type === 'link') {
       let resolved;
       try { resolved = absoluteHttp(new URL(t.href, url).href); } catch { /* invalid URL */ }
       links.push({text: t.text, target: t.href, url: resolved});
       if (!resolved) issues.push({code: 'LINK_NOT_HTTP_URL', value: t.href});
+      else if (destinations.has(resolved)) issues.push({code: 'DUPLICATE_LLMS_LINK', value: resolved});
+      else destinations.add(resolved);
     }
   });
   if (first?.type !== 'heading' || first.depth !== 1 || !first.text.trim()) issues.push({code: 'MISSING_LEADING_H1'});
   if (headings.filter(t => t.depth === 1).length > 1) issues.push({code: 'MULTIPLE_H1'});
-  return {title: first?.type === 'heading' ? first.text : '', headings: headings.length, links, issues};
+  return {title: first?.type === 'heading' ? first.text : '', headings: headings.length, h1Count: headings.filter(t => t.depth === 1).length, links, issues};
 }
 
 export function nativeLlmsFile(pageUrl, artifact) {

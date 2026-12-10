@@ -6,8 +6,8 @@ import {robotDecisions} from "lighthouse-seo-geo-core/en/robots.js";
 
 export default class GoogleAccess extends Audit {
   static get meta() {
-    return {id: 'geo-google-access-summary', title: "Google: prerequisite and coverage summary", scoreDisplayMode: 'informative',
-      description: "Combines HTTP, robots.txt and noindex. No verdict on actual indexing, WAF access or AI citation. " +
+    return {id: 'geo-google-access-summary', title: "Google: robots.txt and noindex interaction", scoreDisplayMode: 'informative',
+      description: "Examines when robots.txt prevents Googlebot from reading a noindex directive. HTTP and overall indexability remain native; no proof of indexing or citation. " +
         "[Google: AI features](https://developers.google.com/search/docs/appearance/ai-features).",
       requiredArtifacts: ['MainDocumentContent', 'URL', 'DevtoolsLog', 'SeoGeoPage']};
   }
@@ -19,16 +19,19 @@ export default class GoogleAccess extends Audit {
     const dirs = directives(m, response?.responseHeaders || []).filter(d => ['*', 'googlebot'].includes(d.agent));
     const noindex = dirs.some(d => d.tokens.some(t => ['noindex', 'none'].includes(t)));
     const google = robotDecisions(a.SeoGeoPage.robots, a.URL.finalDisplayedUrl).find(d => d.agent === 'Googlebot');
-    const items = [
-      {element: 'HTTP', priority: !response ? "Unverified" : response.statusCode === 200 ? "Information" : "Review", observation: response ? `HTTP ${response.statusCode}` : "Unknown response", correction: "Check the response served to actual robots."},
-      {element: 'robots.txt / Googlebot', priority: google.allowed === undefined ? "Unverified" : google.allowed ? "Information" : "Review",
-        observation: google.allowed === undefined ? a.SeoGeoPage.robots.reason : google.allowed ? "Crawling allowed by the observed file" : "Crawling disallowed by the observed file",
-        correction: "A robots file allowing access does not prove the absence of WAF/CDN blocking."},
-      {element: 'noindex', priority: noindex ? "Review" : "Information", observation: noindex ? "Directive applicable to Googlebot detected" : "No local noindex detected",
-        correction: google.allowed === false && noindex ? "Google must be able to crawl the page to read noindex. robots.txt does not guarantee URL removal from the index." : "Check the intended indexing policy."},
-      {element: "Indexing and citation", priority: "Unverified", observation: "Cannot be inferred from this audit", correction: "Use URL Inspection and Search Console reports for indexing status."},
-    ];
-    return {score: null, displayValue: google.allowed === undefined ? "Partial coverage: robots.txt unverified" : "Local prerequisites only",
+    const partial = !response || google.allowed === undefined;
+    const interaction = google.allowed === false && noindex;
+    const items = [];
+    if (interaction) items.push({element: "robots.txt / noindex interaction", priority: "Review",
+      observation: "Crawling disallowed and local noindex directive detected",
+      correction: "Google must be able to crawl the page to read noindex. robots.txt does not guarantee URL removal from the index."});
+    if (partial) items.push({element: "robots.txt / noindex interaction", priority: "Unverified",
+      observation: "Cannot verify the interaction without an available HTTP response and robots policy.", correction: "Check the response served to actual robots."});
+    if (!partial && !interaction) items.push({element: "robots.txt / noindex interaction", priority: "Information",
+      observation: "No interaction preventing noindex from being read was detected in the observed scope.", correction: "Check the intended indexing policy."});
+    items.push({element: "Indexing and citation", priority: "Unverified", observation: "Cannot be inferred from this audit",
+      correction: "Use URL Inspection and Search Console reports for indexing status."});
+    return {score: null, displayValue: partial ? "Partial interaction coverage" : "Cross-check only",
       details: table(items.map(item => ({...item, basis: "Diagnostic or recommendation", expected: "Distinguish crawling permission, indexing directives and actual indexing",
         reference: {type: 'link', url: 'https://developers.google.com/search/docs/appearance/ai-features', text: 'Google Search Central'}})))};
   }

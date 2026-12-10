@@ -324,7 +324,7 @@ Sitemaps déclarés et chemins usuels, index et gzip ; limites Google de 50 00
 
 ### geo-llms-file
 
-Diagnostic facultatif du Markdown à /llms.txt. Aucune exigence Google ni garantie de citation. Diagnostic hors score. [Référence](https://llmstxt.org/).
+Analyse complémentaire du Markdown : destinations résolues, répétitions et placement du titre. Aucune exigence Google ni garantie de citation. Diagnostic hors score. [Référence](https://llmstxt.org/).
 
 ### geo-robots-access
 
@@ -344,7 +344,7 @@ Title, description, directives robots/Googlebot, canonical et nombre de blocs JS
 
 ### geo-google-access-summary
 
-Synthèse HTTP/robots/noindex et limites de couverture. Indexation réelle non vérifiée. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/appearance/ai-features).
+Interaction entre blocage robots.txt et directive noindex, sans répéter les verdicts natifs. Indexation réelle non vérifiée. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/appearance/ai-features).
 
 ### perf-lcp-scroll-snap
 
