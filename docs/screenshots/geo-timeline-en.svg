@@ -7,7 +7,7 @@
     <text x="20" y="22" fill="#a5dbce" style="font-size:12px;font-weight:700;letter-spacing:1px">GEO · LOAD 2</text>
     <text x="19" y="51" fill="white" style="font-size:24px;font-weight:650">Content timeline</text>
     <text x="20" y="74" fill="#dbe7ee" style="font-size:13px">Select a step to read its evidence.</text>
-<text x="500" y="23" text-anchor="end" fill="#ffe6ad" style="font-size:13px">Lighthouse LCP (first load) · 623 ms</text>
+<text x="500" y="23" text-anchor="end" fill="#ffe6ad" style="font-size:13px">Lighthouse LCP (first load) · 622 ms</text>
     <rect x="8" y="99" width="504" height="58" rx="8" fill="#e3f3ef"/>
     <text x="20" y="122" fill="#175e4c" style="font-size:16px;font-weight:650">Article · 4/4 visible fields</text>
 <text x="20" y="144" fill="#175e4c" style="font-size:13px;font-weight:500">Opening text · +23 ms after HTML response end</text>
@@ -22,78 +22,78 @@
         <text x="119" y="38" class="summary"></text>
         <text x="119" y="38" class="proof">PerformanceNavigationTiming.startTime</text></g>
       </g></a>
-<a id="geo-step-2" href="#geo-step-2" role="link" aria-label="6 ms, Title · Initial HTML, &lt;h1&gt; · L3 · How we measure page content">
+<a id="geo-step-2" href="#geo-step-2" role="link" aria-label="7 ms, Title · Initial HTML, &lt;h1&gt; · L3 · How we measure page content">
       <title>Title · Initial HTML · &lt;h1&gt; · L3 · How we measure page content</title>
       <g transform="translate(0 223)">
         <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
         <path d="M97 -2v50" stroke="#bcc9d5"/>
-        <text class="time" x="81" y="27" text-anchor="end">6 ms</text>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
         <g transform="translate(0 22)" fill="#194a89" stroke="#e4f0ff" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
         <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#194a89" font-weight="650">Title · Initial HTML</text>
         <text x="119" y="38" class="summary">How we measure page content</text>
         <text x="119" y="38" class="proof">&lt;h1&gt; · L3</text></g>
       </g></a>
-<a id="geo-step-3" href="#geo-step-3" role="link" aria-label="6 ms, Title · JSON-LD, JSON-LD[0]$.headline · How we measure page content">
+<a id="geo-step-3" href="#geo-step-3" role="link" aria-label="7 ms, Title · JSON-LD, JSON-LD[0]$.headline · How we measure page content">
       <title>Title · JSON-LD · JSON-LD[0]$.headline · How we measure page content</title>
       <g transform="translate(0 277)">
         <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#fff"/>
         <path d="M97 -2v50" stroke="#bcc9d5"/>
-        <text class="time" x="81" y="27" text-anchor="end">6 ms</text>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
         <g transform="translate(0 22)" fill="#5c3b82" stroke="#eee9fa" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
         <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#5c3b82" font-weight="650">Title · JSON-LD</text>
         <text x="119" y="38" class="summary">How we measure page content</text>
         <text x="119" y="38" class="proof">JSON-LD[0]$.headline</text></g>
       </g></a>
-<a id="geo-step-4" href="#geo-step-4" role="link" aria-label="6 ms, Author · Initial HTML, &lt;span&gt; · L3 · Alex Reed">
+<a id="geo-step-4" href="#geo-step-4" role="link" aria-label="7 ms, Author · Initial HTML, &lt;span&gt; · L3 · Alex Reed">
       <title>Author · Initial HTML · &lt;span&gt; · L3 · Alex Reed</title>
       <g transform="translate(0 331)">
         <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
         <path d="M97 -2v50" stroke="#bcc9d5"/>
-        <text class="time" x="81" y="27" text-anchor="end">6 ms</text>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
         <g transform="translate(0 22)" fill="#194a89" stroke="#e4f0ff" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
         <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#194a89" font-weight="650">Author · Initial HTML</text>
         <text x="119" y="38" class="summary">Alex Reed</text>
         <text x="119" y="38" class="proof">&lt;span&gt; · L3</text></g>
       </g></a>
-<a id="geo-step-5" href="#geo-step-5" role="link" aria-label="6 ms, Author · JSON-LD, JSON-LD[0]$.author.name · Alex Reed">
+<a id="geo-step-5" href="#geo-step-5" role="link" aria-label="7 ms, Author · JSON-LD, JSON-LD[0]$.author.name · Alex Reed">
       <title>Author · JSON-LD · JSON-LD[0]$.author.name · Alex Reed</title>
       <g transform="translate(0 385)">
         <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#fff"/>
         <path d="M97 -2v50" stroke="#bcc9d5"/>
-        <text class="time" x="81" y="27" text-anchor="end">6 ms</text>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
         <g transform="translate(0 22)" fill="#5c3b82" stroke="#eee9fa" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
         <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#5c3b82" font-weight="650">Author · JSON-LD</text>
         <text x="119" y="38" class="summary">Alex Reed</text>
         <text x="119" y="38" class="proof">JSON-LD[0]$.author.name</text></g>
       </g></a>
-<a id="geo-step-6" href="#geo-step-6" role="link" aria-label="6 ms, Published · Initial HTML, &lt;time&gt; · L3 · 2026-11-12">
+<a id="geo-step-6" href="#geo-step-6" role="link" aria-label="7 ms, Published · Initial HTML, &lt;time&gt; · L3 · 2026-11-12">
       <title>Published · Initial HTML · &lt;time&gt; · L3 · 2026-11-12</title>
       <g transform="translate(0 439)">
         <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
         <path d="M97 -2v50" stroke="#bcc9d5"/>
-        <text class="time" x="81" y="27" text-anchor="end">6 ms</text>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
         <g transform="translate(0 22)" fill="#194a89" stroke="#e4f0ff" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
         <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#194a89" font-weight="650">Published · Initial HTML</text>
         <text x="119" y="38" class="summary">2026-11-12</text>
         <text x="119" y="38" class="proof">&lt;time&gt; · L3</text></g>
       </g></a>
-<a id="geo-step-7" href="#geo-step-7" role="link" aria-label="6 ms, Published · JSON-LD, JSON-LD[0]$.datePublished · 2026-11-12">
+<a id="geo-step-7" href="#geo-step-7" role="link" aria-label="7 ms, Published · JSON-LD, JSON-LD[0]$.datePublished · 2026-11-12">
       <title>Published · JSON-LD · JSON-LD[0]$.datePublished · 2026-11-12</title>
       <g transform="translate(0 493)">
         <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#fff"/>
         <path d="M97 -2v50" stroke="#bcc9d5"/>
-        <text class="time" x="81" y="27" text-anchor="end">6 ms</text>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
         <g transform="translate(0 22)" fill="#5c3b82" stroke="#eee9fa" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
         <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#5c3b82" font-weight="650">Published · JSON-LD</text>
         <text x="119" y="38" class="summary">2026-11-12</text>
         <text x="119" y="38" class="proof">JSON-LD[0]$.datePublished</text></g>
       </g></a>
-<a id="geo-step-8" href="#geo-step-8" role="link" aria-label="6 ms, Opening text · Initial HTML, &lt;p&gt; · L3 · Timing the first appearance of a price gives us a different view of a page.">
+<a id="geo-step-8" href="#geo-step-8" role="link" aria-label="7 ms, Opening text · Initial HTML, &lt;p&gt; · L3 · Timing the first appearance of a price gives us a different view of a page.">
       <title>Opening text · Initial HTML · &lt;p&gt; · L3 · Timing the first appearance of a price gives us a different view of a page.</title>
       <g transform="translate(0 547)">
         <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
         <path d="M97 -2v50" stroke="#bcc9d5"/>
-        <text class="time" x="81" y="27" text-anchor="end">6 ms</text>
+        <text class="time" x="81" y="27" text-anchor="end">7 ms</text>
         <g transform="translate(0 22)" fill="#194a89" stroke="#e4f0ff" stroke-width="2"><rect x="92" y="-5" width="10" height="10" rx="2"/></g>
         <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#194a89" font-weight="650">Opening text · Initial HTML</text>
         <text x="119" y="38" class="summary">Timing the first appearance of a price gives us a different view of a page.</text>
@@ -132,34 +132,34 @@
         <text x="119" y="38" class="summary">12 November 2026</text>
         <text x="119" y="38" class="proof">time[datetime]</text></g>
       </g></a>
-<a id="geo-step-12" href="#geo-step-12" role="link" aria-label="29 ms, Opening text · Visible text, p · Timing the first appearance of a price gives us a different view of a page.">
+<a id="geo-step-12" href="#geo-step-12" role="link" aria-label="30 ms, Opening text · Visible text, p · Timing the first appearance of a price gives us a different view of a page.">
       <title>Opening text · Visible text · p · Timing the first appearance of a price gives us a different view of a page.</title>
       <g transform="translate(0 763)">
         <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
         <path d="M97 -2v50" stroke="#bcc9d5"/>
-        <text class="time" x="81" y="27" text-anchor="end">29 ms</text>
+        <text class="time" x="81" y="27" text-anchor="end">30 ms</text>
         <g transform="translate(0 22)" fill="#146449" stroke="#dcf3ec" stroke-width="2"><circle cx="97" cy="0" r="5"/></g>
         <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#146449" font-weight="650">Opening text · Visible text</text>
         <text x="119" y="38" class="summary">Timing the first appearance of a price gives us a different view of a page.</text>
         <text x="119" y="38" class="proof">p</text></g>
       </g></a>
-<a id="geo-step-13" href="#geo-step-13" role="link" aria-label="48 ms, Diagnostic LCP candidate, largest-contentful-paint · startTime">
+<a id="geo-step-13" href="#geo-step-13" role="link" aria-label="40 ms, Diagnostic LCP candidate, largest-contentful-paint · startTime">
       <title>Diagnostic LCP candidate · largest-contentful-paint · startTime</title>
       <g transform="translate(0 817)">
         <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#fff"/>
         <path d="M97 -2v50" stroke="#bcc9d5"/>
-        <text class="time" x="81" y="27" text-anchor="end">48 ms</text>
+        <text class="time" x="81" y="27" text-anchor="end">40 ms</text>
         <g transform="translate(0 22)" fill="#775100" stroke="#fff0cf" stroke-width="2"><path d="M97 -7l7 7-7 7-7-7z"/></g>
         <g clip-path="url(#geo-clip)"><text x="119" y="24" fill="#775100" font-weight="650">Diagnostic LCP candidate</text>
         <text x="119" y="38" class="summary"></text>
         <text x="119" y="38" class="proof">largest-contentful-paint · startTime</text></g>
       </g></a>
-<a id="geo-step-14" href="#geo-step-14" role="link" aria-label="8,018 ms, Observation ended, performance.now()">
+<a id="geo-step-14" href="#geo-step-14" role="link" aria-label="8,020 ms, Observation ended, performance.now()">
       <title>Observation ended · performance.now()</title>
       <g transform="translate(0 871)">
         <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
         <path d="M97 -2v50" stroke="#bcc9d5"/>
-        <text class="time" x="81" y="27" text-anchor="end">8,018 ms</text>
+        <text class="time" x="81" y="27" text-anchor="end">8,020 ms</text>
         <g transform="translate(0 22)" fill="#38465b" stroke="#e9edf2" stroke-width="2"><circle cx="97" cy="0" r="5"/></g>
         <g clip-path="url(#geo-clip)"><text x="119" y="24" fill="#38465b" font-weight="650">Observation ended</text>
         <text x="119" y="38" class="summary"></text>
