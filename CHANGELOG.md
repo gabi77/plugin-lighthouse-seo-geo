@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.13.0 — 2026-12-10
+
+- Extend existing cross-page JSON-LD identity comparison with supported contexts, explicit identifiers, author/publisher references and sameAs evidence; differences require review.
+- Inspect observed canonical chains and cycles, reciprocal hreflang assignments, and metadata changes across historical reports.
+- Correlate bounded RSS/Atom content URL samples with sitemap samples and observed crawl pages. Missing sample evidence remains unverified.
+- Extend bilingual site reports and document evidence limitations. Add 12 regression tests; CI validated 188 unit tests and Chrome/CLI integration.
+- Preserve native Lighthouse 13.6.0 scores, LCP and custom audit counts (31 Basic / 40 Advanced).
+
 ## 0.12.0 — 2026-12-10
 
 - Discover explicitly declared RSS and Atom feeds in initial HTML, resolve relative URLs, identify duplicates and separate external destinations.
