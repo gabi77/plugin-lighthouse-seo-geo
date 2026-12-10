@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.0 — 2026-12-10
+
+- Target reviewed Lighthouse 13.8.0 with a regenerated npm lockfile and preserved native audit weights.
+- Redistribute four native-artifact diagnostics to Basic: 35 Basic and 40 Advanced custom audits.
+- Add unscored Advanced semantic JSON-LD, commercial, AEO, content availability, editorial date, resource and declarative form evidence; optional identified HTTP profile tests respect collection policy.
+- Extend optional timeline observations with SKU, aggregate rating, review count and modification date. Compare explicitly identified product aggregates and reverse variant references.
+- Correct CLI profile/baseline handling, bound retained collection data and normalize text once for capped field comparisons.
+- Provide comparative audit timing and Node RSS benchmark, public smoke protocol, bilingual documentation and screenshot validation. No guarantee of indexing, citation or verified crawler identity.
+
 ## 0.13.0 — 2026-12-10
 
 - Extend existing cross-page JSON-LD identity comparison with supported contexts, explicit identifiers, author/publisher references and sameAs evidence; differences require review.
