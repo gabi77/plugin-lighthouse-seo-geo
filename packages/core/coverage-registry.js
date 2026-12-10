@@ -1,6 +1,6 @@
 // Explicit, manually reviewed scope. A unique concept key is a maintenance guard,
 // not a proof of semantic equivalence. Changes require review and matching tests.
-export const reviewedLighthouseVersion = '13.6.0';
+export const reviewedLighthouseVersion = '13.8.0';
 export const coverageRegistry = Object.freeze({
   "seo-title-details": {
     "owner": "seo",
