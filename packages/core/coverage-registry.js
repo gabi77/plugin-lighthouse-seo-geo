@@ -355,7 +355,7 @@ export const coverageRegistry = Object.freeze({
   },
   "seo-robots-file": {
     "owner": "seo",
-    "mode": "advanced",
+    "mode": "basic",
     "weight": 0,
     "concept": "robots-file-detailed-evidence",
     "native": [
@@ -390,7 +390,7 @@ export const coverageRegistry = Object.freeze({
   },
   "geo-robots-access": {
     "owner": "geo",
-    "mode": "advanced",
+    "mode": "basic",
     "weight": 0,
     "concept": "agent-specific-robots-policy",
     "native": [
@@ -414,7 +414,7 @@ export const coverageRegistry = Object.freeze({
   },
   "geo-google-access-summary": {
     "owner": "geo",
-    "mode": "advanced",
+    "mode": "basic",
     "weight": 0,
     "concept": "robots-noindex-interaction",
     "native": [
@@ -429,7 +429,7 @@ export const coverageRegistry = Object.freeze({
   },
   "geo-llms-file": {
     "owner": "geo",
-    "mode": "advanced",
+    "mode": "basic",
     "weight": 0,
     "concept": "llms-destination-structure",
     "native": [
