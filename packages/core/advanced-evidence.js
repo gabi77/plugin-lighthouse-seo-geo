@@ -38,6 +38,15 @@ function structured(scripts,base,limited=false){
           if(!id)unidentified++;
           else{
             const row={id,types:set(types(value).filter(t=>t.length<=100)),present:fields.filter(field=>Object.hasOwn(value,field))};
+            // Only a single inline aggregate rating with no overriding context is comparable.
+            const rating=value.aggregateRating;
+            if(row.types.includes('Product')&&rating&&typeof rating==='object'&&!Array.isArray(rating)&&!Object.hasOwn(rating,'@context')&&types(rating).includes('AggregateRating')){
+              row.aggregateRating={ratingValue:scalar(rating.ratingValue),reviewCount:scalar(rating.reviewCount)};
+            }
+            if(row.types.includes('ProductGroup')){
+              const variants=array(value.hasVariant);
+              if(variants.length&&variants.length<=50){const refs=variants.map(v=>url(v?.['@id'],base));if(refs.every(Boolean))row.variantIds=set(refs);}
+            }
             for(const field of fields){const v=normalizedField(field,value[field],base);if(v!==null)row[field]=v;}
             if(!map.has(id))map.set(id,[]);
             map.get(id).push(row);
@@ -55,14 +64,15 @@ function structured(scripts,base,limited=false){
 const coverage=s=>({complete:s.complete,invalid:s.invalid,unsupported:s.unsupported,unidentified:s.unidentified,identified:s.map.size});
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const push=(arr,row)=>{if(arr.length<MAX)arr.push(row);};
-const passage=(hay,needle)=>{
-  const h=norm(hay),n=norm(needle);if(!n)return false;
+const containsNormalized=(h,n)=>{
+  if(!n)return false;
   const word=c=>/[\p{L}\p{N}\p{M}]/u.test(c||'');
   for(let i=h.indexOf(n);i!==-1;i=h.indexOf(n,i+1)){
     if((!word(n[0])||!word(h[i-1]))&&(!word(n.at(-1))||!word(h[i+n.length])))return true;
   }
   return false;
 };
+const passage=(hay,needle)=>containsNormalized(norm(hay),norm(needle));
 const exactDate=v=>typeof v==='string'?feedDate(v,'iso'):null;
 const safeDestination=(v,base)=>{const a=url(v,base);if(!a)return null;const u=new URL(a);u.search='';u.hash='';return u.href;};
 export function analyzeAdvancedEvidence(html,pageUrl,rendered){
@@ -98,12 +108,17 @@ export function analyzeAdvancedEvidence(html,pageUrl,rendered){
   const initialText=main?clean(text(main)):m.bodyText;
   if(typeof rendered.text==='string'&&initialText.length<=200000&&!ev.visibleTextLimited&&final.complete){
     contentFields.status='compared';
-    for(const [id,records] of final.map){
+    // Normalize each document once, not once per candidate field.
+    const sourceText=norm(initialText),finalText=norm(rendered.text);
+    let examinedFields=0;
+    contentLoop: for(const [id,records] of final.map){
       if(records.length!==1)continue;
       for(const field of ['name','headline','sku']){
         const v=records[0][field];
         if(typeof v!=='string'||v.length<4||v.length>300)continue;
-        if(passage(rendered.text,v)&&!passage(initialText,v))
+        if(++examinedFields>300){contentFields.status='partial';break contentLoop;}
+        const candidate=norm(v);
+        if(containsNormalized(finalText,candidate)&&!containsNormalized(sourceText,candidate))
           push(contentFields.rows,{id,field,value:v,kind:'rendered-text-match-only'});
       }
     }
@@ -133,6 +148,41 @@ export function analyzeAdvancedEvidence(html,pageUrl,rendered){
     }
   }
   if(commercial.rows.length===MAX)commercial.status='partial';
+  // Match product-specific visible fields by unique explicit identifier.
+  const productEvidence={status:Array.isArray(ev.products)&&!ev.productsLimited&&final.complete?'compared':'partial',rows:[],variantRelations:[]};
+  const products=new Map();
+  for(const p of ev.products||[]){const id=url(p.id,ev.baseUrl);if(!id)continue;if(!products.has(id))products.set(id,[]);products.get(id).push(p);}
+  for(const [id,records] of final.map){
+    if(records.length!==1)continue;
+    const record=records[0];
+    if(record.types.includes('Product')&&products.get(id)?.length===1){
+      const visible=products.get(id)[0];
+      for(const field of ['sku','ratingValue','reviewCount']){
+        const a=field==='sku'?record.sku:record.aggregateRating?.[field],b=visible[field];
+        if(a==null||!scalar(b))continue;
+        let equal;
+        if(field==='sku')equal=a===b;
+        else{
+          const re=field==='reviewCount'?/^\d+$/:/^\d+(?:[.,]\d+)?$/;
+          if(!re.test(a)||!re.test(b))continue;
+          const x=Number(a.replace(',','.')),y=Number(b.replace(',','.'));
+          if(!Number.isFinite(x)||!Number.isFinite(y)||(field==='reviewCount'&&(!Number.isSafeInteger(x)||!Number.isSafeInteger(y))))continue;
+          equal=x===y;
+        }
+        push(productEvidence.rows,{id,field,declared:a,visible:b,kind:equal?'match':'value-difference'});
+      }
+    }
+    // A group reference with an explicitly different reverse reference is review evidence.
+    if(record.types.includes('ProductGroup')&&record.variantIds){
+      for(const variant of record.variantIds){
+        const matches=final.map.get(variant);
+        if(matches?.length!==1||!matches[0].types.includes('Product')||!matches[0].isVariantOf?.length)continue;
+        if(!matches[0].isVariantOf.includes(id))push(productEvidence.variantRelations,{groupId:id,variantId:variant,reverseGroupIds:matches[0].isVariantOf,kind:'variant-group-reference-difference'});
+      }
+    }
+  }
+  if(productEvidence.rows.length===MAX||productEvidence.variantRelations.length===MAX)productEvidence.status='partial';
+  report.productEvidence=productEvidence;
   const answers=report.answers;
   if(Array.isArray(ev.questions)){
     answers.status=ev.questionLimited?'partial':'compared';
@@ -173,6 +223,6 @@ export function analyzeAdvancedEvidence(html,pageUrl,rendered){
       push(forms.rows,{name:f.name,action,method:f.method,explicitItemId:id,linkedEntityTypes:final.map.get(id)?.length===1?final.map.get(id)[0].types:null});
     }
   }
-  report.status=[report.structured,commercial,answers,dates,forms,contentFields].every(x=>x.status!=='partial'&&x.status!=='unverified')?'compared':'partial';
+  report.status=[report.structured,commercial,answers,dates,forms,contentFields,productEvidence].every(x=>x.status!=='partial'&&x.status!=='unverified')?'compared':'partial';
   return report;
 }

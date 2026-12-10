@@ -95,3 +95,16 @@ test('Advanced HTML is bilingual, idempotent and escapes page evidence',()=>{
  assert.ok(!en.includes('<img onerror'));
  assert.equal(embedAdvancedEvidence(fr,r,'fr'),fr);
 });
+
+test('product aggregate and variant evidence requires a unique explicit ID and comparable values',()=>{
+ const product=page+'#p',group=page+'#group';
+ const a=schema({'@type':'ProductGroup','@id':group,hasVariant:{'@id':product}},{'@type':'Product','@id':product,sku:'S1',isVariantOf:{'@id':page+'#other'},aggregateRating:{'@type':'AggregateRating',ratingValue:4.5,reviewCount:12}});
+ const ev={products:[{id:product,sku:'S2',ratingValue:'4,5',reviewCount:'13'}]};
+ const r=analyzeAdvancedEvidence(html(a),page,snapshot(a,ev)).productEvidence;
+ assert.equal(r.rows.length,3);assert.equal(r.rows.find(x=>x.field==='ratingValue').kind,'match');assert.equal(r.rows.find(x=>x.field==='reviewCount').kind,'value-difference');
+ assert.equal(r.variantRelations[0].variantId,product);
+ const duplicate=analyzeAdvancedEvidence(html(a),page,snapshot(a,{products:[...ev.products,...ev.products]})).productEvidence;
+ assert.equal(duplicate.rows.length,0);
+ const unknown=analyzeAdvancedEvidence(html(a),page,snapshot(a,{products:[{id:product,ratingValue:'4.5/5',reviewCount:'13 reviews'}]})).productEvidence;
+ assert.equal(unknown.rows.length,0);
+});

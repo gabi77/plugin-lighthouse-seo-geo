@@ -12,6 +12,7 @@ const labels = {
   unverified: ['Collecte indisponible', 'Observation unavailable'],
   title: ['Titre', 'Title'], price: ['Prix', 'Price'], currency: ['Devise', 'Currency'],
   stock: ['Disponibilité', 'Availability'], author: ['Auteur', 'Author'], date: ['Publication', 'Published'],
+  sku:['Référence produit','Product SKU'], rating:['Note agrégée','Aggregate rating'], reviewCount:['Nombre d’avis','Review count'], modified:['Mise à jour','Updated'],
   intro: ['Début du texte', 'Opening text'], product: ['Produit', 'Product'], article: ['Article', 'Article'], page: ['Page', 'Page'],
 };
 

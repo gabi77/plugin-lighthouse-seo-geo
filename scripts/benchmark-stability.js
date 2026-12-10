@@ -1,0 +1,80 @@
+// Run separate Node processes for each measurement; Chrome memory is NOT included.
+// Usage: node scripts/benchmark-stability.js [--reference /path/to/checkout] [--public-smoke]
+import {createServer} from 'node:http';
+import {mkdtemp,readFile,writeFile,rm,mkdir} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {resolve,join} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import assert from 'node:assert/strict';
+const exec=promisify(execFile);
+const root=fileURLToPath(new URL('../',import.meta.url));
+const args=process.argv.slice(2);
+if(args[0]==='--worker'){
+  const [checkout,url,mode,output]=args.slice(1);
+  const {auditUrl}=await import(pathToFileURL(join(checkout,'scripts/audit.js')).href);
+  const start=performance.now();
+  const result=await auditUrl(url,{output,basicMode:mode==='basic',language:'en',chromeFlags:process.env.CHROME_NO_SANDBOX==='1'?['--no-sandbox']:[]});
+  const elapsedMs=Math.round(performance.now()-start);
+  const findings=JSON.parse(await readFile(join(output,'audit.findings.json'),'utf8'));
+  const errors=Object.values(result.lhr.audits).filter(a=>a.scoreDisplayMode==='error').map(a=>a.id);
+  console.log('BENCH_RESULT '+JSON.stringify({elapsedMs,nodeMaxRssKiB:process.resourceUsage().maxRSS,customAudits:findings.audits.length,lighthouseVersion:result.lhr.lighthouseVersion,errors,runtimeError:result.lhr.runtimeError?.code||null,advancedEvidence:findings.advancedEvidence?.status||null,productEvidence:findings.advancedEvidence?.productEvidence?.rows?.map(({field,kind})=>({field,kind}))||[],timelineFields:result.lhr.audits['geo-field-timeline']?.details?.items?.filter(x=>x.kind==='dom').map(x=>x.field)||[]}));
+}else{
+  const referenceIndex=args.indexOf('--reference'),reference=referenceIndex>=0?resolve(args[referenceIndex+1]):null;
+  const smoke=args.includes('--public-smoke');
+  const workspace=await mkdtemp(join(tmpdir(),'seo-geo-bench-'));
+  const fixture=await readFile(join(root,'test/fixtures/good.html'),'utf8');
+  const structured=(data,body)=>'<!doctype html><html lang="en"><head><title>Benchmark</title><meta name="description" content="Benchmark fixture"><script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org',...data})+'</script></head><body><main>'+body+'</main></body></html>';
+  const routes=new Map([
+    ['/generic',fixture],
+    ['/product',structured({'@type':'Product','@id':'#product',name:'Demo product',sku:'P-1',aggregateRating:{'@type':'AggregateRating',ratingValue:4.5,reviewCount:20},offers:{'@type':'Offer','@id':'#offer',price:40,priceCurrency:'EUR',availability:'https://schema.org/InStock'}},'<section itemscope itemtype="https://schema.org/Product" itemid="#product"><h1>Demo product</h1><p itemprop="sku">P-1</p><div itemprop="aggregateRating" itemscope itemtype="https://schema.org/AggregateRating"><p itemprop="ratingValue">4.5</p><p itemprop="reviewCount">21</p></div><p itemprop="price">40</p><p itemprop="priceCurrency">EUR</p><p itemprop="availability">InStock</p></section>')],
+    ['/article',structured({'@type':'Article','@id':'#article',headline:'Demo article',datePublished:'2025-01-01',dateModified:'2025-01-02'},'<h1>Demo article</h1><p>Article body for the benchmark.</p><time itemprop="datePublished" datetime="2025-01-01">2025-01-01</time><time itemprop="dateModified" datetime="2025-01-02">2025-01-02</time>')]
+  ]);
+  const server=createServer((req,res)=>{
+    if(routes.has(req.url)){res.writeHead(200,{'content-type':'text/html'});res.end(routes.get(req.url));}
+    else if(req.url==='/robots.txt'){res.writeHead(200,{'content-type':'text/plain'});res.end('User-agent: *\nDisallow:\n');}
+    else{res.writeHead(404);res.end();}
+  });
+  const result={schemaVersion:1,node:process.version,platform:process.platform,metricScope:'wall-clock auditUrl and Node process maximum RSS, excludes Chrome; one cold process per sample',rows:[],publicSmoke:[]};
+  const run=async(checkout,url,mode,label)=>{
+    try{
+      const {stdout}=await exec(process.execPath,[fileURLToPath(import.meta.url),'--worker',checkout,url,mode,join(workspace,label)],{timeout:180000,maxBuffer:2*1024*1024});
+      const line=stdout.split('\n').findLast(l=>l.startsWith('BENCH_RESULT '));
+      if(!line)throw Error('Missing benchmark result');
+      return {status:'completed',...JSON.parse(line.slice(13))};
+    }catch(error){return {status:'unverified',reason:error.killed?'timeout':'execution-error'};}
+  };
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+    const origin='http://127.0.0.1:'+server.address().port;
+    for(const route of routes.keys())for(const mode of ['basic','advanced']){
+      const candidate=await run(root,origin+route,mode,'candidate-'+route.slice(1)+'-'+mode);
+      const baseline=reference?await run(reference,origin+route,mode,'reference-'+route.slice(1)+'-'+mode):null;
+      result.rows.push({fixture:route.slice(1),mode,candidate,baseline,
+        elapsedDeltaMs:candidate.status==='completed'&&baseline?.status==='completed'?candidate.elapsedMs-baseline.elapsedMs:null,
+        nodeRssDeltaKiB:candidate.status==='completed'&&baseline?.status==='completed'?candidate.nodeMaxRssKiB-baseline.nodeMaxRssKiB:null});
+      console.log(JSON.stringify(result.rows.at(-1)));
+    }
+    // Real-site smoke is sequential, opt-in and does not enable crawling or agent probes.
+    if(smoke)for(const url of ['https://schema.org/Product','https://www.gabi77.com/','https://www.cap-adrenaline.com/']){
+      const observed=await run(root,url,'basic','public-'+result.publicSmoke.length);
+      result.publicSmoke.push({url,mode:'basic',...observed});
+      console.log(JSON.stringify(result.publicSmoke.at(-1)));
+    }
+    await mkdir(join(root,'reports'),{recursive:true});
+    await writeFile(join(root,'reports/stability-benchmark.json'),JSON.stringify(result,null,2)+'\n');
+    // Real-world access variability is evidence, not a deterministic CI assertion.
+    for(const row of result.rows){
+      assert.equal(row.candidate.status,'completed',JSON.stringify(row));
+      assert.deepEqual(row.candidate.errors,[],JSON.stringify(row));
+      assert.equal(row.candidate.runtimeError,null,JSON.stringify(row));
+      assert.equal(row.candidate.customAudits,row.mode==='basic'?35:40);
+      if(row.fixture==='product'&&row.mode==='advanced'){
+        assert.ok(row.candidate.productEvidence.some(x=>x.field==='reviewCount'&&x.kind==='value-difference'),JSON.stringify(row));
+        assert.ok(row.candidate.timelineFields.includes('reviewCount'),JSON.stringify(row));
+      }
+      if(row.fixture==='article'&&row.mode==='advanced')assert.ok(row.candidate.timelineFields.includes('modified'),JSON.stringify(row));
+    }
+  }finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await rm(workspace,{recursive:true,force:true});}
+}

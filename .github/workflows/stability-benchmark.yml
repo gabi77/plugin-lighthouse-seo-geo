@@ -1,0 +1,43 @@
+name: Stability benchmark
+on:
+  pull_request:
+    paths:
+      - scripts/benchmark-stability.js
+      - packages/core/advanced-evidence.js
+      - packages/core/geo-timeline.js
+      - gatherers/seo-geo-page.js
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feature/1.0.0-stabilization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/checkout@v4
+        with:
+          ref: b9fdb8f760fb507bd2865ed98f3076b8df519306
+          path: reference
+          persist-credentials: false
+      - run: npm ci
+        working-directory: reference
+      - name: Compare timings and Node RSS against merged A–G
+        run: node scripts/benchmark-stability.js --reference reference --public-smoke
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          CHROME_NO_SANDBOX: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stability-benchmark
+          path: reports/stability-benchmark.json
+          retention-days: 14

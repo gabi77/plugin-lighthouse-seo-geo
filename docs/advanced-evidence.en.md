@@ -6,7 +6,7 @@ Basic exposes 35 custom audits, including four robots.txt/llms.txt diagnostics r
 
 - JSON-LD: compare interpretable properties of unique declarations with identical HTTP(S) @id and recognized Schema.org context. External contexts, missing or duplicate IDs and unsupported values limit conclusions.
 - Content availability: exact text matches for explicit name, headline and SKU values in initial HTML and rendered text. No timing or JavaScript causation inference.
-- Commerce: rendered and visible values with a unique offer ID; price/currency not already covered by the initial/rendered comparison, Schema.org availability tokens and SKU. No guessed variant or review association.
+- Commerce: rendered and visible values with a unique offer ID; price/currency not already covered by the initial/rendered comparison, Schema.org availability tokens and SKU. Product SKU, visible aggregate rating and review count require a unique explicit Product identifier; differing reverse ProductGroup references warrant review. Individual reviews, unidentified variants and non-comparable values are not interpreted.
 - AEO: compare initial FAQPage/QAPage pairs with candidate rendered question sections, without clicking. Text correspondence is not semantic validation or proof that interaction is required.
 - Dates: visible explicit time metadata and JSON-LD sharing an identity; correlate feed and sitemap dates only with the audited URL. Publication and update stay separate. Only timezone-qualified instants are compared; dates without times are informational.
 - Resources: reuse native Script/XHR/Fetch failures when field disappearance or missing answer correspondence is observed. Co-occurrence does not establish causation.
@@ -20,4 +20,4 @@ Advanced CLI supports `--agent-probes`. Public GET requests identify LighthouseS
 
 ## Stabilization
 
-`--profile` and `--baseline` are separate from `--output`. Historical reports remain readable; malformed baseline entries are rejected. Crawl pages discard raw HTML and headers after extraction; timeline replay does not retain HTML beyond 5 million characters. Comparative performance/memory testing on real sites remains necessary before a stable release.
+`--profile` and `--baseline` are separate from `--output`. Historical reports remain readable; malformed baseline entries are rejected. Crawl pages discard raw HTML and headers after extraction; timeline replay does not retain HTML beyond 5 million characters. The timeline adds SKU, aggregate rating, review count and modification date when explicit evidence exists, without penalizing missing optional data. Text comparison normalizes each document once and examines up to 300 candidate fields, reporting partial coverage when bounded. [Validation and benchmark protocol](stability.en.md).

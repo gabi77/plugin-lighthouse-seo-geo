@@ -1,5 +1,5 @@
 import {attr, clean, text, types} from './document.js';
-import {fieldSelectors, profileFields} from './timeline-fields.js';
+import {fieldSelectors, profileFields, optionalProfileFields} from './timeline-fields.js';
 
 const articleTypes = ['Article', 'NewsArticle', 'BlogPosting'];
 const scalar = value => ['string', 'number'].includes(typeof value) ? clean(value).slice(0, 140) : '';
@@ -25,11 +25,15 @@ function structuredFields(record, model, profile) {
   if (profile === 'article') {
     add('title', data.headline, 'headline');
     add('date', data.datePublished, 'datePublished');
+    add('modified', data.dateModified, 'dateModified');
     add('intro', data.articleBody, 'articleBody');
     const author = model.dereference(data.author);
     add('author', author?.name ?? author, author?.name ? 'author.name' : 'author');
   } else {
     add('title', data.name, 'name');
+    add('sku',data.sku,'sku');
+    const ratings=[].concat(data.aggregateRating||[]);
+    if(ratings.length===1){const rating=model.dereference(ratings[0]);add('rating',rating?.ratingValue,'aggregateRating.ratingValue');add('reviewCount',rating?.reviewCount,'aggregateRating.reviewCount');}
     const offers = [].concat(data.offers || []);
     if (offers.length === 1) {
       const offer = model.dereference(offers[0]);
@@ -60,7 +64,7 @@ function sourceFields(model, fields) {
       if (!node) continue;
       const snippet = scalar(attr(node, 'content') || attr(node, 'datetime') || text(node).trim() || attr(node, 'href'));
       if (!snippet || (field === 'price' && !/\d/u.test(snippet))) continue;
-      found[field] = {value: snippet, proof: '<' + node.tagName + '> · L' + node.sourceCodeLocation.startLine};
+      found[field] = {value: snippet, proof: '<' + node.tagName + '> · L' + (node.sourceCodeLocation?.startLine??'?')};
       break;
     }
   }
@@ -69,9 +73,10 @@ function sourceFields(model, fields) {
 
 export function fieldTimeline(model, capture, lcp) {
   const {profile, record} = selectProfile(model, capture);
-  const fields = profileFields[profile];
-  const html = sourceFields(model, fields);
+  const optional=optionalProfileFields[profile];
   const json = structuredFields(record, model, profile);
+  const html = sourceFields(model, [...profileFields[profile],...optional]);
+  const fields=[...profileFields[profile],...optional.filter(f=>html[f]||json[f]||capture?.observed?.[f])];
   const rows = [];
   function event(kind, time, field = '', value = '', proof = '') {
     rows.push({kind, time: Number.isFinite(time) ? Math.round(time) : null, field, value, proof});

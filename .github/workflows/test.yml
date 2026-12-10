@@ -37,6 +37,17 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
           CHROME_NO_SANDBOX: '1'
+      - name: Validate screenshot generation for stabilization PR
+        if: github.event_name == 'pull_request' && github.head_ref == 'feature/1.0.0-stabilization'
+        run: npm run docs:screenshots
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && github.head_ref == 'feature/1.0.0-stabilization'
+        with:
+          name: stability-screenshots
+          path: docs/screenshots/
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:

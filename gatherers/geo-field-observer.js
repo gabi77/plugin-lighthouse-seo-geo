@@ -19,10 +19,10 @@ export function observeFields(definitions) {
         const nodes = root.querySelectorAll(selector);
         for (let i = 0; i < Math.min(nodes.length, 8); i++) {
           const node = nodes[i];
-          if (node.closest('nav,aside,footer,template') ||
+          if (node.closest('nav,aside,footer,template,[hidden],[aria-hidden="true"]') ||
               !node.checkVisibility({opacityProperty: true, visibilityProperty: true})) continue;
           const value = node.innerText?.trim().replace(/\s+/gu, ' ').slice(0, 140);
-          if (!value || (field === 'price' && !/\d/u.test(value))) continue;
+          if (!value || (['price','rating','reviewCount'].includes(field) && !/\d/u.test(value))) continue;
           observed[field] = {time: performance.now(), value, selector: node.id ? '#' + CSS.escape(node.id).slice(0, 120) : selector};
           break;
         }
