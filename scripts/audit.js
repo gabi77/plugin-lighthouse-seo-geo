@@ -13,6 +13,7 @@ import {timelineSvg, embedTimeline} from './geo-timeline-svg.js';
 import {siteSummary} from './site-summary.js';
 import {validateProfile} from '../packages/core/first-run.js';
 import {compareSite} from './site-comparison.js';
+import {compareFeedCoverage} from '../packages/core/feed-coherence.js';
 import {crawlSite} from '../packages/core/site-crawl.js';
 
 export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr', crawlPages = 0, crawlDepth = 1, profile, baseline} = {}) {
@@ -48,6 +49,7 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     if (crawlPages > 0 || profile || baseline) {
       const collection = result.artifacts?.SeoGeoPage;
       siteAudit = await crawlSite(result.lhr.finalDisplayedUrl, {maxPages: crawlPages || 1, maxDepth: crawlDepth, profile:rules, files:collection?.files, robots:collection?.robots});
+      siteAudit.feedCoverage=compareFeedCoverage(findings.feedInspection,siteAudit,collection?.files);
       if (previous) siteAudit.comparison = compareSite(previous,siteAudit);
       const drift = result.lhr.audits['seo-rendered-metadata-drift']?.details?.items;
       const canonical = drift?.find(row => row.element === 'canonical');
