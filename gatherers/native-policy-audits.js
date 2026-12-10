@@ -22,7 +22,7 @@ function nativeCollection(a){
   return {...a,SeoGeoPage:{robots,rendered:{url},files:{robots:robots.state==='ok'?inspectRobots(robots.body,{maxDeclarations:FILE_LIMITS.robotsDeclarations}):{issues:[],declarations:[],declarationCount:0}}}};
 }
 const adapt=(Base,extra=[])=>class extends Base {
-  static get meta(){return {...Base.meta,requiredArtifacts:['URL','RobotsTxt',...extra]};}
+  static get meta(){return {...Base.meta,requiredArtifacts:['URL','RobotsTxt','settings',...extra]};}
   static audit(a,context){return Base.audit(nativeCollection(a),context);}
 };
 export const BasicRobots=adapt(Robots);
