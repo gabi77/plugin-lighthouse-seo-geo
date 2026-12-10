@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.8.2 — 2026-12-10
+
+- Declare an exhaustive bilingual registry of 37 active custom audits with unique concept keys, single category ownership, mode, native references, scope and category weights.
+- Compare all native category memberships and weights against a reviewed Lighthouse 13.6.0 snapshot; require explicit review for future version changes.
+- Exclude canonical HTTP consistency from the custom category score: native canonical already uses HTTP Link headers. Keep initial HTML evidence.
+- Expose the reviewed policy and Lighthouse version match in normalized findings; retain historical IDs and flag unregistered ones.
+- Test registry completeness, uniqueness, bilingual documentation, and native coverage drift. Counts remain 28 Basic and 37 Advanced.
+
 ## 0.8.1 — 2026-12-10
 
 - Narrow llms.txt diagnostics to resolved link destinations, duplicate destinations and additional heading-placement evidence using the native artifact; no extra network requests.

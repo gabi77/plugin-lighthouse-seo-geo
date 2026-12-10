@@ -1,5 +1,6 @@
 // Keep verification coverage separate from Lighthouse's numeric score.
-import {complementaryAudits, nativeAgenticAudits} from '../packages/core/audit-coverage.js';
+import {complementaryAudits, nativeAgenticAudits, retiredAudits} from '../packages/core/audit-coverage.js';
+import {coverageRegistry, reviewedLighthouseVersion} from '../packages/core/coverage-registry.js';
 const nativeAudits = {
   'perf-lcp-scroll-snap':['largest-contentful-paint'],
   'seo-title-details': ['document-title'], 'seo-description-details': ['meta-description'],
@@ -23,8 +24,12 @@ export function findingsReport(lhr) {
   };
   const results = audits.map(a => ({id: a.id, title: a.title, status: status(a), scoreDisplayMode: a.scoreDisplayMode,
     score: ['binary', 'numeric'].includes(a.scoreDisplayMode) ? a.score : null,
-    relatedNativeAudits: (complementaryAudits[a.id]?.native || nativeAudits[a.id] || []).map(id => ({id, available: !!lhr.audits[id],
+    relatedNativeAudits: (coverageRegistry[a.id]?.native || complementaryAudits[a.id]?.native || nativeAudits[a.id] || []).map(id => ({id, available: !!lhr.audits[id],
       score: lhr.audits[id]?.score ?? null, mode: lhr.audits[id]?.scoreDisplayMode ?? null})),
+    ...(Object.hasOwn(coverageRegistry, a.id) ? {coveragePolicy: {
+      owner: coverageRegistry[a.id].owner, mode: coverageRegistry[a.id].mode, concept: coverageRegistry[a.id].concept,
+      categoryWeight: coverageRegistry[a.id].weight, scope: coverageRegistry[a.id].scope[english ? 'en' : 'fr'],
+    }} : {coveragePolicy: {status: Object.hasOwn(retiredAudits, a.id) ? 'retired' : 'unregistered'}}),
     ...(a.id === 'geo-indexability' ? {sourceAudit: 'seo-indexability-details'} : {}),
     explanation: a.description, error: a.errorMessage, warnings: a.warnings || [], findings: a.details?.items || []}));
 
@@ -54,6 +59,8 @@ export function findingsReport(lhr) {
     scope: english ? 'Public indexable page; initial HTML, HTTP and additional collection when enabled. No guarantee of ranking, indexing or AI citation.' : 'Page publique indexable ; HTML initial, HTTP et collecte complémentaire si activée. Aucune garantie de classement, d’indexation ou de citation IA.',
     coverage: results.reduce((counts, a) => ({...counts, [a.status]: (counts[a.status] || 0) + 1}), {}),
     geoCoverage,
+    reviewedLighthouseVersion,
+    nativeVersionMatchesReview: lhr.lighthouseVersion === reviewedLighthouseVersion,
     // References only: native results remain in audit.report.json, outside custom coverage.
     nativeAgenticReferences: nativeAgenticAudits.map(id => ({id, available: !!lhr.audits[id]})),
     ...(lhr.audits['perf-lcp-scroll-snap'] ? {lcp:{

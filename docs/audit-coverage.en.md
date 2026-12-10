@@ -17,7 +17,7 @@ Historical rule definitions remain in the engine, but are no longer registered i
 
 ## Scoring
 
-The following diagnostics remain visible but have zero custom category weight: `seo-canonical-details`, `seo-canonical-placement`, `seo-indexability-details`, `seo-hreflang-details`. Native scores are unchanged. Advanced SEO scores before and after this change are not directly comparable.
+The following diagnostics remain visible but have zero custom category weight: `seo-canonical-details`, `seo-canonical-http-consistency`, `seo-canonical-placement`, `seo-indexability-details`, `seo-hreflang-details`. Native scores are unchanged. Advanced SEO scores before and after this change are not directly comparable.
 
 Native WebMCP audits own inventory, form coverage and schema validation. Availability depends on browser support. Since 0.8.1 the complementary boundaries are explicit:
 
@@ -35,3 +35,7 @@ The findings JSON references native Agentic Browsing audits without counting the
 Coverage tests check retired IDs, existence of associated native audits and score ownership. Manual implementation review is still required on Lighthouse upgrades: identifier comparisons do not detect every semantic overlap.
 
 Reference: [Lighthouse 13.6.0 native configuration](https://github.com/GoogleChrome/lighthouse/blob/v13.6.0/core/config/default-config.js). [Français](audit-coverage.md)
+
+## Exhaustive registry (0.8.2)
+
+[Coverage matrix](coverage-matrix.en.md): all 37 custom audit IDs, one category owner, execution mode, reviewed concept, native references, scope and category weight. A version-pinned snapshot of all native category memberships and weights detects additions, removals and changed weights at CI time. Canonical HTTP consistency remains evidence-only because Lighthouse already collects HTTP Link headers. Semantic changes still require manual review.
