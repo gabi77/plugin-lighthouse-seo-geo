@@ -32,9 +32,23 @@ const hasType = (entity, names) => types(entity).some(t => names.includes(t));
 const values = value => value === undefined || value === null ? [] : Array.isArray(value) ? value : [value];
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const entityName = entity => clean(entity?.name || entity?.headline || entity?.['@id'] || "(unnamed)");
+// Compare only calendar dates with calendar dates, or explicit instants with instants.
+// Date.parse alone accepts non-ISO strings and silently normalizes impossible dates.
 const dateValue = value => {
-  const time = Date.parse(String(value || ''));
-  return Number.isFinite(time) ? time : null;
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})?)?$/.exec(value);
+  if (!match) return null;
+  const [,y,m,d,h,min,s,f,zone] = match;
+  const date = new Date(0);
+  date.setUTCFullYear(Number(y), Number(m)-1, Number(d));
+  if (date.getUTCFullYear() !== Number(y) || date.getUTCMonth() !== Number(m)-1 || date.getUTCDate() !== Number(d)) return null;
+  if (h === undefined) return {kind:'date', value:date.getTime()};
+  if (+h > 23 || +min > 59 || +(s || 0) > 59) return null;
+  if (zone && zone !== 'Z' && (+zone.slice(1,3)>23 || +zone.slice(4)>59)) return null;
+  if (!zone) return {kind:'local', value:null};
+  // Normalize optional seconds and preserve explicit offset; JS stores millisecond precision.
+  const instant = Date.parse(y+'-'+m+'-'+d+'T'+h+':'+min+':'+(s||'00')+(f?'.'+f:'')+zone);
+  return Number.isFinite(instant) ? {kind:'instant',value:instant} : null;
 };
 const definition = (id, title, failureTitle, description, source, run, weight = 0, artifacts = ['MainDocumentContent', 'URL']) =>
   ({id, title, failureTitle, description, source, run, weight, artifacts});
@@ -231,9 +245,9 @@ export const geoRules = [
             parsed === null ? "Use a valid ISO 8601 date that matches the visible date." : "Check consistency with the date actually displayed.",
             parsed === null ? "Review" : "Information"));
         }
-        if (published !== null && modified !== null) items.push(row(types(e).join(', ') || 'Entité',
-          `dateModified ${modified >= published ? "later than or equal to" : "earlier than"} datePublished`,
-          "dateModified should not precede datePublished for the same content.", modified >= published ? "Information" : "Review"));
+        if (published !== null && modified !== null && published.kind === modified.kind && published.kind !== 'local') items.push(row(types(e).join(', ') || 'Entité',
+          `dateModified ${modified.value >= published.value ? "later than or equal to" : "earlier than"} datePublished`,
+          "dateModified should not precede datePublished for the same content.", modified.value >= published.value ? "Information" : "Review"));
       }
       return result(items.length ? items : [row('Dates', "No JSON-LD editorial date detected",
         "Review only when a publication or update date is relevant to this content.")]);
