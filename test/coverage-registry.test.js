@@ -19,7 +19,7 @@ const native = Object.fromEntries(Object.entries(defaultConfig.categories).map((
 const nativeIds = new Set(Object.values(native).flatMap(Object.keys));
 
 test('native version and category membership/weights require explicit review on upgrade', () => {
-  const snapshot = JSON.parse(read('test/fixtures/native-coverage-13.6.0.json'));
+  const snapshot = JSON.parse(read('test/fixtures/native-coverage-13.8.0.json'));
   assert.equal(snapshot.version, reviewedLighthouseVersion);
   assert.equal(JSON.parse(read('package.json')).devDependencies.lighthouse, reviewedLighthouseVersion);
   assert.equal(JSON.parse(read('node_modules/lighthouse/package.json')).version, reviewedLighthouseVersion);
