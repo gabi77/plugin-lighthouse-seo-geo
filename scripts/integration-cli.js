@@ -23,6 +23,9 @@ try {
     await exec(process.execPath,args,{cwd:directory,timeout:180000});
     const report=JSON.parse(await readFile(join(directory,mode,'audit.findings.json'),'utf8'));
     assert.equal(report.audits.length,count);assert.equal(report.language,language);
+    assert.equal(report.webMcpObservation.schemaVersion,1);
+    assert.equal(report.webMcpObservation.toolExecutionPerformed,false);
+    assert.ok(['compared','not-applicable','partial','unverified'].includes(report.webMcpObservation.status));
     assert.ok((await readFile(join(directory,mode,'audit.report.html'),'utf8')).includes('<html'));
     if (crawl) {
       const site=JSON.parse(await readFile(join(directory,mode,'audit.site.json'),'utf8'));
