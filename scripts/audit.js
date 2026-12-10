@@ -45,6 +45,8 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
       await rm(svgPath, {force: true});
     }
     const findings = findingsReport(result.lhr, result.artifacts || {});
+    findings.mode=basicMode?'basic':'advanced';
+    findings.robotsEvidenceSource=basicMode?'lighthouse-native':'public-plugin-collection';
     result.report[0] = embedWebMcpObservation(result.report[0], findings.webMcpObservation, language);
     if (!basicMode) {
       const collection=result.artifacts?.SeoGeoPage;
@@ -56,7 +58,7 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
         findings.advancedEvidence={schemaVersion:1,status:'unverified',reason:'local-comparison-failed'};
       }
       findings.advancedEvidence.pageDates=correlatePageDates(pageUrl,findings.advancedEvidence,findings.feedInspection,collection?.files);
-      findings.advancedEvidence.resources=contentResourceEvidence(result.lhr);
+      findings.advancedEvidence.resources=contentResourceEvidence(result.lhr,findings.advancedEvidence);
       if(agentProbes)findings.advancedEvidence.agentProfiles=await inspectAgentProfiles(pageUrl,collection?.robots);
       result.report[0]=embedAdvancedEvidence(result.report[0],findings.advancedEvidence,language);
     }
