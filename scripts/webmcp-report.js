@@ -50,9 +50,9 @@ export function embedWebMcpObservation(html, observation, language='fr') {
     '<dt>'+t('Contexte des outils enregistrés','Registered tool context')+'</dt><dd>'+text(context.status)+'</dd>'+
     '<dt>'+t('Frames distinctes observées','Distinct observed frames')+'</dt><dd>'+count(context.frameCount)+'</dd>'+
     '<dt>'+t('Outils sans frame identifiable','Tools without identifiable frame')+'</dt><dd>'+count(context.toolsWithUnknownFrame)+'</dd>'+
-    '<dt>'+t('Annotations de sécurité','Security annotations')+'</dt><dd>'+t('Non collectées par Lighthouse 13.6.0','Not collected by Lighthouse 13.6.0')+'</dd></dl>'+
+    '<dt>'+t('Annotations de sécurité','Security annotations')+'</dt><dd>'+t('Non collectées dans l’artefact WebMCP','Not collected in the WebMCP artifact')+'</dd></dl>'+
     (context.reason?'<p>'+text(context.reason,reasons)+'</p>':'')+(notices?'<ul>'+notices+'</ul>':'')+
     '<details open><summary>'+t('Différences de déclaration','Declaration differences')+'</summary>'+summary+'</details>'+
-    '<p>'+t('Les différences de collecte ne prouvent ni un défaut JavaScript ni un défaut WebMCP. Une frame distincte ne prouve pas une origine distincte ou un défaut d’autorisation.','Collection differences do not prove a JavaScript or WebMCP defect. A distinct frame does not establish a distinct origin or an authorization defect.')+'</p></section>';
+    '<p>'+t('Les différences de collecte ne prouvent ni un défaut JavaScript ni un défaut WebMCP. Une frame distincte ne prouve pas une origine distincte ou un défaut d’autorisation. La collecte native déduplique les outils par nom.','Collection differences do not prove a JavaScript or WebMCP defect. A distinct frame does not establish a distinct origin or an authorization defect. Native collection deduplicates tools by name.')+'</p></section>';
   return html.slice(0,position)+panel+html.slice(position);
 }
