@@ -19,7 +19,7 @@ if(args[0]==='--worker'){
   const elapsedMs=Math.round(performance.now()-start);
   const findings=JSON.parse(await readFile(join(output,'audit.findings.json'),'utf8'));
   const errors=Object.values(result.lhr.audits).filter(a=>a.scoreDisplayMode==='error').map(a=>a.id);
-  console.log('BENCH_RESULT '+JSON.stringify({elapsedMs,nodeMaxRssKiB:process.resourceUsage().maxRSS,customAudits:findings.audits.length,lighthouseVersion:result.lhr.lighthouseVersion,errors,runtimeError:result.lhr.runtimeError?.code||null,advancedEvidence:findings.advancedEvidence?.status||null}));
+  console.log('BENCH_RESULT '+JSON.stringify({elapsedMs,nodeMaxRssKiB:process.resourceUsage().maxRSS,customAudits:findings.audits.length,lighthouseVersion:result.lhr.lighthouseVersion,errors,runtimeError:result.lhr.runtimeError?.code||null,advancedEvidence:findings.advancedEvidence?.status||null,productEvidence:findings.advancedEvidence?.productEvidence?.rows?.map(({field,kind})=>({field,kind}))||[],timelineFields:result.lhr.audits['geo-field-timeline']?.details?.items?.filter(x=>x.kind==='dom').map(x=>x.field)||[]}));
 }else{
   const referenceIndex=args.indexOf('--reference'),reference=referenceIndex>=0?resolve(args[referenceIndex+1]):null;
   const smoke=args.includes('--public-smoke');
@@ -28,7 +28,7 @@ if(args[0]==='--worker'){
   const structured=(data,body)=>'<!doctype html><html lang="en"><head><title>Benchmark</title><meta name="description" content="Benchmark fixture"><script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org',...data})+'</script></head><body><main>'+body+'</main></body></html>';
   const routes=new Map([
     ['/generic',fixture],
-    ['/product',structured({'@type':'Product','@id':'#product',name:'Demo product',sku:'P-1',aggregateRating:{'@type':'AggregateRating',ratingValue:4.5,reviewCount:20},offers:{'@type':'Offer','@id':'#offer',price:40,priceCurrency:'EUR',availability:'https://schema.org/InStock'}},'<h1>Demo product</h1><p itemprop="sku">P-1</p><p itemprop="ratingValue">4.5</p><p itemprop="reviewCount">20</p><p itemprop="price">40</p><p itemprop="priceCurrency">EUR</p><p itemprop="availability">InStock</p>')],
+    ['/product',structured({'@type':'Product','@id':'#product',name:'Demo product',sku:'P-1',aggregateRating:{'@type':'AggregateRating',ratingValue:4.5,reviewCount:20},offers:{'@type':'Offer','@id':'#offer',price:40,priceCurrency:'EUR',availability:'https://schema.org/InStock'}},'<section itemscope itemtype="https://schema.org/Product" itemid="#product"><h1>Demo product</h1><p itemprop="sku">P-1</p><div itemprop="aggregateRating" itemscope itemtype="https://schema.org/AggregateRating"><p itemprop="ratingValue">4.5</p><p itemprop="reviewCount">21</p></div><p itemprop="price">40</p><p itemprop="priceCurrency">EUR</p><p itemprop="availability">InStock</p></section>')],
     ['/article',structured({'@type':'Article','@id':'#article',headline:'Demo article',datePublished:'2025-01-01',dateModified:'2025-01-02'},'<h1>Demo article</h1><p>Article body for the benchmark.</p><time itemprop="datePublished" datetime="2025-01-01">2025-01-01</time><time itemprop="dateModified" datetime="2025-01-02">2025-01-02</time>')]
   ]);
   const server=createServer((req,res)=>{
@@ -70,6 +70,11 @@ if(args[0]==='--worker'){
       assert.deepEqual(row.candidate.errors,[],JSON.stringify(row));
       assert.equal(row.candidate.runtimeError,null,JSON.stringify(row));
       assert.equal(row.candidate.customAudits,row.mode==='basic'?35:40);
+      if(row.fixture==='product'&&row.mode==='advanced'){
+        assert.ok(row.candidate.productEvidence.some(x=>x.field==='reviewCount'&&x.kind==='value-difference'),JSON.stringify(row));
+        assert.ok(row.candidate.timelineFields.includes('reviewCount'),JSON.stringify(row));
+      }
+      if(row.fixture==='article'&&row.mode==='advanced')assert.ok(row.candidate.timelineFields.includes('modified'),JSON.stringify(row));
     }
   }finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await rm(workspace,{recursive:true,force:true});}
 }
