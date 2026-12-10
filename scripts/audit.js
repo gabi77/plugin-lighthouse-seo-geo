@@ -6,6 +6,7 @@ import {launch} from 'chrome-launcher';
 import advanced from '../config/advanced.js';
 import basic from '../config/basic.js';
 import {findingsReport} from './findings.js';
+import {embedWebMcpObservation} from './webmcp-report.js';
 import {timelineSvg, embedTimeline} from './geo-timeline-svg.js';
 import {siteSummary} from './site-summary.js';
 import {validateProfile} from '../packages/core/first-run.js';
@@ -35,9 +36,10 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     } else {
       await rm(svgPath, {force: true});
     }
+    const findings = findingsReport(result.lhr, result.artifacts || {});
+    result.report[0] = embedWebMcpObservation(result.report[0], findings.webMcpObservation, language);
     await writeFile(resolve(directory, 'audit.report.html'), result.report[0]);
     await writeFile(resolve(directory, 'audit.report.json'), result.report[1]);
-    const findings = findingsReport(result.lhr, result.artifacts || {});
     let siteAudit;
     if (crawlPages > 0 || profile || baseline) {
       const collection = result.artifacts?.SeoGeoPage;

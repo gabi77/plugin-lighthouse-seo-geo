@@ -2,7 +2,7 @@
 
 Lighthouse 13.6.0 reste propriétaire de l'inventaire des outils enregistrés, de la couverture des formulaires et de la validité des schémas. Le plugin ne réimplémente pas ces audits.
 
-Le premier complément compare les annotations déclaratives des formulaires dans le HTML initial (`toolname`, `tooldescription`) avec l'artefact natif `Inputs.forms` de la même navigation. Il figure dans `audit.findings.json`, clé `webMcpObservation`, hors des scores et des compteurs d'audits.
+Le premier complément compare les annotations déclaratives des formulaires dans le HTML initial (`toolname`, `tooldescription`) avec l'artefact natif `Inputs.forms` de la même navigation. Il figure dans `audit.findings.json`, clé `webMcpObservation`, hors des scores et des compteurs d'audits. Un encart HTML bilingue est également ajouté à la fin de `audit.report.html`.
 
 - `initial-only` : nom observé seulement dans le HTML initial.
 - `rendered-only` : nom observé seulement dans les formulaires collectés.
@@ -16,3 +16,7 @@ Les différences ne prouvent ni un défaut de WebMCP ni une cause JavaScript ; l
 Bornes : 5 millions de caractères HTML, 100 000 nœuds, 100 déclarations par collection, 256 caractères par nom et 4 096 par description. Les annotations incomplètes relèvent des contrôles natifs. Les modèles HTML inertes ne sont pas parcourus.
 
 Références : [WebMCP Chrome](https://developer.chrome.com/docs/modern-web-guidance/guides/webmcp/webmcp), [inventaire natif](https://developer.chrome.com/docs/lighthouse/agentic-browsing/registered-webmcp-tools), [validité native](https://developer.chrome.com/docs/lighthouse/agentic-browsing/webmcp-schema-validity).
+
+## Contexte d’exposition
+
+Le champ `exposureContext` indique le nombre de frames distinctes observées dans `WebMCP.tools` et les outils dont la frame n’est pas identifiée. Une frame distincte ne prouve pas une origine distincte ni un problème d’autorisation. Les annotations de sécurité ne figurent pas dans l’artefact Lighthouse 13.6.0 : elles restent explicitement non collectées. Au-delà de 1 000 outils, le contexte reste non vérifié.

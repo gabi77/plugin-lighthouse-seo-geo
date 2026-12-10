@@ -53,11 +53,27 @@ const renderedDeclarations = forms => {
   return {declarations};
 };
 
+// Frame identifiers are opaque: do not infer origins or authorization from them.
+export function webMcpExposureContext(artifact) {
+  const unknown = {status:'unverified', frameCount:null, toolsWithUnknownFrame:null, securityAnnotations:'not-collected'};
+  if(artifact?.isSupported!==true || !Array.isArray(artifact.tools))return unknown;
+  if(artifact.tools.length>1000)return {...unknown,reason:'tool-collection-limit'};
+  const frames=new Set();
+  let missing=0;
+  for(const tool of artifact.tools){
+    if(typeof tool?.frameId==='string' && tool.frameId.trim())frames.add(tool.frameId);
+    else missing++;
+  }
+  return {...unknown,status:missing?'partial':artifact.tools.length?'observed':'not-applicable',
+    frameCount:frames.size,toolsWithUnknownFrame:missing};
+}
+
 export function webMcpDeclarationDrift(artifacts={}) {
   const support=artifacts?.WebMCP?.isSupported;
   const report={schemaVersion:1,scope:'initial-html-vs-lighthouse-inputs',status:'unverified',
     browserWebMcpSupported:typeof support==='boolean'?support:null,
-    toolExecutionPerformed:false,changes:[],ambiguousNames:0};
+    toolExecutionPerformed:false,changes:[],ambiguousNames:0,
+    exposureContext:webMcpExposureContext(artifacts?.WebMCP)};
   const initial=initialDeclarations(artifacts?.MainDocumentContent);
   const rendered=renderedDeclarations(artifacts?.Inputs?.forms);
   if(initial.reason || rendered.reason)return {...report,reasons:[initial.reason,rendered.reason].filter(Boolean)};
