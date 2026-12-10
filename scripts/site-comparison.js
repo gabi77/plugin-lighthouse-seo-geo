@@ -1,5 +1,5 @@
 export function compareSite(previous, current) {
-  if (previous?.startUrl !== current.startUrl || !Array.isArray(previous.assessments))
+  if (!previous || !current || previous.startUrl !== current.startUrl || !Array.isArray(previous.assessments) || !Array.isArray(current.assessments) || previous.assessments.some(p=>!p || typeof p.url!=='string') || current.assessments.some(p=>!p || typeof p.url!=='string'))
     throw new Error('Baseline requires a 0.4+ audit.site.json with the same start URL.');
   const before = new Map(previous.assessments.map(p => [p.url,p]));
   const now = new Map(current.assessments.map(p => [p.url,p]));
@@ -13,8 +13,8 @@ export function compareSite(previous, current) {
     }
   }
   // Compare only successful HTML observations for metadata; legacy reports may lack them.
-  const oldPages=new Map((Array.isArray(previous.pages)?previous.pages:[]).map(p=>[p.url,p]));
-  const newPages=new Map((Array.isArray(current.pages)?current.pages:[]).map(p=>[p.url,p]));
+  const oldPages=new Map((Array.isArray(previous.pages)?previous.pages:[]).filter(p=>p&&typeof p.url==='string').map(p=>[p.url,p]));
+  const newPages=new Map((Array.isArray(current.pages)?current.pages:[]).filter(p=>p&&typeof p.url==='string').map(p=>[p.url,p]));
   const metadataUnverified=[];
   const normalized=(key,value)=>key==='hreflang'?Array.isArray(value)?[...new Set(value.map(x=>JSON.stringify([String(x.language).trim().toLowerCase(),x.url])))].sort():null:value;
   for(const url of new Set([...oldPages.keys(),...newPages.keys()])){
