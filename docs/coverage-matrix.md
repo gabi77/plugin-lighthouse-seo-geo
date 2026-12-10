@@ -1,6 +1,6 @@
 # Matrice de couverture des audits personnalisés
 
-Revue pour Lighthouse 13.6.0. Les identifiants natifs sont des références associées, pas des équivalences intégrales. Les contrôles Basic sont aussi exécutés en Advanced ; aucun résultat natif n’est recopié comme audit personnalisé. La clé de concept sert de garde-fou, pas de détecteur sémantique.
+Revue pour Lighthouse 13.8.0. Les identifiants natifs sont des références associées, pas des équivalences intégrales. Les contrôles Basic sont aussi exécutés en Advanced ; aucun résultat natif n’est recopié comme audit personnalisé. La clé de concept sert de garde-fou, pas de détecteur sémantique.
 
 | Audit | Catégorie | Mode | Poids | Concept | Références natives | Périmètre |
 |---|---|---|---:|---|---|---|
