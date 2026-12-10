@@ -52,9 +52,12 @@ try {
       chromeFlags: process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
     assert.ok(lhr.categories['lighthouse-plugin-seo-advanced']);
     assert.ok(lhr.categories['lighthouse-plugin-geo-audit']);
+    assert.ok(lhr.categories['lighthouse-plugin-aeo-audit']);
+    assert.ok(lhr.categories['lighthouse-plugin-aeo-audit'].auditRefs.every(r=>r.weight===0));
+    for (const id of ['aeo-question-sections','aeo-faq-consistency','aeo-qa-consistency']) assert.ok(lhr.audits[id]);
     assert.equal(lhr.categories['lighthouse-plugin-geo-audit'].score, 1);
-    const custom = Object.values(lhr.audits).filter(a => /^(seo-|geo-|perf-)/.test(a.id));
-    assert.equal(custom.length, basicMode ? 28 : 37);
+    const custom = Object.values(lhr.audits).filter(a => /^(seo-|geo-|aeo-|perf-)/.test(a.id));
+    assert.equal(custom.length, basicMode ? 31 : 40);
     assert.ok(lhr.categories['agentic-browsing']);
     assert.ok(lhr.categories.accessibility);
     for (const id of ['webmcp-registered-tools', 'webmcp-form-coverage', 'webmcp-schema-validity', 'llms-txt', 'ard-schema']) assert.ok(lhr.audits[id], id);

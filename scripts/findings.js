@@ -13,7 +13,7 @@ const nativeAudits = {
 };
 export function findingsReport(lhr) {
   const english = !String(lhr.configSettings?.locale || 'fr').startsWith('fr');
-  const audits = Object.values(lhr.audits).filter(a => /^(seo-|geo-|perf-)/.test(a.id));
+  const audits = Object.values(lhr.audits).filter(a => /^(seo-|geo-|aeo-|perf-)/.test(a.id));
   const status = a => {
     if (a.scoreDisplayMode === 'error') return 'erreur-execution';
     if (a.scoreDisplayMode === 'notApplicable') return 'non-applicable';
@@ -59,6 +59,7 @@ export function findingsReport(lhr) {
     scope: english ? 'Public indexable page; initial HTML, HTTP and additional collection when enabled. No guarantee of ranking, indexing or AI citation.' : 'Page publique indexable ; HTML initial, HTTP et collecte complémentaire si activée. Aucune garantie de classement, d’indexation ou de citation IA.',
     coverage: results.reduce((counts, a) => ({...counts, [a.status]: (counts[a.status] || 0) + 1}), {}),
     geoCoverage,
+    aeoCoverage: summarizeGeo(Object.keys(coverageRegistry).filter(id=>coverageRegistry[id].owner==='aeo')),
     reviewedLighthouseVersion,
     nativeVersionMatchesReview: lhr.lighthouseVersion === reviewedLighthouseVersion,
     // References only: native results remain in audit.report.json, outside custom coverage.

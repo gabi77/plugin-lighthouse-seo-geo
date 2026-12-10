@@ -8,6 +8,8 @@ import {seoRules, geoRules} from '../packages/core/rules.js';
 import {seoRules as enSeo, geoRules as enGeo} from '../packages/core/en/rules.js';
 import seo from '../packages/seo/plugin.js';
 import geo from '../packages/geo/plugin.js';
+import aeo from '../packages/aeo/plugin.js';
+import {aeoDefinitions} from '../packages/core/aeo-audits.js';
 import advanced from '../config/advanced.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -26,10 +28,10 @@ test('native version and category membership/weights require explicit review on 
 
 test('coverage registry is exhaustive, uniquely owned and consistent with both configurations', () => {
   const basic = [...seo.category.auditRefs.map(ref => ({...ref, owner:'seo'})),
-    ...geo.category.auditRefs.map(ref => ({...ref, owner:'geo'}))];
+    ...geo.category.auditRefs.map(ref => ({...ref, owner:'geo'})), ...aeo.category.auditRefs.map(ref=>({...ref,owner:'aeo'}))];
   const advancedRefs = Object.entries(advanced.categories).flatMap(([category,config]) =>
     config.auditRefs.map(ref=>({...ref, owner:Object.keys(categoryOwners).find(key=>categoryOwners[key]===category)})));
-  assert.equal(ids.length,37);
+  assert.equal(ids.length,40);
   assert.deepEqual(advancedRefs.map(a=>a.id).sort(),ids);
   assert.deepEqual(basic.map(a=>a.id).sort(),ids.filter(id=>coverageRegistry[id].mode==='basic'));
   assert.equal(new Set(Object.values(coverageRegistry).map(p=>p.concept)).size,ids.length);
@@ -43,10 +45,11 @@ test('coverage registry is exhaustive, uniquely owned and consistent with both c
     assert.ok(policy.scope.fr && policy.scope.en && policy.concept,ref.id);
   }
   for(const rules of [[...seoRules,...geoRules],[...enSeo,...enGeo]]) {
-    assert.deepEqual(activeRules(rules).map(r=>r.id).sort(),basic.map(a=>a.id).sort());
+    assert.deepEqual(activeRules(rules).map(r=>r.id).sort(),basic.filter(a=>a.owner!=='aeo').map(a=>a.id).sort());
     for (const rule of activeRules(rules)) assert.equal(categoryWeight(rule),coverageRegistry[rule.id].weight,rule.id);
     for (const id of Object.keys(retiredAudits)) assert.ok(rules.some(r=>r.id===id),id);
   }
+  assert.deepEqual(aeoDefinitions.map(d=>d.id).sort(),basic.filter(a=>a.owner==='aeo').map(a=>a.id).sort());
   for(const [id,natives] of Object.entries(nativeScoreOwners)) {
     assert.equal(coverageRegistry[id].weight,0,id);
     for(const nativeId of natives) assert.ok(coverageRegistry[id].native.includes(nativeId),id);
