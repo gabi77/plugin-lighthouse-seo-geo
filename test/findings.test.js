@@ -30,7 +30,7 @@ test('native agentic references never enter custom findings or coverage', () => 
 });
 
 test('coverage policy exposes reviewed ownership, localized scope and actual native version match', () => {
-  const report = findingsReport({lighthouseVersion:'13.6.0',configSettings:{locale:'en'},audits:{
+  const report = findingsReport({lighthouseVersion:'13.8.0',configSettings:{locale:'en'},audits:{
     'seo-canonical-http-consistency': {id:'seo-canonical-http-consistency', scoreDisplayMode:'binary',score:0},
     canonical:{id:'canonical',scoreDisplayMode:'binary',score:0},
     'seo-unknown':{id:'seo-unknown',scoreDisplayMode:'informative',score:null}
@@ -45,7 +45,7 @@ test('coverage policy exposes reviewed ownership, localized scope and actual nat
 });
 
 test('AEO findings are separately attributed without native score duplication',()=>{
- const report=findingsReport({lighthouseVersion:'13.6.0',audits:{
+ const report=findingsReport({lighthouseVersion:'13.8.0',audits:{
    'aeo-faq-consistency':{id:'aeo-faq-consistency',scoreDisplayMode:'informative',score:null}
  }});
  assert.equal(report.audits.length,1);
