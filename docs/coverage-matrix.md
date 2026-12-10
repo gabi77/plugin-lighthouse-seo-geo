@@ -24,7 +24,7 @@ Revue pour Lighthouse 13.6.0. Les identifiants natifs sont des références asso
 | `seo-article-recommendations` | seo | basic | 0 | `article-recommended-fields` | — | Propriétés éditoriales recommandées pour Article. |
 | `geo-snippet-eligibility` | geo | basic | 1 | `google-snippet-block` | — | Interdiction totale des extraits Google, non prédictive. |
 | `geo-snippet-controls` | geo | basic | 0 | `snippet-policy-inventory` | — | Inventaire par agent et data-nosnippet, sans seconde note. |
-| `geo-identity-signals` | geo | basic | 0 | `identity-entities` | — | Entités d'identité et identifiants. |
+| `geo-identity-signals` | geo | basic | 0 | `identity-entities` | — | Identités, sameAs et références communes personne/organisation. |
 | `geo-entity-linking` | geo | basic | 0 | `entity-local-relations` | — | Relations locales et provenance déclarée en JSON-LD et HTML. |
 | `geo-author-publisher-consistency` | geo | basic | 0 | `editorial-authorship` | — | Auteurs et éditeurs des contenus éditoriaux. |
 | `geo-date-signals` | geo | basic | 0 | `editorial-date-consistency` | — | Syntaxe et ordre des dates éditoriales déclarées. |
