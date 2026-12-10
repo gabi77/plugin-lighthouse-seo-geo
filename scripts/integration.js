@@ -57,7 +57,7 @@ try {
     for (const id of ['aeo-question-sections','aeo-faq-consistency','aeo-qa-consistency']) assert.ok(lhr.audits[id]);
     assert.equal(lhr.categories['lighthouse-plugin-geo-audit'].score, 1);
     const custom = Object.values(lhr.audits).filter(a => /^(seo-|geo-|aeo-|perf-)/.test(a.id));
-    assert.equal(custom.length, basicMode ? 31 : 40);
+    assert.equal(custom.length, basicMode ? 35 : 40);
     assert.ok(lhr.categories['agentic-browsing']);
     assert.ok(lhr.categories.accessibility);
     for (const id of ['webmcp-registered-tools', 'webmcp-form-coverage', 'webmcp-schema-validity', 'llms-txt', 'ard-schema']) assert.ok(lhr.audits[id], id);
@@ -79,15 +79,15 @@ try {
     assert.equal(lhr.audits['seo-title-details'].details.headings[0].label, language === 'fr' ? 'Priorité' : 'Priority');
     assert.equal(lhr.categories['lighthouse-plugin-seo-advanced'].title, language === 'fr' ? 'SEO avancé' : 'Advanced SEO');
     assert.equal(normalized.language, language);
-    if (!basicMode) {
+    {
       assert.equal(lhr.audits['geo-llms-file'].scoreDisplayMode, 'informative');
       assert.match(lhr.audits['geo-llms-file'].details.items[0].observation, language === 'fr' ? /facultatif/ : /optional/);
-      assert.ok(lhr.audits['seo-sitemap-files'].details.items.some(i => i.observation.includes('urlset')));
+      if (!basicMode) assert.ok(lhr.audits['seo-sitemap-files'].details.items.some(i => i.observation.includes('urlset')));
       const rows = lhr.audits['geo-robots-access'].details.items;
       assert.match(rows.find(r => r.element.includes('OAI-SearchBot')).observation, language === 'fr' ? /Autorisé/ : /Allowed/);
       assert.match(rows.find(r => r.element.includes('GPTBot')).observation, language === 'fr' ? /Interdit/ : /Disallowed/);
-      if (page === 'bad') assert.match(lhr.audits['geo-rendered-content'].details.items[1].observation, /contenu essentiel/);
-      assert.ok(lhr.audits['seo-rendered-metadata-drift'].details.items.length >= 6);
+      if (!basicMode && page === 'bad') assert.match(lhr.audits['geo-rendered-content'].details.items[1].observation, /contenu essentiel/);
+      if (!basicMode) assert.ok(lhr.audits['seo-rendered-metadata-drift'].details.items.length >= 6);
       assert.ok(lhr.audits['geo-google-access-summary'].details.items.some(i => i.priority === (language === 'fr' ? 'Non vérifié' : 'Unverified')));
     }
     console.log(`OK : ${page}, ${basicMode ? 'plugins seuls' : 'collecte avancée'}, ${custom.length} audits`);
