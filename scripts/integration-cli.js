@@ -31,11 +31,15 @@ try {
     assert.equal(report.feedDiscovery.networkChecked,false);
     assert.equal(report.feedDiscovery.status,'discovered');
     if(mode==='advanced'){
+      assert.equal(report.advancedEvidence.schemaVersion,1);
+      assert.ok(['compared','partial'].includes(report.advancedEvidence.status));
+      assert.equal(report.advancedEvidence.agentProfiles,undefined);
       assert.equal(report.feedInspection.status,'completed');
       assert.equal(report.feedInspection.results[0].inspection.entries,1);
       assert.equal(feedRequests-beforeFeedRequests,1);
     }else{
       assert.equal(report.feedInspection,undefined);
+      assert.equal(report.advancedEvidence,undefined);
       assert.equal(feedRequests-beforeFeedRequests,0);
     }
     assert.ok(['discovered','not-declared','partial','unverified'].includes(report.feedDiscovery.status));
@@ -45,6 +49,7 @@ try {
     assert.ok(reportHtml.includes('<html'));
     assert.ok(reportHtml.includes('id="webmcp-observation-panel"'));
     assert.ok(reportHtml.includes('id="feed-observation-panel"'));
+    assert.equal(reportHtml.includes('id="advanced-evidence-panel"'),mode==='advanced');
     assert.ok(reportHtml.includes(language==='fr'?'WebMCP — observation complémentaire':'WebMCP — complementary observation'));
     assert.equal(report.webMcpObservation.exposureContext.securityAnnotations,'not-collected');
     if (crawl) {
