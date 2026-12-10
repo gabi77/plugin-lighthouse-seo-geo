@@ -26,7 +26,11 @@ try {
     assert.equal(report.webMcpObservation.schemaVersion,1);
     assert.equal(report.webMcpObservation.toolExecutionPerformed,false);
     assert.ok(['compared','not-applicable','partial','unverified'].includes(report.webMcpObservation.status));
-    assert.ok((await readFile(join(directory,mode,'audit.report.html'),'utf8')).includes('<html'));
+    const reportHtml=await readFile(join(directory,mode,'audit.report.html'),'utf8');
+    assert.ok(reportHtml.includes('<html'));
+    assert.ok(reportHtml.includes('id="webmcp-observation-panel"'));
+    assert.ok(reportHtml.includes(language==='fr'?'WebMCP — observation complémentaire':'WebMCP — complementary observation'));
+    assert.equal(report.webMcpObservation.exposureContext.securityAnnotations,'not-collected');
     if (crawl) {
       const site=JSON.parse(await readFile(join(directory,mode,'audit.site.json'),'utf8'));
       const summary = await readFile(join(directory, mode, 'audit.site.html'), 'utf8');
