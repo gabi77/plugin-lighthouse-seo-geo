@@ -1,0 +1,28 @@
+# Politique de couverture — Lighthouse 13.6.0
+
+Le plugin complète Lighthouse. Les catégories SEO, Accessibility et Agentic Browsing sont natives et actives dans les deux modes. Performance reste native en Advanced. Aucun outil WebMCP n'est exécuté par le plugin.
+
+## Audits retirés du rapport courant
+
+| Ancien identifiant | Contrôles natifs / remplacement |
+|---|---|
+| `seo-language-details` | `html-has-lang`, `html-lang-valid` |
+| `seo-link-details` | `link-text`, `crawlable-anchors`, `link-name` |
+| `seo-image-alternatives` | `image-alt` |
+| `seo-anchor-specificity` | `link-text` |
+| `geo-agentic-readiness` | `agent-accessibility-tree`, `button-name`, `label`, `select-name` |
+| `geo-indexability` | `is-crawlable`, `seo-indexability-details` |
+
+Les définitions historiques sont conservées dans le moteur, mais ne sont plus enregistrées dans le rapport. Les anciens JSON restent lisibles. Un identifiant retiré ne doit pas être recyclé.
+
+## Notation
+
+Les diagnostics suivants restent visibles pour leurs preuves détaillées, mais ne participent plus au score personnalisé : `seo-canonical-details`, `seo-canonical-placement`, `seo-indexability-details`, `seo-hreflang-details`. Le score Lighthouse natif reste intact. Les anciens et nouveaux scores SEO avancés ne sont donc pas directement comparables.
+
+Les audits natifs WebMCP inventorient les outils, évaluent la couverture des formulaires et valident les schémas. Le plugin ne les recrée pas. Leur disponibilité dépend du navigateur. Les diagnostics llms.txt et multimodaux existants feront l'objet d'une revue plus fine : aucune promesse de déduplication sémantique complète à ce stade.
+
+## Évolution
+
+Le registre de couverture et les tests vérifient les retraits, l'existence des audits natifs associés et la priorité des poids natifs. Une revue manuelle des implémentations est nécessaire à chaque mise à jour de Lighthouse : un test d'identifiants ne détecte pas tous les doublons fonctionnels.
+
+Référence : [configuration native Lighthouse 13.6.0](https://github.com/GoogleChrome/lighthouse/blob/v13.6.0/core/config/default-config.js). [English](audit-coverage.en.md)
