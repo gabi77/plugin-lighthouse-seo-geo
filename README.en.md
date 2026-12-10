@@ -2,7 +2,7 @@
 
 [Français](README.md) · **English**
 
-[![Version](https://img.shields.io/badge/version-0.9.0-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#install-and-run-your-first-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#install-and-run-your-first-audit)
 [![Audits](https://img.shields.io/badge/audits-40%20Advanced%20%7C%2031%20Basic-7b61ff)](#choose-a-mode)
@@ -25,7 +25,7 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang en --output reports/first
 ```
 
-Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mode on one page and requires no previous report. To install a specific published version, add `--branch v0.9.0` to the clone command once it appears in the [tag list](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Install the package from the Git repository.
+Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mode on one page and requires no previous report. To install a specific published version, add `--branch v0.10.0` to the clone command once it appears in the [tag list](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Install the package from the Git repository.
 
 ## Choose a mode
 
@@ -160,3 +160,5 @@ Once tests pass on `main`, GitHub Actions creates the annotated `vX.Y.Z` tag cor
 [Complete custom audit coverage matrix](docs/coverage-matrix.en.md) — reviewed native references, scope, owners and weights.
 
 [AEO methodology and limitations](docs/aeo.en.md).
+
+GEO provenance (JSON-LD and HTML), identity and date diagnostics remain informational: they do not verify remote sources, identity reliability or citations by AI engines.
