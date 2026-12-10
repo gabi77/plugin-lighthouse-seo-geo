@@ -236,6 +236,9 @@ export async function crawlSite(startUrl, {
     const fetched = await fetchPage(item.url, origin, fetcher, effective);
     const page = {...item, ...fetched};
     if (fetched.state === 'ok') Object.assign(page, inspectPage(fetched, origin, effective));
+    // Keep extracted evidence, not the complete HTML and headers of every crawled page.
+    delete page.html;
+    delete page.headers;
     pages.push(page);
 
     if (fetched.state === 'ok' && item.depth < maxDepth) {
