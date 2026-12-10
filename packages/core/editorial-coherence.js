@@ -42,7 +42,7 @@ const overlap=(a,b)=>a.some(x=>b.includes(x));
 const disjoint=(a,b)=>a.length&&b.length&&!overlap(a,b);
 export function compareEditorialEntities(pages){
   const groups=new Map();
-  const coverage={pagesObserved:0,pagesPartial:0,unsupportedContextRecords:0,repeatedIdentifiers:0};
+  const coverage={pagesObserved:0,pagesPartial:0,unsupportedContextRecords:0,repeatedIdentifiers:0,pairComparisons:0,comparisonLimited:false};
   for(const page of pages){
     if(page.state!=='ok')continue;
     coverage.pagesObserved++;
@@ -61,11 +61,13 @@ export function compareEditorialEntities(pages){
     const names=distinct(occurrences.map(o=>o.name).filter(Boolean));
     const typeSets=distinct(occurrences.map(o=>o.types.join('|')).filter(Boolean));
     const reasons=new Set();
-    for(let i=0;i<occurrences.length;i++)for(let j=i+1;j<occurrences.length;j++){
+    pairs: for(let i=0;i<occurrences.length;i++)for(let j=i+1;j<occurrences.length;j++){
+      if(coverage.pairComparisons>=20000){coverage.comparisonLimited=true;break pairs;}
+      coverage.pairComparisons++;
       const a=occurrences[i],b=occurrences[j];
       if(a.url===b.url)continue;
       if(a.name&&b.name&&a.name!==b.name)reasons.add('name-difference');
-      if(disjoint(a.types,b.types))reasons.add('disjoint-type-declarations');
+      if(disjoint(a.types,b.types)&&!(a.types.some(t=>t==='Organization'||t==='LocalBusiness')&&b.types.some(t=>t==='Organization'||t==='LocalBusiness')))reasons.add('disjoint-type-declarations');
       const aPerson=a.types.includes('Person'),bPerson=b.types.includes('Person');
       const aOrg=a.types.some(t=>['Organization','LocalBusiness'].includes(t)),bOrg=b.types.some(t=>['Organization','LocalBusiness'].includes(t));
       if((aPerson&&bOrg)||(bPerson&&aOrg))reasons.add('person-organization-reference');
