@@ -1,5 +1,6 @@
 // Optional, explicitly identified public diagnostic requests. No credentials, retries or redirects.
 import {robotDecisions} from './robots.js';
+import robotsParser from 'robots-parser';
 import {userAgent} from './user-agent.js';
 import {documentModel,clean,text} from './document.js';
 const PROFILES=['Googlebot','bingbot','OAI-SearchBot','Claude-SearchBot','PerplexityBot'];
@@ -35,6 +36,8 @@ export async function inspectAgentProfiles(pageUrl,robots,{fetcher=fetch,limits=
   const page=safe(pageUrl);if(!page||!robots||!['ok','absent'].includes(robots.state))return report;
   // Do not send profile tests when policy denies or is unknown; do not retry any block.
   const decisions=robotDecisions(robots,page.href);
+  const ownPolicy=robotsParser(new URL('/robots.txt',page.href).href,robots.body||'');
+  if(ownPolicy.isAllowed(page.href,'LighthouseSeoGeoAudit')!==true)return {...report,reason:'diagnostic-policy-not-allowed'};
   const budget=AbortSignal.timeout(limits.budgetMs);
   const run=async profile=>{report.requests++;return observe(page.href,profile,fetcher,AbortSignal.any([budget,AbortSignal.timeout(limits.requestMs)]),limits);};
   report.baseline=await run(null);
@@ -46,7 +49,11 @@ export async function inspectAgentProfiles(pageUrl,robots,{fetcher=fetch,limits=
     const observation=await run(token);
     const differences=observation.kind==='html-observed'?['title','mainCharacters','canonical'].filter(k=>JSON.stringify(observation[k])!==JSON.stringify(report.baseline[k])):[];
     report.rows.push({profile:token,allowed,...observation,differences});
-    if([401,403,429,503].includes(observation.status)){report.status='partial';return report;}
+    if([401,403,429,503].includes(observation.status)){
+      const remaining=PROFILES.slice(0,limits.profiles).slice(report.rows.length);
+      for(const profile of remaining)report.rows.push({profile,allowed:decisions.find(x=>x.agent===profile)?.allowed??null,kind:'stopped-after-protection'});
+      report.status='partial';return report;
+    }
   }
   report.status=report.rows.every(x=>x.kind==='html-observed'||x.kind==='policy-not-tested')?'completed':'partial';
   return report;
