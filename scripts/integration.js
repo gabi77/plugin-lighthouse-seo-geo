@@ -51,7 +51,10 @@ try {
     assert.ok(lhr.categories['lighthouse-plugin-geo-audit']);
     assert.equal(lhr.categories['lighthouse-plugin-geo-audit'].score, 1);
     const custom = Object.values(lhr.audits).filter(a => /^(seo-|geo-|perf-)/.test(a.id));
-    assert.equal(custom.length, basicMode ? 34 : 43);
+    assert.equal(custom.length, basicMode ? 28 : 37);
+    assert.ok(lhr.categories['agentic-browsing']);
+    assert.ok(lhr.categories.accessibility);
+    for (const id of ['webmcp-registered-tools', 'webmcp-form-coverage', 'webmcp-schema-validity', 'llms-txt', 'ard-schema']) assert.ok(lhr.audits[id], id);
     const normalized = JSON.parse(await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.findings.json`, 'utf8'));
     assert.equal(normalized.audits.length, custom.length);
     const executionErrors = normalized.audits.filter(a => a.status === 'erreur-execution');
