@@ -27,15 +27,21 @@ test('Canonical: base URL, external canonical, invalid scheme and fragment', () 
   assert.equal(run('seo-canonical-details', '<link rel="canonical" href="/a#b">').score, 0);
   assert.equal(run('seo-canonical-details', '').scoreDisplayMode, 'informative');
 });
-test('Indexability: most restrictive wins, none alias, robot-scoped headers', () => {
+test('Indexability: only Googlebot-specific evidence, no duplicate native score', () => {
   const response = {statusCode: 200, responseHeaders: [{name: 'X-Robots-Tag', value: 'noindex'}]};
-  assert.equal(run('seo-indexability-details', '<meta name="robots" content="index,follow">', {response}).score, 0);
-  assert.equal(run('seo-indexability-details', '<meta name="googlebot" content="none">', {response: {statusCode: 200}}).score, 0);
+  const generic = run('seo-indexability-details', '<meta name="robots" content="index,follow">', {response});
+  assert.equal(generic.score, null);
+  assert.equal(generic.notApplicable, true);
+  const scoped = run('seo-indexability-details', '<meta name="googlebot" content="none">', {response});
+  assert.equal(scoped.score, null);
+  assert.equal(scoped.notApplicable, undefined);
+  assert.ok(scoped.items.some(i => i.element.includes('[googlebot]') && i.priority === 'À vérifier'));
+  assert.ok(scoped.items.some(i => i.element.includes('[*]') && i.priority === 'À vérifier'));
   response.responseHeaders[0].value = 'GPTBot: noindex, nofollow';
-  assert.equal(run('seo-indexability-details', '', {response}).score, 1);
-  assert.equal(directives(model(''), response.responseHeaders)[1].agent, 'gptbot');
-  response.responseHeaders[0].value = 'max-snippet: 0, noindex';
-  assert.equal(run('seo-indexability-details', '', {response}).score, 0);
+  assert.equal(run('seo-indexability-details', '', {response}).notApplicable, true);
+  assert.equal(directives(model(''), response.responseHeaders)[0].agent, 'gptbot');
+  response.responseHeaders[0].value = 'Googlebot: max-snippet: 0, noindex';
+  assert.ok(run('seo-indexability-details', '', {response}).items.some(i=>i.priority==='À vérifier'));
   assert.equal(run('seo-indexability-details', '').displayValue, 'Non vérifié');
 });
 test('Hreflang: optional, absolute URL, duplicate languages, x-default', () => {
@@ -90,7 +96,9 @@ test('GEO dates flag invalid order without becoming a scored ranking claim', () 
 
 test('GEO multimodal, main-content and agentic diagnostics remain contextual', () => {
   const html='<main><h1>Guide</h1><img src="/a.jpg"><button></button><div onclick="go()">Action</div></main>';
-  assert.ok(run('geo-multimodal-readiness',html).items.some(i=>i.priority==='À vérifier'));
+  assert.ok(run('geo-multimodal-readiness',html).items.every(i=>i.priority!=='À vérifier'));
+  assert.ok(run('geo-multimodal-readiness','<img>').items.some(i=>i.priority==='À vérifier'));
+  assert.ok(run('geo-multimodal-readiness',html).items.every(i=>!i.observation.includes('alt absent')));
   assert.equal(run('geo-main-content-readiness',html).score,null);
   const agentic=run('geo-agentic-readiness',html);
   assert.ok(agentic.items.filter(i=>i.priority==='À vérifier').length>=2);

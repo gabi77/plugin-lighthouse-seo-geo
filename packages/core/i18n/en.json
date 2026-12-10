@@ -519,5 +519,13 @@
   "fichiers connus": "files known",
   "L’absence dans les fichiers lus ne prouve pas l’absence dans tous les sitemaps et n’empêche pas à elle seule l’indexation. ": "Absence from the files read does not prove absence from all sitemaps and does not, by itself, prevent indexing. ",
   "Un fichier lu en partie (limite Google atteinte) laisse la question ouverte.": "A partially read file (Google limit reached) leaves the question open.",
-  " ; ": "; "
+  " ; ": "; ",
+  "Directives d’indexation propres à Googlebot": "Googlebot-specific indexing directives",
+  "Diagnostic complémentaire : déclarations Googlebot explicites et restrictions génériques combinées. Le statut HTTP et le verdict global relèvent des audits natifs Lighthouse. Ne prouve pas l’indexation.": "Complementary diagnostic: explicit Googlebot declarations and combined generic restrictions. HTTP status and the overall verdict belong to native Lighthouse audits. Does not prove indexing.",
+  "Vérifier la politique Googlebot attendue ; les directives restrictives priment.": "Check the intended Googlebot policy; restrictive directives take precedence.",
+  "Aucune déclaration Googlebot spécifique dans le périmètre analysé ; consulter is-crawlable.": "No Googlebot-specific declaration in the analyzed scope; see is-crawlable.",
+  "Sources des médias et entités multimédias": "Media sources and multimedia entities",
+  "Diagnostic du HTML initial : sources déclarées et entités ImageObject/VideoObject. Les alternatives textuelles relèvent de Lighthouse Accessibility. Aucun quota de médias ni contrôle de disponibilité réseau.": "Initial HTML diagnostic: declared sources and ImageObject/VideoObject entities. Text alternatives belong to Lighthouse Accessibility. No media quota or network availability check.",
+  " image(s) — sans src/srcset initial : ": " image(s) — without initial src/srcset: ",
+  "Vérifier les sources initiales et le chargement différé ; ce contrôle ne prouve pas qu’une image est indisponible.": "Check initial sources and lazy loading; this check does not prove that an image is unavailable."
 }

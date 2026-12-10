@@ -36,11 +36,11 @@ Checks the local HTML declaration. The target and HTTP canonicals are not checke
 
 ## seo-indexability-details
 
-**No local Googlebot indexing obstacle detected**
+**Googlebot-specific indexing directives**
 
-Profile: public page intended for Google. Examines HTTP status and generic/Googlebot directives. Does not prove crawling or indexing.
+Complementary diagnostic: explicit Googlebot declarations and combined generic restrictions. HTTP status and the overall verdict belong to native Lighthouse audits. Does not prove indexing.
 
-- Treatment: diagnostic excluded from category score; native scoring takes precedence.
+- Treatment: informational or manual; excluded from score.
 - Scope: initial HTML and observed HTTP response.
 - [Official documentation](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag).
 
@@ -246,9 +246,9 @@ Checks the syntax and ordering of datePublished/dateModified when these properti
 
 ## geo-multimodal-readiness
 
-**Technically usable image and video content**
+**Media sources and multimedia entities**
 
-Diagnostic of visible media and ImageObject/VideoObject entities. Google recommends relevant images and videos for search experiences without requiring a quota.
+Initial HTML diagnostic: declared sources and ImageObject/VideoObject entities. Text alternatives belong to Lighthouse Accessibility. No media quota or network availability check.
 
 - Treatment: informational or manual; excluded from score.
 - Scope: initial HTML.

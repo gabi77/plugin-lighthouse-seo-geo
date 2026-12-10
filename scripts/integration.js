@@ -64,7 +64,8 @@ try {
     assert.equal(executionErrors.length, 0, executionErrors.map(a => `${a.id}: ${a.error || 'unknown error'}`).join('\n'));
     for (const audit of custom) assert.notEqual(audit.scoreDisplayMode, 'error', `${audit.id}: ${audit.errorMessage}`);
     assert.equal(lhr.audits['seo-title-details'].score, page === 'good' ? 1 : null);
-    assert.equal(lhr.audits['seo-indexability-details'].score, page === 'good' ? 1 : 0);
+    assert.equal(lhr.audits['seo-indexability-details'].score, null);
+    if (page === 'bad') assert.equal(lhr.audits['is-crawlable'].score, 0);
     assert.equal(lhr.audits['seo-jsonld-syntax'].score, page === 'good' ? 1 : 0);
     const evidence = lhr.audits['seo-title-details'].details.items[0];
     assert.ok(evidence.priorityLabel.includes(evidence.priority));

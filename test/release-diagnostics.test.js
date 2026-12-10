@@ -8,13 +8,13 @@ import {nativeLlmsFile} from '../packages/core/site-files.js';
 import Drift from '../gatherers/metadata-drift-implementation.js';
 
 const url = 'https://example.org/';
-test('only the document head title counts and a single noindex has one scored owner', () => {
+test('only the document head title counts and a generic noindex has no custom scored owner', () => {
   const m = documentModel('<title>Page</title><meta name="robots" content="noindex"><svg><title>Menu</title></svg>', url);
   const ctx = {response:{statusCode:200,responseHeaders:[]}};
   assert.equal(m.titles.length, 1);
   assert.equal(seoRules.find(r=>r.id==='seo-title-details').run(m,ctx).score, 1);
   const failures = [...seoRules,...geoRules].filter(r=>r.weight && r.run(m,ctx).score===0);
-  assert.deepEqual(failures.map(r=>r.id), ['seo-indexability-details']);
+  assert.deepEqual(failures.map(r=>r.id), []); // Generic noindex is owned by native Lighthouse.
 });
 
 test('shared native file treats blocked, absent and HTML responses separately', () => {

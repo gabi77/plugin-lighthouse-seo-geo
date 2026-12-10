@@ -63,17 +63,17 @@ export const seoRules = [
       return result(links.map(l => row(location(l.node), `${l.href || "(empty)"} → ${m.resolve(l.href) || "Invalid URL"}`,
         "Keep a single HTTP(S) canonical without a fragment; check its target.")), valid ? 1 : 0);
     }, 2),
-  definition('seo-indexability-details', "No local Googlebot indexing obstacle detected", "The response presents an obstacle to Googlebot indexing",
-    "Profile: public page intended for Google. Examines HTTP status and generic/Googlebot directives. Does not prove crawling or indexing.", sources.robots, (m, context) => {
+  definition('seo-indexability-details', "Googlebot-specific indexing directives", undefined,
+    "Complementary diagnostic: explicit Googlebot declarations and combined generic restrictions. HTTP status and the overall verdict belong to native Lighthouse audits. Does not prove indexing.", sources.robots, (m, context) => {
       if (!context.response) return missing("Main HTTP response not found.");
-      const dirs = directives(m, context.response.responseHeaders || []);
-      const blocking = dirs.filter(d => ['*', 'googlebot'].includes(d.agent) && d.tokens.some(t => ['noindex', 'none'].includes(t)));
-      const status = context.response.statusCode;
-      return result([row("Main response", `HTTP ${status}`, "For an indexable page, serve its content with status 200.", status === 200 ? "Information" : "High"),
-        ...dirs.map(d => row(`${d.origin} [${d.agent}]`, d.value,
-          "Remove noindex only if this page should be indexed. Restrictive directives take precedence.", blocking.includes(d) ? "High" : "Information"))],
-      status === 200 && !blocking.length ? 1 : 0);
-    }, 3, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
+      const relevant = directives(m, context.response.responseHeaders || []).filter(d => ['*', 'googlebot'].includes(d.agent));
+      // The native audit owns HTTP status and generic indexing. A scoped declaration
+      // is the additional evidence; include generic restrictions only in that context.
+      if (!relevant.some(d => d.agent === 'googlebot')) return result([row('is-crawlable', "No Googlebot-specific declaration in the analyzed scope; see is-crawlable.")], null, {notApplicable: true});
+      const blocking = relevant.filter(d => d.tokens.some(t => ['noindex', 'none'].includes(t)));
+      return result(relevant.map(d => row(`${d.origin} [${d.agent}]`, d.value,
+        "Check the intended Googlebot policy; restrictive directives take precedence.", blocking.includes(d) ? "Review" : "Information")));
+    }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
   definition('seo-heading-structure', "Heading structure in initial HTML", undefined,
     "Editorial diagnostic: multiple H1 headings or a skipped level are not automatically an SEO error.", sources.title, m => {
       const headings = m.nodes.filter(n => /^h[1-6]$/.test(n.tagName));
@@ -238,19 +238,18 @@ export const geoRules = [
       return result(items.length ? items : [row('Dates', "No JSON-LD editorial date detected",
         "Review only when a publication or update date is relevant to this content.")]);
     }),
-  definition('geo-multimodal-readiness', "Technically usable image and video content", undefined,
-    "Diagnostic of visible media and ImageObject/VideoObject entities. Google recommends relevant images and videos for search experiences without requiring a quota.", sources.aiGuide, m => {
+  definition('geo-multimodal-readiness', "Media sources and multimedia entities", undefined,
+    "Initial HTML diagnostic: declared sources and ImageObject/VideoObject entities. Text alternatives belong to Lighthouse Accessibility. No media quota or network availability check.", sources.aiGuide, m => {
       const images = m.all('img');
       const videos = m.all('video');
       const imageObjects = m.entities.filter(e => hasType(e, ['ImageObject']));
       const videoObjects = m.entities.filter(e => hasType(e, ['VideoObject']));
       const items = [];
       if (images.length) {
-        const missingAlt = images.filter(n => attr(n, 'alt') === undefined).length;
         const missingSource = images.filter(n => !clean(attr(n, 'src') || attr(n, 'srcset'))).length;
-        items.push(row("HTML images", `${images.length} image(s) — missing alt: ${missingAlt} — missing source: ${missingSource}`,
-          "Keep media relevant, accessible and technically retrievable; an empty alt can be correct for a decorative image.",
-          missingAlt || missingSource ? "Review" : "Information"));
+        items.push(row("HTML images", `${images.length} image(s) — without initial src/srcset: ${missingSource}`,
+          "Check initial sources and lazy loading; this check does not prove that an image is unavailable.",
+          missingSource ? "Review" : "Information"));
       }
       if (videos.length) {
         const noPoster = videos.filter(n => !clean(attr(n, 'poster'))).length;

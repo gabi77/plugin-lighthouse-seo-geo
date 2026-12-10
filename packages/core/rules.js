@@ -62,17 +62,17 @@ export const seoRules = [
       return result(links.map(l => row(location(l.node), `${l.href || '(vide)'} → ${m.resolve(l.href) || 'URL invalide'}`,
         'Conserver une canonical HTTP(S) unique sans fragment ; vérifier sa cible.')), valid ? 1 : 0);
     }, 2),
-  definition('seo-indexability-details', 'Aucun blocage local Googlebot détecté', 'La réponse présente un obstacle à l’indexation Googlebot',
-    'Profil : page publique destinée à Google. Examine statut HTTP et directives génériques/Googlebot. Ne prouve ni exploration ni indexation.', sources.robots, (m, context) => {
+  definition('seo-indexability-details', 'Directives d’indexation propres à Googlebot', undefined,
+    'Diagnostic complémentaire : déclarations Googlebot explicites et restrictions génériques combinées. Le statut HTTP et le verdict global relèvent des audits natifs Lighthouse. Ne prouve pas l’indexation.', sources.robots, (m, context) => {
       if (!context.response) return missing('Réponse HTTP principale introuvable.');
-      const dirs = directives(m, context.response.responseHeaders || []);
-      const blocking = dirs.filter(d => ['*', 'googlebot'].includes(d.agent) && d.tokens.some(t => ['noindex', 'none'].includes(t)));
-      const status = context.response.statusCode;
-      return result([row('Réponse principale', `HTTP ${status}`, 'Pour une page indexable, servir son contenu avec un statut 200.', status === 200 ? 'Information' : 'Élevée'),
-        ...dirs.map(d => row(`${d.origin} [${d.agent}]`, d.value,
-          'Retirer noindex uniquement si cette page doit être indexée. Les directives restrictives priment.', blocking.includes(d) ? 'Élevée' : 'Information'))],
-      status === 200 && !blocking.length ? 1 : 0);
-    }, 3, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
+      const relevant = directives(m, context.response.responseHeaders || []).filter(d => ['*', 'googlebot'].includes(d.agent));
+      // The native audit owns HTTP status and generic indexing. A scoped declaration
+      // is the additional evidence; include generic restrictions only in that context.
+      if (!relevant.some(d => d.agent === 'googlebot')) return result([row('is-crawlable', 'Aucune déclaration Googlebot spécifique dans le périmètre analysé ; consulter is-crawlable.')], null, {notApplicable: true});
+      const blocking = relevant.filter(d => d.tokens.some(t => ['noindex', 'none'].includes(t)));
+      return result(relevant.map(d => row(`${d.origin} [${d.agent}]`, d.value,
+        'Vérifier la politique Googlebot attendue ; les directives restrictives priment.', blocking.includes(d) ? 'À vérifier' : 'Information')));
+    }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
   definition('seo-heading-structure', 'Structure des titres du HTML initial', undefined,
     'Diagnostic éditorial : plusieurs H1 ou un saut de niveau ne constituent pas automatiquement une erreur SEO.', sources.title, m => {
       const headings = m.nodes.filter(n => /^h[1-6]$/.test(n.tagName));
@@ -237,19 +237,18 @@ export const geoRules = [
       return result(items.length ? items : [row('Dates', 'Aucune date éditoriale JSON-LD détectée',
         'À vérifier uniquement si une date de publication ou de mise à jour est pertinente pour ce contenu.')]);
     }),
-  definition('geo-multimodal-readiness', 'Contenu image et vidéo techniquement exploitable', undefined,
-    'Diagnostic des médias visibles et des entités ImageObject/VideoObject. Google recommande des images et vidéos pertinentes pour les expériences de recherche, sans exiger un quota.', sources.aiGuide, m => {
+  definition('geo-multimodal-readiness', 'Sources des médias et entités multimédias', undefined,
+    'Diagnostic du HTML initial : sources déclarées et entités ImageObject/VideoObject. Les alternatives textuelles relèvent de Lighthouse Accessibility. Aucun quota de médias ni contrôle de disponibilité réseau.', sources.aiGuide, m => {
       const images = m.all('img');
       const videos = m.all('video');
       const imageObjects = m.entities.filter(e => hasType(e, ['ImageObject']));
       const videoObjects = m.entities.filter(e => hasType(e, ['VideoObject']));
       const items = [];
       if (images.length) {
-        const missingAlt = images.filter(n => attr(n, 'alt') === undefined).length;
         const missingSource = images.filter(n => !clean(attr(n, 'src') || attr(n, 'srcset'))).length;
-        items.push(row('Images HTML', `${images.length} image(s) — alt absent : ${missingAlt} — source absente : ${missingSource}`,
-          'Conserver des médias pertinents, accessibles et techniquement récupérables ; un alt vide peut être correct pour une image décorative.',
-          missingAlt || missingSource ? 'À vérifier' : 'Information'));
+        items.push(row('Images HTML', `${images.length} image(s) — sans src/srcset initial : ${missingSource}`,
+          'Vérifier les sources initiales et le chargement différé ; ce contrôle ne prouve pas qu’une image est indisponible.',
+          missingSource ? 'À vérifier' : 'Information'));
       }
       if (videos.length) {
         const noPoster = videos.filter(n => !clean(attr(n, 'poster'))).length;
