@@ -4,6 +4,7 @@ import {sitemapIndex, sitemapEntryCount, validateProfile, assessPage, googlePoli
 import {userAgent} from './user-agent.js';
 import {httpLinks} from './detailed-rules.js';
 import {collectEditorialEntities,compareEditorialEntities} from './editorial-coherence.js';
+import {analyzeSiteRelations} from './site-relations.js';
 
 export const SITE_CRAWL_LIMITS = Object.freeze({
   pages: 20,
@@ -343,6 +344,7 @@ export async function crawlSite(startUrl, {
   contentSimilarity.sort((a, b) => b.similarity - a.similarity);
 
   const {conflicts:entityConflicts,coverage:editorialEntityCoverage} = compareEditorialEntities(pages);
+  const siteRelations=analyzeSiteRelations(pages,origin);
 
   const discovered = new Set([start]);
   for (const page of pages.filter(p => p.state === 'ok')) {
@@ -417,6 +419,7 @@ export async function crawlSite(startUrl, {
     contentSimilarity,
     entityConflicts,
     editorialEntityCoverage,
+    siteRelations,
     skipped,
     notes: [
       'Bounded same-origin crawl only. External canonical and hreflang targets are reported but not fetched.',
