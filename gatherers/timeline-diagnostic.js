@@ -32,6 +32,8 @@ export default class TimelineDiagnostic extends Gatherer {
       });
       if (!response?.ok() || !UrlUtils.equalWithExcludedFragments(response.url(), mainDocumentUrl)) return null;
       const html = await response.text();
+      // Do not retain a second unbounded document in the diagnostic artifact.
+      if (html.length > 5_000_000) return null;
       // Give the in-page sampler at most eight seconds from navigation start.
       await diagnostic.waitForFunction(() => window.__lhGeoFieldsDone, {timeout: 10000});
       const capture = await diagnostic.evaluate(() => ({
