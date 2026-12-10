@@ -27,7 +27,7 @@ export default class SeoGeoPage extends Gatherer {
       const namedForms=document.querySelectorAll('form[toolname]');
       const formEvidence=Array.from(namedForms).slice(0,100).map(form=>({
         name:(form.getAttribute('toolname')||'').slice(0,256),
-        action:form.action.slice(0,4096),method:form.method,
+        action:(()=>{try{const raw=form.getAttribute('action');return new URL(raw||location.href,document.baseURI).href.slice(0,4096);}catch{return '';}})(),method:(()=>{const method=(form.getAttribute('method')||'get').toLowerCase();return ['get','post','dialog'].includes(method)?method:'get';})(),
         itemId:form.closest('[itemscope][itemid]')?.getAttribute('itemid')?.slice(0,4096)||null
       }));
       const timeNodes=document.querySelectorAll('time[datetime][itemprop]');
