@@ -228,7 +228,7 @@ Les directives sont présentées par agent. Une restriction peut être volontair
 
 **Entités d’identité déclarées**
 
-Inventorie les entités Person, Organization, LocalBusiness, WebSite et ProfilePage et leurs identifiants. L’absence d’un champ facultatif n’est pas une pénalité.
+Inventorie les identités JSON-LD et examine les références sameAs et les identifiants communs à Person et Organization/LocalBusiness. Aucune identité ni URL distante n’est vérifiée ; aucun champ facultatif n’est imposé.
 
 - Traitement : informatif ou manuel, hors score.
 - Périmètre : HTML initial.

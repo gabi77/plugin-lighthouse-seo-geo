@@ -208,7 +208,7 @@ Directives are shown per agent. A restriction may be intentional; no automatic p
 
 **Declared identity entities**
 
-Inventories Person, Organization, LocalBusiness, WebSite and ProfilePage entities and their identifiers. A missing optional field is not penalized.
+Inventories JSON-LD identities and examines sameAs references and identifiers shared by Person and Organization/LocalBusiness. No identity or remote URL is verified; no optional field is required.
 
 - Treatment: informational or manual; excluded from score.
 - Scope: initial HTML.

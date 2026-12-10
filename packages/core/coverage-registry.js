@@ -250,8 +250,8 @@ export const coverageRegistry = Object.freeze({
     "concept": "identity-entities",
     "native": [],
     "scope": {
-      "fr": "Entités d'identité et identifiants.",
-      "en": "Identity entities and identifiers."
+      "fr": "Identités, sameAs et références communes personne/organisation.",
+      "en": "Identities, sameAs and shared person/organization references."
     }
   },
   "geo-entity-linking": {

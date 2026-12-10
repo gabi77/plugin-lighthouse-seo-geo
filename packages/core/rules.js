@@ -179,15 +179,59 @@ export const geoRules = [
         row('Périmètre', 'HTML initial et en-têtes observés ; les politiques varient selon le moteur.')]);
     }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
   definition('geo-identity-signals', 'Entités d’identité déclarées', undefined,
-    'Inventorie les entités Person, Organization, LocalBusiness, WebSite et ProfilePage et leurs identifiants. L’absence d’un champ facultatif n’est pas une pénalité.', sources.organization, m => {
-      const entities = m.entities.filter(e => hasType(e, ['Person', 'Organization', 'LocalBusiness', 'WebSite', 'ProfilePage']));
-      if (!entities.length) return result([row('Identité', 'Aucune entité d’identité JSON-LD reconnue',
+    'Inventorie les identités JSON-LD et examine les références sameAs et les identifiants communs à Person et Organization/LocalBusiness. Aucune identité ni URL distante n’est vérifiée ; aucun champ facultatif n’est imposé.', sources.organization, m => {
+      const records = m.entityRecords.filter(r => hasType(r.value, ['Person', 'Organization', 'LocalBusiness', 'WebSite', 'ProfilePage']));
+      if (!records.length) return result([row('Identité', 'Aucune entité d’identité JSON-LD reconnue',
         'Déclarer uniquement les entités réellement utiles et exactes ; leur absence en JSON-LD ne prouve pas une absence d’identité sur le site.')]);
-      return result(entities.map(e => {
+      const items = [], references = new Map();
+      const action = 'Vérifier que cette URL identifie réellement l’entité ; aucune requête distante.';
+      const review = 'Vérifier localement les déclarations et distinguer les identités si nécessaire. Une référence commune ne prouve pas une erreur.';
+      const absoluteHttp = value => {
+        if(typeof value !== 'string' || !/^https?:\/\//i.test(value)) return null;
+        try {
+          const u = new URL(value);
+          return u.hostname && !u.username && !u.password ? u.href : null;
+        } catch { return null; }
+      };
+      const remember = (kind, url, record, field) => {
+        if (!kind || !url) return;
+        const key = field + '\u0000' + url;
+        if(!references.has(key)) references.set(key, {field, url, person:[], organization:[]});
+        references.get(key)[kind].push(record.path);
+      };
+      let sameAsCount = 0, limited = records.length > 50;
+      for (const record of records.slice(0,50)) {
+        const e = record.value;
         const fields = ['@id', 'name', 'url', 'logo', 'sameAs', 'alternateName', 'address', 'telephone'].filter(k => e[k] !== undefined);
-        return row(types(e).join(', '), `${entityName(e)} — champs : ${fields.join(', ') || '(aucun champ d’identité complémentaire)'}`,
-          'Vérifier que les identifiants, URL et profils externes déclarés correspondent bien à la même entité.', 'Information');
-      }));
+        items.push(row(record.path, types(e).join(', ') + ' — ' + entityName(e) + ' — ' + (fields.join(', ') || '(aucun champ d’identité complémentaire)'),
+          'Vérifier que les identifiants, URL et profils externes déclarés correspondent bien à la même entité.', 'Information'));
+        if(!record.schemaContext){
+          items.push(row(record.path, 'Contexte JSON-LD non interprété ; identité non vérifiée.', review, 'Non vérifié'));
+          continue;
+        }
+        const person = hasType(e,['Person']), organization = hasType(e,['Organization','LocalBusiness']);
+        const kinds = [...(person ? ['person'] : []), ...(organization ? ['organization'] : [])];
+        const id = typeof e['@id']==='string' && clean(e['@id']) ? absoluteHttp(m.resolve(e['@id'])) : null;
+        for(const kind of kinds) remember(kind,id,record,'@id');
+        if(!Object.hasOwn(e,'sameAs')) continue;
+        const declarations = Array.isArray(e.sameAs) ? e.sameAs : [e.sameAs];
+        for(const value of declarations){
+          if(sameAsCount>=100){limited=true;break;}
+          sameAsCount++;
+          const url = absoluteHttp(value);
+          items.push(row(record.path+'.sameAs', url ? 'URL sameAs HTTP(S) déclarée'+' — '+url :
+            'Valeur sameAs non interprétée comme URL HTTP(S) absolue', action, url?'Information':'Non vérifié'));
+          for(const kind of kinds) remember(kind,url,record,'sameAs');
+        }
+      }
+      // A shared identifier between different kinds of entity deserves manual review,
+      // not a failure score. Shared names and repeated declarations alone are not conflicts.
+      const conflicts = [];
+      for(const {field,url,person,organization} of references.values()){
+        if(person.length && organization.length) conflicts.push(row(field, 'Référence commune à une personne et une organisation'+' — '+url+' — '+person[0]+' / '+organization[0],review,'À vérifier'));
+      }
+      if(limited) conflicts.unshift(row('Identité','Collecte des identités limitée à 50 entités ou 100 valeurs sameAs.',review,'Non vérifié'));
+      return result([...conflicts,...items]);
     }),
   definition('geo-entity-linking', 'Relations JSON-LD et provenance éditoriale', undefined,
     'Examine les relations JSON-LD, citation/isBasedOn et les éléments HTML cite, q[cite] et blockquote[cite]. Ne vérifie ni la visibilité réelle, ni les sources distantes, ni la véracité, ni les citations des moteurs IA.', sources.schema, m => {
