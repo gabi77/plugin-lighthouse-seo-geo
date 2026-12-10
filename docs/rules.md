@@ -239,7 +239,7 @@ Inventorie les entités Person, Organization, LocalBusiness, WebSite et ProfileP
 
 **Relations entre les entités JSON-LD**
 
-Vérifie localement les relations author, publisher, isPartOf, brand, mainEntity et about, ainsi que les références @id résolubles dans le document.
+Examine les relations JSON-LD locales et les références citation/isBasedOn déclarées. Ne vérifie ni les sources distantes, ni la véracité, ni les citations des moteurs IA.
 
 - Traitement : informatif ou manuel, hors score.
 - Périmètre : HTML initial.
