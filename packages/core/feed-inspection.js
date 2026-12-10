@@ -2,7 +2,7 @@
 import {SaxesParser} from 'saxes';
 const ATOM='http://www.w3.org/2005/Atom';
 const DC='http://purl.org/dc/elements/1.1/';
-export const FEED_XML_LIMITS=Object.freeze({entries:2000,depth:64,fieldChars:4096,bytes:2*1024*1024});
+export const FEED_XML_LIMITS=Object.freeze({entries:2000,depth:64,fieldChars:4096,bytes:2*1024*1024,linkSamples:100});
 const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function instant(y,m,d,h,min,s,offset,fraction=0){
   if(y<1||m<1||m>12||d<1||d>31||h>23||min>59||s>59)return null;
@@ -38,7 +38,12 @@ export function inspectFeed(xml,{now=Date.now(),limits=FEED_XML_LIMITS}={}){
   const blank={status:'unverified',format:null};
   if(typeof xml!=='string')return {...blank,reason:'xml-unavailable'};
   if(Buffer.byteLength(xml)>limits.bytes)return {...blank,reason:'xml-size-limit'};
-  const parser=new SaxesParser({xmlns:true}),stack=[],ids=new Set();
+  const parser=new SaxesParser({xmlns:true}),stack=[],ids=new Set(),linkSample=new Set();
+  let linkSampleLimited=false;
+  const rememberLink=value=>{
+    if(typeof value!=='string'||value.length>limits.fieldChars||!/^https?:\/\//i.test(value.trim()))return;
+    try{const u=new URL(value.trim());if(u.username||u.password)return;u.hash='';if(!linkSample.has(u.href)){if(linkSample.size>=limits.linkSamples)linkSampleLimited=true;else linkSample.add(u.href);}}catch{}
+  };
   let format=null,channelCount=0,entry=null,field=null,stop=null,rootSeen=false,failed=false;
   const stats={entries:0,missingIdentifiers:0,duplicateIdentifiers:0,missingDates:0,invalidOrUnsupportedDates:0,futureDates:0,newestPublication:null,newestUpdate:null};
   const match=(tag,local,uri)=>tag?.local===local&&tag?.uri===uri;
@@ -69,6 +74,9 @@ export function inspectFeed(xml,{now=Date.now(),limits=FEED_XML_LIMITS}={}){
       else if(match(tag,'pubDate','')){kind='publication';dateFormat='rss';}
       else if(match(tag,'date',DC)){kind='publication';dateFormat='iso';}
     }else if(tag.uri===ATOM){
+      if(tag.local==='link' && (!tag.attributes.rel || tag.attributes.rel.value==='alternate') && (!tag.attributes.type || /^(text\/html|application\/xhtml\+xml)(?:\s*;|$)/i.test(tag.attributes.type.value))) {
+        rememberLink(tag.attributes.href?.value);
+      }
       if(tag.local==='id')kind='id';
       else if(tag.local==='published'||tag.local==='updated'){kind=tag.local==='published'?'publication':'update';dateFormat='iso';}
     }
@@ -84,7 +92,7 @@ export function inspectFeed(xml,{now=Date.now(),limits=FEED_XML_LIMITS}={}){
     if(field&&field.depth===stack.length){
       const value=field.value.trim();
       if(field.dateFormat)entry.dates.push({kind:field.kind,value,format:field.dateFormat});
-      else if(value)entry.ids.push({kind:field.kind,value});
+      else if(value){entry.ids.push({kind:field.kind,value});if(field.kind==='link')rememberLink(value);}
       field=null;
     }
     if(entry&&entry.depth===stack.length){
@@ -111,7 +119,7 @@ export function inspectFeed(xml,{now=Date.now(),limits=FEED_XML_LIMITS}={}){
   if(!rootSeen||!format)return {...blank,reason:'unsupported-feed-format'};
   if(format==='rss'&&channelCount!==1)return {status:'invalid-structure',format,reason:'rss-channel-count'};
   const ageDays=value=>value===null?null:Math.floor((now-value)/86400000);
-  return {status:'inspected',format,...stats,
+  return {status:'inspected',format,...stats,linkSample:[...linkSample],linkSampleLimited,
     newestPublication:stats.newestPublication===null?null:new Date(stats.newestPublication).toISOString(),
     newestUpdate:stats.newestUpdate===null?null:new Date(stats.newestUpdate).toISOString(),
     publicationAgeDays:ageDays(stats.newestPublication),updateAgeDays:ageDays(stats.newestUpdate)};
