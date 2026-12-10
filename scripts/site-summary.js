@@ -39,5 +39,17 @@ ${section(t('◇ Canonical à examiner','◇ Canonicals to review'),[source,targ
 ${section(t('◇ Variantes linguistiques à examiner','◇ Language variants to review'),[source,target,t('Langue','Language'),t('Constat','Finding')],site.hreflangChecks.filter(x=>x.status!=='ok' || x.targetCanonical?.some(u=>u!==x.target)).map(x =>
   [x.source,x.target,x.language,[labels[x.status],...(x.targetCanonical || [])].filter(Boolean).join('\n')]))}
 ${section(t('◇ Métadonnées répétées','◇ Repeated metadata'),[t('Champ','Field'),t('Valeur','Value'),'URL'],site.duplicateMetadata.map(x=>[x.field,x.value,x.urls.join('\n')]))}
-<p>${t('Pages comparées pour les métadonnées','Pages compared for metadata')}: ${summary.metadataSamplePages}</p></html>`;
+<p>${t('Pages comparées pour les métadonnées','Pages compared for metadata')}: ${summary.metadataSamplePages}</p>
+${site.editorialEntityCoverage ? '<p>'+t('Entités : pages observées','Entities: observed pages')+': '+escape(site.editorialEntityCoverage.pagesObserved)+' · '+t('Pages partielles','Partial pages')+': '+escape(site.editorialEntityCoverage.pagesPartial)+' · '+t('Contextes non interprétés','Uninterpreted contexts')+': '+escape(site.editorialEntityCoverage.unsupportedContextRecords)+' · '+t('Identifiants répétés','Repeated identifiers')+': '+escape(site.editorialEntityCoverage.repeatedIdentifiers)+(site.editorialEntityCoverage.comparisonLimited?' · '+t('Limite de comparaison atteinte','Comparison limit reached'):'')+'</p>' : ''}
+${section(t('◇ Identités éditoriales à examiner','◇ Editorial identities to review'),['@id',t('Écarts déclarés','Declared differences'),t('Pages et preuves','Pages and evidence')],(site.entityConflicts||[]).map(x=>[x.id,(x.reasons||[]).map(reason=>({
+'name-difference':t('Noms différents','Different names'),
+'disjoint-type-declarations':t('Types déclarés disjoints','Disjoint declared types'),
+'person-organization-reference':t('Personne et organisation','Person and organization'),
+'disjoint-sameAs-declarations':t('Profils sameAs disjoints','Disjoint sameAs profiles'),
+'disjoint-author-references':t('Références auteur disjointes','Disjoint author references'),
+'disjoint-publisher-references':t('Références éditeur disjointes','Disjoint publisher references')
+}[reason]||reason)).join('\n'),x.occurrences.map(o=>[o.url,o.name,o.types.join(', '),...(o.sameAs||[]),...(o.authorIds||[]),...(o.publisherIds||[])].filter(Boolean).join(' · ')).join('\n')]))}
+<p>${t('Les écarts sont des indices à examiner : variantes linguistiques, profils complémentaires et co-auteurs peuvent être légitimes.','Differences warrant review: language variants, complementary profiles and co-authors may be legitimate.')}</p>
+${section(t('◇ Contenus similaires','◇ Similar content'),[t('Page A','Page A'),t('Page B','Page B'),t('Similarité locale','Local similarity')],(site.contentSimilarity||[]).filter(x=>x.review).map(x=>[x.urlA,x.urlB,x.similarity]))}
+</html>`;
 }
