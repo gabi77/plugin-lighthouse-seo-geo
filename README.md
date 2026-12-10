@@ -2,7 +2,7 @@
 
 **Français** · [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-0.8.0-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.8.1-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Audits](https://img.shields.io/badge/audits-37%20Advanced%20%7C%2028%20Basic-7b61ff)](#choisir-le-mode)
@@ -25,7 +25,7 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang fr --output reports/premier
 ```
 
-Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.8.0` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
+Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.8.1` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
 
 ## Choisir le mode
 
@@ -64,14 +64,14 @@ La [politique de couverture](docs/audit-coverage.md) documente les audits retir�
 | Volet | Que vérifier dans le rapport ? |
 |---|---|
 | **SEO avancé** | Déclarations multiples de titre ou de description, canonical HTML et HTTP, directives Googlebot, hreflang et données structurées. Pour un produit, le chemin JSON-LD indique la propriété concernée. La comparaison avec le prix visible exige une offre identifiable et des valeurs comparables. |
-| **GEO** | Règle robots applicable à l’URL pour chaque agent, usage de recherche ou d’entraînement, restrictions d’extraits et signaux éditoriaux. L’indexabilité est documentée uniquement dans SEO ; seule l’autorisation des extraits Google contribue à la note GEO. Un 100 peut donc coexister avec un noindex. |
+| **GEO** | Règle robots applicable à l’URL pour chaque agent, usage de recherche ou d’entraînement, restrictions d’extraits et signaux éditoriaux. Le SEO natif porte le verdict d’indexabilité ; le GEO croise uniquement blocage d’exploration et noindex ; seule l’autorisation des extraits Google contribue à la note GEO. Un 100 peut donc coexister avec un noindex. |
 | **Performance · LCP** | Lire le LCP du premier chargement dans la catégorie Performance. La frise des candidats LCP, des entrées utilisateur et des défilements provient du second chargement. Si un carrousel hors écran défile en mode CSS `mandatory` avant le premier candidat, refaire plusieurs mesures dans les mêmes conditions avec activation différée du snap. Une chronologie isolée ne suffit pas pour attribuer un `NO_LCP` au CSS. |
 
 Le rapport distingue les anomalies notées, les recommandations, les vérifications partielles et les observations manuelles. Les scores portent sur la navigation observée. L’indexation effective et les citations dans les réponses des IA nécessitent d’autres observations. Chaque règle et sa référence sont détaillées dans le [catalogue des contrôles](docs/rules.md). Le diagnostic de performance est illustré dans [l’étude de cas sur le LCP et le scroll-snap](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).
 
 ![Priorités du rapport](docs/status-fr.svg)
 
-**Fichiers du site.** Depuis la version 0.4.1, le plugin reconnaît `License:` dans robots.txt comme une métadonnée indépendante des autorisations d’exploration. Un HTTP 429 sur robots.txt ou llms.txt est affiché comme une collecte limitée, avec contenu non vérifié. Si Lighthouse reçoit déjà un 429 sur robots.txt, le plugin évite une seconde requête. Le diagnostic llms.txt réutilise la collecte native ; son absence ne modifie pas la note.
+**Fichiers du site.** Depuis la version 0.4.1, le plugin reconnaît `License:` dans robots.txt comme une métadonnée indépendante des autorisations d’exploration. Un HTTP 429 sur robots.txt ou llms.txt est affiché comme une collecte limitée, avec contenu non vérifié. Si Lighthouse reçoit déjà un 429 sur robots.txt, le plugin évite une seconde requête. Le diagnostic complémentaire llms.txt réutilise la collecte native et cible les destinations résolues, les répétitions et le placement du titre au-delà des contrôles natifs. Les liens ne sont pas visités ; l’absence ne modifie pas le score personnalisé.
 
 ### Chronologie GEO en SVG
 

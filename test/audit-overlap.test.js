@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {defaultConfig} from 'lighthouse';
-import {retiredAudits, nativeScoreOwners, nativeAgenticAudits, activeRules, categoryWeight} from '../packages/core/audit-coverage.js';
+import {retiredAudits, nativeScoreOwners, nativeAgenticAudits, complementaryAudits, activeRules, categoryWeight} from '../packages/core/audit-coverage.js';
 import {seoRules, geoRules} from '../packages/core/rules.js';
 import seo from '../packages/seo/plugin.js';
 import geo from '../packages/geo/plugin.js';
@@ -33,4 +33,15 @@ test('generated plugin reports omit retired rules and do not duplicate native ID
   }
   assert.equal(new Set(plugins.map(a => a.id)).size, plugins.length);
   for (const id of Object.keys(nativeScoreOwners)) assert.equal(plugins.find(a => a.id === id).weight, 0);
+});
+
+test('reviewed complementary audit boundaries have native references and no custom weight', () => {
+  const refs = Object.values(advanced.categories).flatMap(category=>category.auditRefs);
+  for (const [id, policy] of Object.entries(complementaryAudits)) {
+    assert.ok(policy.uniqueCoverage, id);
+    for (const native of policy.native) assert.ok(nativeIds.has(native), native);
+    assert.ok(refs.some(a=>a.id===id), id);
+    assert.ok(refs.filter(a=>a.id===id).every(a=>a.weight===0), id);
+  }
+  assert.equal(seoRules.find(r=>r.id==='seo-indexability-details').weight, 0);
 });

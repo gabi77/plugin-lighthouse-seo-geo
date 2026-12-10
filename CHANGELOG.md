@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.8.1 — 2026-12-10
+
+- Narrow llms.txt diagnostics to resolved link destinations, duplicate destinations and additional heading-placement evidence using the native artifact; no extra network requests.
+- Remove alt checks from GEO multimodal diagnostics; native Accessibility owns alternative text.
+- Make Googlebot-specific indexability evidence unscored; native SEO owns overall indexability and HTTP status.
+- Restrict the GEO Google access summary to the robots.txt/noindex interaction and limits of evidence.
+- Reference native Agentic Browsing audits in normalized findings without counting them as custom checks. Keep 28 Basic and 37 Advanced custom audits.
+- Extend bilingual coverage policy and regression tests.
+
 ## 0.8.0 — 2026-12-10
 
 - Retire six overlapping or reference-only custom reports while preserving legacy rule implementations and historical IDs.

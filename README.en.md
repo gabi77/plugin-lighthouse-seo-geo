@@ -2,7 +2,7 @@
 
 [Français](README.md) · **English**
 
-[![Version](https://img.shields.io/badge/version-0.8.0-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.8.1-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#install-and-run-your-first-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#install-and-run-your-first-audit)
 [![Audits](https://img.shields.io/badge/audits-37%20Advanced%20%7C%2028%20Basic-7b61ff)](#choose-a-mode)
@@ -25,7 +25,7 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang en --output reports/first
 ```
 
-Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mode on one page and requires no previous report. To install a specific published version, add `--branch v0.8.0` to the clone command once it appears in the [tag list](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Install the package from the Git repository.
+Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mode on one page and requires no previous report. To install a specific published version, add `--branch v0.8.1` to the clone command once it appears in the [tag list](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Install the package from the Git repository.
 
 ## Choose a mode
 
@@ -64,14 +64,14 @@ The [coverage policy](docs/audit-coverage.en.md) documents retired audits and na
 | Section | What to look for |
 |---|---|
 | **Advanced SEO** | Multiple titles or descriptions, HTML and HTTP canonicals, Googlebot directives, hreflang and structured data. JSON-LD paths identify the affected product property. A visible price comparison requires an identifiable offer and comparable values. |
-| **GEO** | The robots rule applicable to each agent and URL, search or training purpose, snippet controls and editorial signals. Indexability is reported in SEO only. Only Google snippet eligibility contributes to the GEO score, so a score of 100 can coexist with a noindex directive. |
+| **GEO** | The robots rule applicable to each agent and URL, search or training purpose, snippet controls and editorial signals. Native SEO owns overall indexability; GEO only cross-checks crawl blocking and noindex. Only Google snippet eligibility contributes to the GEO score, so a score of 100 can coexist with a noindex directive. |
 | **Performance · LCP** | Read the LCP of the first load in the Performance category. LCP candidates, user input and scroll events in the timeline come from the second load. If an offscreen carousel with CSS `mandatory` snapping scrolls before the first candidate, repeat comparable runs with snap enabled later. Timing alone cannot establish that CSS caused a `NO_LCP` error. |
 
 The report distinguishes scored failures, recommendations, partial checks and manual observations. Scores describe the observed navigation. Actual indexing and citations in AI responses require separate evidence. The [audit catalog](docs/rules.en.md) lists each rule and its reference. The [LCP and scroll-snap case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory) explains the performance diagnostic.
 
 ![Report priorities](docs/status-en.svg)
 
-**Site files.** Since 0.4.1, `License:` in robots.txt is recognized as metadata independent of access rules. HTTP 429 on robots.txt or llms.txt reports rate-limited collection and unverified content. A native Lighthouse 429 on robots.txt suppresses the additional plugin request. The llms.txt diagnostic reuses the native artifact. A missing file has no effect on the score.
+**Site files.** Since 0.4.1, `License:` in robots.txt is recognized as metadata independent of access rules. HTTP 429 on robots.txt or llms.txt reports rate-limited collection and unverified content. A native Lighthouse 429 on robots.txt suppresses the additional plugin request. The complementary llms.txt diagnostic reuses the native artifact and focuses on resolved destinations, repetitions and heading placement beyond native checks. Links are not visited; absence does not affect the custom score.
 
 ### GEO timeline in SVG
 

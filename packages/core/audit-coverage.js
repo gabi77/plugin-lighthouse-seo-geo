@@ -66,3 +66,11 @@ export const activeRules = rules => rules.filter(rule => !Object.hasOwn(retiredA
 export const categoryWeight = rule => Object.hasOwn(nativeScoreOwners, rule.id) ? 0 : rule.weight;
 export const nativeAgenticAudits = Object.freeze(['agent-accessibility-tree', 'webmcp-form-coverage',
   'webmcp-registered-tools', 'webmcp-schema-validity', 'cumulative-layout-shift', 'llms-txt', 'ard-schema']);
+
+// Specific, reviewed boundaries, in addition to the retirement and weighting rules.
+export const complementaryAudits = Object.freeze({
+  'seo-indexability-details': {native: ['is-crawlable', 'http-status-code'], uniqueCoverage: 'Explicit Googlebot declarations and combined generic restrictions'},
+  'geo-google-access-summary': {native: ['is-crawlable', 'robots-txt', 'http-status-code'], uniqueCoverage: 'Interaction of a crawl block with a locally observed noindex directive'},
+  'geo-multimodal-readiness': {native: ['image-alt'], uniqueCoverage: 'Initial media sources and structured media entities, not accessible names'},
+  'geo-llms-file': {native: ['llms-txt'], uniqueCoverage: 'Resolved destinations, repeated destinations and heading placement beyond native H1 presence'}
+});
