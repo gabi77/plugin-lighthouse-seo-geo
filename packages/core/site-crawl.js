@@ -3,6 +3,7 @@ import {attr, clean, directives, documentModel, text} from './document.js';
 import {sitemapIndex, sitemapEntryCount, validateProfile, assessPage, googlePolicy, nextPage} from './first-run.js';
 import {userAgent} from './user-agent.js';
 import {httpLinks} from './detailed-rules.js';
+import {collectEditorialEntities,compareEditorialEntities} from './editorial-coherence.js';
 
 export const SITE_CRAWL_LIMITS = Object.freeze({
   pages: 20,
@@ -148,20 +149,7 @@ function inspectPage(page, origin, limits) {
   const uniqueLinks = [...anchors.keys()].slice(0, limits.linksPerPage);
   const main = model.all('main')[0] || model.nodes.find(node => (attr(node, 'role') || '').toLowerCase() === 'main');
   const contentText = clean(text(main || model.all('body')[0] || model.root)).slice(0, 200000);
-  const entities = model.entityRecords.map(record => {
-    const entity = record.value;
-    let id = null;
-    if (entity['@id']) {
-      try {
-        const candidate = new URL(entity['@id'], model.baseUrl);
-        if (['http:', 'https:'].includes(candidate.protocol)) id = candidate.href;
-      } catch { /* invalid entity identifier */ }
-    }
-    const entityTypes = values(entity['@type']).map(String);
-    const name = clean(entity.name || entity.headline || '');
-    if (!id && !name && !entityTypes.length) return null;
-    return {id, types: entityTypes, name, path: record.path};
-  }).filter(Boolean);
+  const editorial = collectEditorialEntities(model);
 
   return {
     title: clean(text(model.titles[0] || {nodeName: '#text', value: ''})),
@@ -177,7 +165,8 @@ function inspectPage(page, origin, limits) {
     linksTruncated: Math.max(0, anchors.size - uniqueLinks.length),
     internalLinks: uniqueLinks.filter(url => sameOrigin(url, origin)),
     contentText,
-    entities,
+    entities: editorial.entities,
+    editorialEntityCoverage: {partial:editorial.partial,skipped:editorial.skipped},
   };
 }
 
@@ -201,6 +190,7 @@ const publicPage = page => ({
   linksTruncated: page.linksTruncated || 0,
   contentCharacters: page.contentText?.length || 0,
   entities: page.entities || [],
+  editorialEntityCoverage: page.editorialEntityCoverage || null,
 });
 
 export async function crawlSite(startUrl, {
@@ -352,19 +342,7 @@ export async function crawlSite(startUrl, {
   }
   contentSimilarity.sort((a, b) => b.similarity - a.similarity);
 
-  const entitiesById = new Map();
-  for (const page of pages.filter(page => page.state === 'ok')) {
-    for (const entity of page.entities || []) if (entity.id) {
-      if (!entitiesById.has(entity.id)) entitiesById.set(entity.id, []);
-      entitiesById.get(entity.id).push({url: page.finalUrl, name: entity.name, types: entity.types});
-    }
-  }
-  const entityConflicts = [];
-  for (const [id, occurrences] of entitiesById) {
-    const names = [...new Set(occurrences.map(item => item.name).filter(Boolean))];
-    const typeSets = [...new Set(occurrences.map(item => [...item.types].sort().join('|')).filter(Boolean))];
-    if (names.length > 1 || typeSets.length > 1) entityConflicts.push({id, names, typeSets, occurrences});
-  }
+  const {conflicts:entityConflicts,coverage:editorialEntityCoverage} = compareEditorialEntities(pages);
 
   const discovered = new Set([start]);
   for (const page of pages.filter(p => p.state === 'ok')) {
@@ -438,12 +416,13 @@ export async function crawlSite(startUrl, {
     hreflangChecks,
     contentSimilarity,
     entityConflicts,
+    editorialEntityCoverage,
     skipped,
     notes: [
       'Bounded same-origin crawl only. External canonical and hreflang targets are reported but not fetched.',
       'A successful fetch does not prove search-engine crawling, indexing or selected canonical status.',
       'Content similarity uses local word shingles only; 0.85 is a review threshold, not a search-engine penalty threshold.',
-      'Entity conflicts only compare repeated JSON-LD @id declarations observed inside the bounded crawl.',
+      'Entity differences are manual-review evidence for repeated supported JSON-LD @id declarations on distinct observed pages; missing or limited evidence is not proof of consistency.',
     ],
   };
 }
