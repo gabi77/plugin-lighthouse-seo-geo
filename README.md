@@ -2,7 +2,7 @@
 
 **Français** · [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-0.10.0-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.11.0-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Audits](https://img.shields.io/badge/audits-40%20Advanced%20%7C%2031%20Basic-7b61ff)](#choisir-le-mode)
@@ -25,7 +25,7 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang fr --output reports/premier
 ```
 
-Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.10.0` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
+Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v0.11.0` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
 
 ## Choisir le mode
 
@@ -162,3 +162,5 @@ Après validation des tests sur `main`, GitHub Actions crée le tag annoté `vX.
 [Méthodologie AEO et limites](docs/aeo.md).
 
 Les diagnostics GEO de provenance (JSON-LD et HTML), d’identité et de dates restent informatifs : ils ne vérifient ni les sources distantes, ni la fiabilité des identités, ni les citations par les moteurs IA.
+
+[WebMCP : observations complémentaires et limites](docs/webmcp.md).
