@@ -64,14 +64,15 @@ function structured(scripts,base,limited=false){
 const coverage=s=>({complete:s.complete,invalid:s.invalid,unsupported:s.unsupported,unidentified:s.unidentified,identified:s.map.size});
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const push=(arr,row)=>{if(arr.length<MAX)arr.push(row);};
-const passage=(hay,needle)=>{
-  const h=norm(hay),n=norm(needle);if(!n)return false;
+const containsNormalized=(h,n)=>{
+  if(!n)return false;
   const word=c=>/[\p{L}\p{N}\p{M}]/u.test(c||'');
   for(let i=h.indexOf(n);i!==-1;i=h.indexOf(n,i+1)){
     if((!word(n[0])||!word(h[i-1]))&&(!word(n.at(-1))||!word(h[i+n.length])))return true;
   }
   return false;
 };
+const passage=(hay,needle)=>containsNormalized(norm(hay),norm(needle));
 const exactDate=v=>typeof v==='string'?feedDate(v,'iso'):null;
 const safeDestination=(v,base)=>{const a=url(v,base);if(!a)return null;const u=new URL(a);u.search='';u.hash='';return u.href;};
 export function analyzeAdvancedEvidence(html,pageUrl,rendered){
@@ -107,12 +108,17 @@ export function analyzeAdvancedEvidence(html,pageUrl,rendered){
   const initialText=main?clean(text(main)):m.bodyText;
   if(typeof rendered.text==='string'&&initialText.length<=200000&&!ev.visibleTextLimited&&final.complete){
     contentFields.status='compared';
-    for(const [id,records] of final.map){
+    // Normalize each document once, not once per candidate field.
+    const sourceText=norm(initialText),finalText=norm(rendered.text);
+    let examinedFields=0;
+    contentLoop: for(const [id,records] of final.map){
       if(records.length!==1)continue;
       for(const field of ['name','headline','sku']){
         const v=records[0][field];
         if(typeof v!=='string'||v.length<4||v.length>300)continue;
-        if(passage(rendered.text,v)&&!passage(initialText,v))
+        if(++examinedFields>300){contentFields.status='partial';break contentLoop;}
+        const candidate=norm(v);
+        if(containsNormalized(finalText,candidate)&&!containsNormalized(sourceText,candidate))
           push(contentFields.rows,{id,field,value:v,kind:'rendered-text-match-only'});
       }
     }
