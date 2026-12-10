@@ -6,6 +6,8 @@ import {launch} from 'chrome-launcher';
 import advanced from '../config/advanced.js';
 import basic from '../config/basic.js';
 import {findingsReport} from './findings.js';
+import {inspectDeclaredFeeds} from '../packages/core/feed-collection.js';
+import {embedFeedReport} from './feed-report.js';
 import {embedWebMcpObservation} from './webmcp-report.js';
 import {timelineSvg, embedTimeline} from './geo-timeline-svg.js';
 import {siteSummary} from './site-summary.js';
@@ -38,6 +40,8 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     }
     const findings = findingsReport(result.lhr, result.artifacts || {});
     result.report[0] = embedWebMcpObservation(result.report[0], findings.webMcpObservation, language);
+    if (!basicMode) findings.feedInspection = await inspectDeclaredFeeds(findings.feedDiscovery, result.lhr.finalDisplayedUrl);
+    result.report[0] = embedFeedReport(result.report[0], findings.feedDiscovery, findings.feedInspection, language);
     await writeFile(resolve(directory, 'audit.report.html'), result.report[0]);
     await writeFile(resolve(directory, 'audit.report.json'), result.report[1]);
     let siteAudit;
