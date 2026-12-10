@@ -3,7 +3,7 @@
 **Français** · [English](README.en.md)
 
 [![Version](https://img.shields.io/badge/version-0.13.0-0969da)](CHANGELOG.md)
-[![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#installer-et-lancer-le-premier-audit)
+[![Lighthouse](https://img.shields.io/badge/Lighthouse-13.8.0-F44B21?logo=lighthouse&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Audits](https://img.shields.io/badge/audits-40%20Advanced%20%7C%2031%20Basic-7b61ff)](#choisir-le-mode)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optionnel-2ea44f)](#explorer-plusieurs-pages-et-comparer-deux-passages)
@@ -16,7 +16,7 @@ Le plugin complète Lighthouse par des diagnostics de référencement technique,
 
 ## Installer et lancer le premier audit
 
-Prérequis : **Node.js 22.19 ou supérieur**, npm et Chrome ou Chromium. Le dépôt fixe Lighthouse à **13.6.0**. Si la CLI ne trouve pas le navigateur, renseigner le chemin de son exécutable dans `CHROME_PATH`.
+Prérequis : **Node.js 22.19 ou supérieur**, npm et Chrome ou Chromium. Le dépôt fixe Lighthouse à **13.8.0**. Si la CLI ne trouve pas le navigateur, renseigner le chemin de son exécutable dans `CHROME_PATH`.
 
 ```bash
 git clone https://github.com/gabi77/plugin-lighthouse-seo-geo.git
