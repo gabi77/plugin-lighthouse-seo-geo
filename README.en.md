@@ -3,7 +3,7 @@
 [Français](README.md) · **English**
 
 [![Version](https://img.shields.io/badge/version-0.13.0-0969da)](CHANGELOG.md)
-[![Lighthouse](https://img.shields.io/badge/Lighthouse-13.6.0-F44B21?logo=lighthouse&logoColor=white)](#install-and-run-your-first-audit)
+[![Lighthouse](https://img.shields.io/badge/Lighthouse-13.8.0-F44B21?logo=lighthouse&logoColor=white)](#install-and-run-your-first-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#install-and-run-your-first-audit)
 [![Audits](https://img.shields.io/badge/audits-40%20Advanced%20%7C%2031%20Basic-7b61ff)](#choose-a-mode)
 [![Site crawl](https://img.shields.io/badge/site%20crawl-optional-2ea44f)](#crawl-multiple-pages-and-compare-runs)
@@ -16,7 +16,7 @@ The plugin extends Lighthouse with technical SEO checks, diagnostics for search 
 
 ## Install and run your first audit
 
-You need **Node.js 22.19 or later**, npm, and Chrome or Chromium. The repository pins Lighthouse **13.6.0**. Set `CHROME_PATH` to your browser executable if the CLI cannot find it.
+You need **Node.js 22.19 or later**, npm, and Chrome or Chromium. The repository pins Lighthouse **13.8.0**. Set `CHROME_PATH` to your browser executable if the CLI cannot find it.
 
 ```bash
 git clone https://github.com/gabi77/plugin-lighthouse-seo-geo.git
