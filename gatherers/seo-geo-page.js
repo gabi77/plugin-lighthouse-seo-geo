@@ -15,15 +15,29 @@ export default class SeoGeoPage extends Gatherer {
       const visible=node=>{try{return node.checkVisibility({opacityProperty:true,visibilityProperty:true,contentVisibilityAuto:true})&&!node.closest('[hidden],[aria-hidden="true"]');}catch{return false;}};
       // Explicit named question headings and their adjacent visible sibling blocks; no clicks.
       const questions=[];let questionLimited=false;
-      const headings=main?[...main.querySelectorAll('h1,h2,h3,h4,h5,h6,summary,dt')]:[];
+      const allHeadings=main?main.querySelectorAll('h1,h2,h3,h4,h5,h6,summary,dt'):[];
+      if(allHeadings.length>1000)questionLimited=true;
+      const headings=Array.from(allHeadings).slice(0,1000);
       for(const h of headings){if(!visible(h)||!/[?？]\\s*$/.test(h.innerText||''))continue;if(questions.length>=100){questionLimited=true;break;}
         const parts=[];let n=h.nextElementSibling,count=0,total=0;
         while(n&&count++<30&&!/^(H[1-6]|SUMMARY|DT)$/.test(n.tagName)){if(visible(n)){const v=n.innerText||'';if(total+v.length>4000){questionLimited=true;break;}parts.push(v);total+=v.length;}n=n.nextElementSibling;}
         if(n&&count>=30)questionLimited=true;
         const q=h.innerText||'';if(q.length>1000){questionLimited=true;continue;}questions.push({question:q,answer:parts.join(' ')});
       }
+      const namedForms=document.querySelectorAll('form[toolname]');
+      const formEvidence=Array.from(namedForms).slice(0,100).map(form=>({
+        name:(form.getAttribute('toolname')||'').slice(0,256),
+        action:form.action.slice(0,4096),method:form.method,
+        itemId:form.closest('[itemscope][itemid]')?.itemId?.slice(0,4096)||null
+      }));
+      const timeNodes=document.querySelectorAll('time[datetime][itemprop]');
+      const dates=Array.from(timeNodes).slice(0,100).filter(visible).map(node=>({
+        properties:(node.getAttribute('itemprop')||'').split(/\s+/).filter(x=>['datePublished','dateModified'].includes(x)),
+        value:(node.getAttribute('datetime')||'').slice(0,100),
+        itemId:node.closest('[itemscope][itemid]')?.itemId?.slice(0,4096)||null
+      })).filter(x=>x.properties.length);
       return ({
-      evidence:{baseUrl:document.baseURI,jsonld,jsonldLimited:limited,visibleTextLimited:visibleText.length>200000,questions,questionLimited},
+      evidence:{baseUrl:document.baseURI,jsonld,jsonldLimited:limited,visibleTextLimited:visibleText.length>200000,questions,questionLimited,formEvidence,formsLimited:namedForms.length>100,dates,datesLimited:timeNodes.length>100},
       url: location.href,
       // Snapshot only; no interaction, clicks or authenticated external requests.
       text: visibleText.slice(0,200000),
