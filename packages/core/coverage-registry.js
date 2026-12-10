@@ -452,6 +452,39 @@ export const coverageRegistry = Object.freeze({
       "fr": "Chronologie du défilement sur second chargement, pas une mesure LCP de remplacement.",
       "en": "Second-navigation scroll timeline, not a replacement LCP measurement."
     }
+  },
+  "aeo-question-sections": {
+    "owner": "aeo",
+    "mode": "basic",
+    "weight": 0,
+    "concept": "question-section-passages",
+    "native": [],
+    "scope": {
+      "fr": "Questions explicites et passages associés dans le HTML initial.",
+      "en": "Explicit questions and associated passages in initial HTML."
+    }
+  },
+  "aeo-faq-consistency": {
+    "owner": "aeo",
+    "mode": "basic",
+    "weight": 0,
+    "concept": "faq-pair-correspondence",
+    "native": [],
+    "scope": {
+      "fr": "Correspondance textuelle locale des paires FAQPage déclarées.",
+      "en": "Local textual correspondence of declared FAQPage pairs."
+    }
+  },
+  "aeo-qa-consistency": {
+    "owner": "aeo",
+    "mode": "basic",
+    "weight": 0,
+    "concept": "qa-answer-correspondence",
+    "native": [],
+    "scope": {
+      "fr": "Correspondance locale des réponses acceptées ou suggérées QAPage.",
+      "en": "Local correspondence of QAPage accepted or suggested answers."
+    }
   }
 });
-export const categoryOwners = Object.freeze({seo:'lighthouse-plugin-seo-advanced',geo:'lighthouse-plugin-geo-audit',performance:'performance'});
+export const categoryOwners = Object.freeze({seo:'lighthouse-plugin-seo-advanced',geo:'lighthouse-plugin-geo-audit',performance:'performance',aeo:'lighthouse-plugin-aeo-audit'});

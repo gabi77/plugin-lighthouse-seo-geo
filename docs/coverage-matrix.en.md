@@ -41,3 +41,6 @@ Reviewed against Lighthouse 13.6.0. Native IDs below are related references, not
 | `geo-google-access-summary` | geo | advanced | 0 | `robots-noindex-interaction` | `is-crawlable`, `http-status-code`, `robots-txt` | Interaction between crawl blocking and noindex. |
 | `geo-llms-file` | geo | advanced | 0 | `llms-destination-structure` | `llms-txt` | Destinations, repetitions and H1 placement. |
 | `perf-lcp-scroll-snap` | performance | advanced | 0 | `scroll-snap-lcp-diagnostic` | `largest-contentful-paint` | Second-navigation scroll timeline, not a replacement LCP measurement. |
+| `aeo-question-sections` | aeo | basic | 0 | `question-section-passages` | — | Explicit questions and associated passages in initial HTML. |
+| `aeo-faq-consistency` | aeo | basic | 0 | `faq-pair-correspondence` | — | Local textual correspondence of declared FAQPage pairs. |
+| `aeo-qa-consistency` | aeo | basic | 0 | `qa-answer-correspondence` | — | Local correspondence of QAPage accepted or suggested answers. |

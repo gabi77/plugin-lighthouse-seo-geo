@@ -335,3 +335,7 @@ Initial HTML, JSON-LD and first observed visible text by field, with the browser
 ### perf-lcp-scroll-snap
 
 Scroll and LCP candidate timeline from the second load, unscored. [Case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).
+
+## AEO — Questions and answers
+
+[AEO methodology and limitations](aeo.en.md). Three informational diagnostics, unscored.

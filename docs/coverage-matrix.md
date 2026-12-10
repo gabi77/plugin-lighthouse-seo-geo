@@ -41,3 +41,6 @@ Revue pour Lighthouse 13.6.0. Les identifiants natifs sont des références asso
 | `geo-google-access-summary` | geo | advanced | 0 | `robots-noindex-interaction` | `is-crawlable`, `http-status-code`, `robots-txt` | Interaction entre blocage d'exploration et noindex. |
 | `geo-llms-file` | geo | advanced | 0 | `llms-destination-structure` | `llms-txt` | Destinations, répétitions et placement du H1. |
 | `perf-lcp-scroll-snap` | performance | advanced | 0 | `scroll-snap-lcp-diagnostic` | `largest-contentful-paint` | Chronologie du défilement sur second chargement, pas une mesure LCP de remplacement. |
+| `aeo-question-sections` | aeo | basic | 0 | `question-section-passages` | — | Questions explicites et passages associés dans le HTML initial. |
+| `aeo-faq-consistency` | aeo | basic | 0 | `faq-pair-correspondence` | — | Correspondance textuelle locale des paires FAQPage déclarées. |
+| `aeo-qa-consistency` | aeo | basic | 0 | `qa-answer-correspondence` | — | Correspondance locale des réponses acceptées ou suggérées QAPage. |

@@ -37,6 +37,7 @@ for (const [id, scope, source] of [
 ]) doc += `### ${id}\n\n${scope} Diagnostic hors score. [Référence](${source}).\n\n`;
 mkdirSync('docs', {recursive: true});
 doc += '### perf-lcp-scroll-snap\n\nDéfilements et candidats LCP du second chargement, hors score. [Étude de cas](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).\n';
+doc += "\n## AEO — Questions et réponses\n\n[Documentation et limites AEO](aeo.md). Trois diagnostics informatifs, hors score.\n";
 writeFileSync('docs/rules.md', doc);
 console.log(`${activeRules(seoRules).length + activeRules(geoRules).length} règles de plugins, 9 diagnostics avancés ; catalogue mis à jour.`);
 
@@ -54,4 +55,5 @@ const siteAudits = await import('../gatherers/en/site-files-implementation.js');
 for (const audit of Object.values(siteAudits)) englishDoc += `### ${audit.meta.id}\n\n**${audit.meta.title}**\n\n${audit.meta.description} Informational; excluded from score.\n\n`;
 englishDoc += '### geo-field-timeline\n\nInitial HTML, JSON-LD and first observed visible text by field, with the browser LCP candidate from a second load after Lighthouse measurement. Informational.\n\n';
 englishDoc += '### perf-lcp-scroll-snap\n\nScroll and LCP candidate timeline from the second load, unscored. [Case study](https://www.gabi77.com/no-lcp-scroll-snap-mandatory).\n';
+englishDoc += "\n## AEO — Questions and answers\n\n[AEO methodology and limitations](aeo.en.md). Three informational diagnostics, unscored.\n";
 writeFileSync('docs/rules.en.md', englishDoc);

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.9.0 — 2026-12-10
+
+- Add a dedicated AEO category with three informational audits for explicit question sections, FAQPage pairs and QAPage accepted/suggested answers.
+- Compare declared answers with unambiguous local sections in initial HTML. Missing correspondence is unverified, not proof of inconsistency; no mandatory FAQ or predictive score.
+- Integrate bilingual HTML/JSON findings, category ownership, documentation and tests in Basic and Advanced. Counts: 31 Basic and 40 Advanced. Native Lighthouse scores and collection unchanged.
+
 ## 0.8.2 — 2026-12-10
 
 - Declare an exhaustive bilingual registry of 37 active custom audits with unique concept keys, single category ownership, mode, native references, scope and category weights.

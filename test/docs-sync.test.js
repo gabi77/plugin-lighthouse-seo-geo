@@ -3,19 +3,20 @@ import assert from 'node:assert/strict';
 import {readFileSync, existsSync} from 'node:fs';
 import seo from '../packages/seo/plugin.js';
 import geo from '../packages/geo/plugin.js';
+import aeo from '../packages/aeo/plugin.js';
 import advanced from '../config/advanced.js';
 import {helpText} from '../scripts/cli.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
 test('README and CLI counts stay synchronized with generated plugin/config audit counts', () => {
-  const basic = seo.audits.length + geo.audits.length;
+  const basic = seo.audits.length + geo.audits.length + aeo.audits.length;
   const advancedCount = advanced.audits.length;
   const fr = read('README.md');
   const en = read('README.en.md');
 
-  assert.equal(basic, 28);
-  assert.equal(advancedCount, 37);
+  assert.equal(basic, 31);
+  assert.equal(advancedCount, 40);
 
   assert.match(fr, new RegExp(`audits-${advancedCount}%20Advanced%20%7C%20${basic}%20Basic`));
   assert.ok(fr.includes(`**${advancedCount} contrôles en mode Advanced**`));
