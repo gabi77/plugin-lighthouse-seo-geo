@@ -476,12 +476,16 @@ export function inspectLlms(body, url) {
 
 export function nativeLlmsFile(pageUrl, artifact) {
   const url = new URL('/llms.txt', pageUrl).href;
-  const {status, content, headers} = artifact;
+  const {status, content, headers, errorMessage} = artifact || {};
+  if (errorMessage) return {url, state: 'unknown', reason: 'NETWORK_DECODE_OR_DECOMPRESSION_ERROR'};
   if (status === 404 || status === 410) return {url, state: 'absent'};
   if (status !== 200 || typeof content !== 'string') return {url, state: 'unknown', reason: status ? `HTTP_${status}` : 'NETWORK_DECODE_OR_DECOMPRESSION_ERROR'};
   if (Buffer.byteLength(content) > FILE_LIMITS.textBytes) return {url, state: 'unknown', reason: 'TOOL_SIZE_LIMIT'};
   const mime = Object.entries(headers || {}).find(([name]) => name.toLowerCase() === 'content-type')?.[1];
-  if (/text\/html/i.test(mime || '') || /^\s*<(?:!doctype\s+html|html)\b/i.test(content)) return {url, state: 'unknown', reason: 'HTML_OR_CHALLENGE'};
+  // Lighthouse 13.8 distinguishes mislabeled Markdown from actual HTML responses.
+  const startsWithDocument = /^\s*<(?:!doctype\s+html|html)\b/i.test(content);
+  const startsWithHtmlTag = /^\s*<(?:!doctype|html|head|body|meta|title|script|style|link)\b/i.test(content);
+  if (startsWithDocument || (/html/i.test(mime || '') && startsWithHtmlTag)) return {url, state: 'unknown', reason: 'HTML_OR_CHALLENGE'};
   return {url, state: 'ok', inspection: inspectLlms(content, url)};
 }
 
