@@ -36,3 +36,9 @@ test('executable help and version work from another directory without launching 
     assert.equal(result.status,0,result.stderr); assert.match(result.stdout,pattern);
   }
 });
+
+test('CLI preserves profile, baseline, output and optional Advanced probes independently',()=>{
+ const p=parseArgs([url,'--profile','profile.json','--baseline','old.json','--output','out','--agent-probes']);
+ assert.equal(p.options.profile,'profile.json');assert.equal(p.options.baseline,'old.json');assert.equal(p.options.output,'out');assert.equal(p.options.agentProbes,true);
+ assert.throws(()=>parseArgs([url,'--basic','--agent-probes']),/Advanced/);
+});
