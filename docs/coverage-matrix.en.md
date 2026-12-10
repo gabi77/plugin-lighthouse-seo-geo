@@ -24,7 +24,7 @@ Reviewed against Lighthouse 13.6.0. Native IDs below are related references, not
 | `seo-article-recommendations` | seo | basic | 0 | `article-recommended-fields` | — | Recommended Article properties. |
 | `geo-snippet-eligibility` | geo | basic | 1 | `google-snippet-block` | — | Complete Google snippet blocking, not predictive. |
 | `geo-snippet-controls` | geo | basic | 0 | `snippet-policy-inventory` | — | Per-agent policy inventory and data-nosnippet, unscored. |
-| `geo-identity-signals` | geo | basic | 0 | `identity-entities` | — | Identity entities and identifiers. |
+| `geo-identity-signals` | geo | basic | 0 | `identity-entities` | — | Identities, sameAs and shared person/organization references. |
 | `geo-entity-linking` | geo | basic | 0 | `entity-local-relations` | — | Local relationships and declared JSON-LD and HTML provenance. |
 | `geo-author-publisher-consistency` | geo | basic | 0 | `editorial-authorship` | — | Editorial authors and publishers. |
 | `geo-date-signals` | geo | basic | 0 | `editorial-date-consistency` | — | Syntax and order of declared editorial dates. |
