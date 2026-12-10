@@ -18,7 +18,7 @@ export default class SeoGeoPage extends Gatherer {
       const allHeadings=main?main.querySelectorAll('h1,h2,h3,h4,h5,h6,summary,dt'):[];
       if(allHeadings.length>1000)questionLimited=true;
       const headings=Array.from(allHeadings).slice(0,1000);
-      for(const h of headings){if(!visible(h)||!/[?？]\\s*$/.test(h.innerText||''))continue;if(questions.length>=100){questionLimited=true;break;}
+      for(const h of headings){if(!visible(h)||!/[?？]\s*$/.test(h.innerText||''))continue;if(questions.length>=100){questionLimited=true;break;}
         const parts=[];let n=h.nextElementSibling,count=0,total=0;
         while(n&&count++<30&&!/^(H[1-6]|SUMMARY|DT)$/.test(n.tagName)){if(visible(n)){const v=n.innerText||'';if(total+v.length>4000){questionLimited=true;break;}parts.push(v);total+=v.length;}n=n.nextElementSibling;}
         if(n&&count>=30)questionLimited=true;
@@ -28,13 +28,13 @@ export default class SeoGeoPage extends Gatherer {
       const formEvidence=Array.from(namedForms).slice(0,100).map(form=>({
         name:(form.getAttribute('toolname')||'').slice(0,256),
         action:form.action.slice(0,4096),method:form.method,
-        itemId:form.closest('[itemscope][itemid]')?.itemId?.slice(0,4096)||null
+        itemId:form.closest('[itemscope][itemid]')?.getAttribute('itemid')?.slice(0,4096)||null
       }));
       const timeNodes=document.querySelectorAll('time[datetime][itemprop]');
       const dates=Array.from(timeNodes).slice(0,100).filter(visible).map(node=>({
         properties:(node.getAttribute('itemprop')||'').split(/\s+/).filter(x=>['datePublished','dateModified'].includes(x)),
         value:(node.getAttribute('datetime')||'').slice(0,100),
-        itemId:node.closest('[itemscope][itemid]')?.itemId?.slice(0,4096)||null
+        itemId:node.closest('[itemscope][itemid]')?.getAttribute('itemid')?.slice(0,4096)||null
       })).filter(x=>x.properties.length);
       return ({
       evidence:{baseUrl:document.baseURI,jsonld,jsonldLimited:limited,visibleTextLimited:visibleText.length>200000,questions,questionLimited,formEvidence,formsLimited:namedForms.length>100,dates,datesLimited:timeNodes.length>100},
@@ -51,7 +51,7 @@ export default class SeoGeoPage extends Gatherer {
             node.closest('[itemscope]') === scope && node.checkVisibility({opacityProperty: true, visibilityProperty: true}));
           return nodes.length === 1 ? nodes[0].innerText?.trim() : undefined;
         };
-        return {id: scope.itemId, price: visibleValue('price'), currency: visibleValue('priceCurrency'), availability:visibleValue('availability'),sku:visibleValue('sku')};
+        return {id: scope.itemId || (()=>{try{return new URL(scope.getAttribute('itemid'),document.baseURI).href;}catch{return '';}})(), price: visibleValue('price'), currency: visibleValue('priceCurrency'), availability:visibleValue('availability'),sku:visibleValue('sku')};
       }),
       jsonldCount: [...document.scripts].filter(n => n.type.trim().toLowerCase() === 'application/ld+json').length,
       headings: [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].slice(0, 200)
