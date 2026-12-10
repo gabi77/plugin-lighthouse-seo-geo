@@ -552,5 +552,13 @@
   "Valeur non interprétée": "Uninterpreted value",
   "Aucune vérification distante ; contrôler la correspondance avec le contenu et la fiabilité de la source.": "No remote verification; review correspondence with content and source reliability.",
   "Collecte des références de provenance limitée à 100 valeurs.": "Provenance reference collection limited to 100 values.",
-  "Provenance": "Provenance"
+  "Provenance": "Provenance",
+  "Relations JSON-LD et provenance éditoriale": "JSON-LD relationships and editorial provenance",
+  "Examine les relations JSON-LD, citation/isBasedOn et les éléments HTML cite, q[cite] et blockquote[cite]. Ne vérifie ni la visibilité réelle, ni les sources distantes, ni la véracité, ni les citations des moteurs IA.": "Examines JSON-LD relationships, citation/isBasedOn and HTML cite, q[cite] and blockquote[cite] elements. Does not verify actual visibility, remote sources, factual accuracy or citations by AI engines.",
+  "Titre d’œuvre cité dans le HTML": "Work title cited in HTML",
+  "Source de citation déclarée dans le HTML": "Quotation source declared in HTML",
+  "Attribut cite vide ou URL non HTTP(S)": "Empty cite attribute or non-HTTP(S) URL",
+  "Titre cité vide ou non interprété": "Empty or uninterpreted cited title",
+  "Collecte des preuves HTML limitée à 50 éléments.": "HTML evidence collection limited to 50 elements.",
+  "Texte de citation partiellement collecté.": "Citation text partially collected."
 }

@@ -237,9 +237,9 @@ Inventorie les entités Person, Organization, LocalBusiness, WebSite et ProfileP
 
 ## geo-entity-linking
 
-**Relations entre les entités JSON-LD**
+**Relations JSON-LD et provenance éditoriale**
 
-Examine les relations JSON-LD locales et les références citation/isBasedOn déclarées. Ne vérifie ni les sources distantes, ni la véracité, ni les citations des moteurs IA.
+Examine les relations JSON-LD, citation/isBasedOn et les éléments HTML cite, q[cite] et blockquote[cite]. Ne vérifie ni la visibilité réelle, ni les sources distantes, ni la véracité, ni les citations des moteurs IA.
 
 - Traitement : informatif ou manuel, hors score.
 - Périmètre : HTML initial.

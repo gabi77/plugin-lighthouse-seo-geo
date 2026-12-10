@@ -216,9 +216,9 @@ Inventories Person, Organization, LocalBusiness, WebSite and ProfilePage entitie
 
 ## geo-entity-linking
 
-**Relationships between JSON-LD entities**
+**JSON-LD relationships and editorial provenance**
 
-Examines local JSON-LD relationships and declared citation/isBasedOn references. Does not verify remote sources, factual accuracy or citations by AI engines.
+Examines JSON-LD relationships, citation/isBasedOn and HTML cite, q[cite] and blockquote[cite] elements. Does not verify actual visibility, remote sources, factual accuracy or citations by AI engines.
 
 - Treatment: informational or manual; excluded from score.
 - Scope: initial HTML.
