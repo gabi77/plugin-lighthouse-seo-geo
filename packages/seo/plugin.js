@@ -113,7 +113,7 @@ const plugin = {
       },
       {
         "id": "seo-canonical-http-consistency",
-        "weight": 2
+        "weight": 0
       },
       {
         "id": "seo-canonical-placement",

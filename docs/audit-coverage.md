@@ -17,7 +17,7 @@ Les définitions historiques sont conservées dans le moteur, mais ne sont plus 
 
 ## Notation
 
-Les diagnostics suivants restent visibles pour leurs preuves détaillées, mais ne participent plus au score personnalisé : `seo-canonical-details`, `seo-canonical-placement`, `seo-indexability-details`, `seo-hreflang-details`. Le score Lighthouse natif reste intact. Les anciens et nouveaux scores SEO avancés ne sont donc pas directement comparables.
+Les diagnostics suivants restent visibles pour leurs preuves détaillées, mais ne participent plus au score personnalisé : `seo-canonical-details`, `seo-canonical-http-consistency`, `seo-canonical-placement`, `seo-indexability-details`, `seo-hreflang-details`. Le score Lighthouse natif reste intact. Les anciens et nouveaux scores SEO avancés ne sont donc pas directement comparables.
 
 Les audits natifs WebMCP inventorient les outils, évaluent la couverture des formulaires et valident les schémas. Le plugin ne les recrée pas. Leur disponibilité dépend du navigateur. Depuis 0.8.1, les périmètres complémentaires sont explicitement délimités :
 
@@ -35,3 +35,7 @@ Le JSON des constats référence les audits Agentic Browsing natifs sans les com
 Le registre de couverture et les tests vérifient les retraits, l'existence des audits natifs associés et la priorité des poids natifs. Une revue manuelle des implémentations est nécessaire à chaque mise à jour de Lighthouse : un test d'identifiants ne détecte pas tous les doublons fonctionnels.
 
 Référence : [configuration native Lighthouse 13.6.0](https://github.com/GoogleChrome/lighthouse/blob/v13.6.0/core/config/default-config.js). [English](audit-coverage.en.md)
+
+## Registre exhaustif (0.8.2)
+
+[Matrice de couverture](coverage-matrix.md) : les 37 identifiants personnalisés, une catégorie propriétaire, le mode d’exécution, le concept revu, les références natives, le périmètre et le poids. Un instantané versionné des catégories et poids natifs détecte les ajouts, retraits et changements de poids en CI. La cohérence canonical HTTP reste un diagnostic, Lighthouse collectant déjà les en-têtes HTTP Link. Une revue humaine reste nécessaire pour les changements sémantiques.

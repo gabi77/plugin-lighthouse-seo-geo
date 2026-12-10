@@ -1,3 +1,5 @@
+import {coverageRegistry} from './coverage-registry.js';
+
 // A reviewed semantic coverage policy, not an automatic equivalence detector.
 // Retired rule implementations remain available for historical consumers, but
 // are deliberately excluded from generated plugin registrations.
@@ -48,6 +50,7 @@ export const retiredAudits = Object.freeze({
   }
 });
 export const nativeScoreOwners = Object.freeze({
+  "seo-canonical-http-consistency": ["canonical"],
   "seo-canonical-details": [
     "canonical"
   ],
@@ -63,7 +66,14 @@ export const nativeScoreOwners = Object.freeze({
   ]
 });
 export const activeRules = rules => rules.filter(rule => !Object.hasOwn(retiredAudits, rule.id));
-export const categoryWeight = rule => Object.hasOwn(nativeScoreOwners, rule.id) ? 0 : rule.weight;
+export const categoryWeight = rule => {
+  if (Object.hasOwn(retiredAudits, rule.id)) return 0;
+  if (!Object.hasOwn(coverageRegistry, rule.id)) throw new Error(`Missing coverage policy for ${rule.id}`);
+  const weight = coverageRegistry[rule.id].weight;
+  const expected = Object.hasOwn(nativeScoreOwners, rule.id) ? 0 : rule.weight;
+  if (weight !== expected) throw new Error(`Coverage weight drift for ${rule.id}: ${weight} != ${expected}`);
+  return weight;
+};
 export const nativeAgenticAudits = Object.freeze(['agent-accessibility-tree', 'webmcp-form-coverage',
   'webmcp-registered-tools', 'webmcp-schema-validity', 'cumulative-layout-shift', 'llms-txt', 'ard-schema']);
 

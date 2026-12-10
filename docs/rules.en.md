@@ -110,7 +110,7 @@ Checks max-snippet, max-image-preview and max-video-preview; not every possible 
 
 Compares local declarations; does not visit the target or determine Google's selected canonical.
 
-- Treatment: scored, weight 2; confirmed errors only.
+- Treatment: diagnostic excluded from category score; native scoring takes precedence.
 - Scope: initial HTML and observed HTTP response.
 - [Official documentation](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls).
 

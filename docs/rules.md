@@ -120,7 +120,7 @@ Vérifie max-snippet, max-image-preview et max-video-preview ; pas toutes les di
 
 Compare les déclarations locales ; ne visite pas la cible et ne détermine pas la canonical choisie par Google.
 
-- Traitement : noté, poids 2 ; erreurs certaines uniquement.
+- Traitement : diagnostic hors score de catégorie ; notation native prioritaire.
 - Périmètre : HTML initial et réponse HTTP observée.
 - [Documentation officielle](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
