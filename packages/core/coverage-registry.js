@@ -261,8 +261,8 @@ export const coverageRegistry = Object.freeze({
     "concept": "entity-local-relations",
     "native": [],
     "scope": {
-      "fr": "Relations et références @id locales.",
-      "en": "Local relations and @id references."
+      "fr": "Relations locales et provenance citation/isBasedOn déclarée.",
+      "en": "Local relations and declared citation/isBasedOn provenance."
     }
   },
   "geo-author-publisher-consistency": {
