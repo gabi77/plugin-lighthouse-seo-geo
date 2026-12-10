@@ -7,6 +7,10 @@ export const fieldSelectors = {
   author: [{attr: 'itemprop', value: 'author'}, {attr: 'rel', value: 'author'}],
   date: [{attr: 'itemprop', value: 'datePublished'}, {tag: 'time', attr: 'datetime'}],
   intro: [{tag: 'p'}],
+  sku: [{attr:'itemprop',value:'sku'}],
+  rating: [{attr:'itemprop',value:'ratingValue'}],
+  reviewCount: [{attr:'itemprop',value:'reviewCount'}],
+  modified: [{attr:'itemprop',value:'dateModified'}],
 };
 
 export const profileFields = {
@@ -14,3 +18,6 @@ export const profileFields = {
   article: ['title', 'author', 'date', 'intro'],
   page: ['title', 'intro'],
 };
+
+// Optional fields are shown only when explicitly declared or observed.
+export const optionalProfileFields={product:['sku','rating','reviewCount'],article:['modified'],page:[]};
