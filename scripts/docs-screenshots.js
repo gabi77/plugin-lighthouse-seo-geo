@@ -128,6 +128,7 @@ for (const [language, report, reportJson] of variants) {
   await screenshot(report, `robots-${language}`, '#geo-robots-access', {openDetails: true, height: 980});
   await screenshot(report, `sitemaps-${language}`, '#seo-sitemap-files', {openDetails: true, height: 980});
   await screenshot(report, `llms-${language}`, '#geo-llms-file', {openDetails: true, height: 600});
+  await screenshot(report, `advanced-evidence-${language}`, '#advanced-evidence-panel', {height: 980});
   await cliSvg(language);
   const profile = language === 'fr' ? 'product' : 'article';
   await copyFile(`reports/timeline-${profile}/audit.geo-timeline.svg`, resolve(outDir, `geo-timeline-${language}.svg`));
