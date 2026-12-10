@@ -196,7 +196,7 @@ export class LlmsFile extends Audit {
     if (llms.inspection) {
       // Native llms-txt already reports missing H1, missing links and short content.
       // Report leading-heading placement only if an actual H1 was recognized by both.
-      const nativeHasH1 = /^\s*#\s+.+/m.test(LlmsTxt.content);
+      const nativeHasH1 = /^[^\S\r\n]*#[^\S\r\n]+.+/m.test(LlmsTxt.content);
       const issues = llms.inspection.issues.filter(issue => issue.code !== 'MISSING_LEADING_H1' ||
         (nativeHasH1 && llms.inspection.h1Count > 0));
       const destinations = [...new Set(llms.inspection.links.map(link => link.url).filter(Boolean))];
