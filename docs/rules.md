@@ -39,11 +39,11 @@ Vérifie la déclaration HTML locale. La cible et les canonical HTTP ne sont pas
 
 ## seo-indexability-details
 
-**Aucun blocage local Googlebot détecté**
+**Directives d’indexation propres à Googlebot**
 
-Profil : page publique destinée à Google. Examine statut HTTP et directives génériques/Googlebot. Ne prouve ni exploration ni indexation.
+Diagnostic complémentaire : déclarations Googlebot explicites et restrictions génériques combinées. Le statut HTTP et le verdict global relèvent des audits natifs Lighthouse. Ne prouve pas l’indexation.
 
-- Traitement : diagnostic hors score de catégorie ; notation native prioritaire.
+- Traitement : informatif ou manuel, hors score.
 - Périmètre : HTML initial et réponse HTTP observée.
 - [Documentation officielle](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag).
 - Référentiel revu le 30 septembre 2026 ; à réexaminer lors des évolutions Google.
@@ -270,9 +270,9 @@ Contrôle la syntaxe et l’ordre datePublished/dateModified lorsque ces propri�
 
 ## geo-multimodal-readiness
 
-**Contenu image et vidéo techniquement exploitable**
+**Sources des médias et entités multimédias**
 
-Diagnostic des médias visibles et des entités ImageObject/VideoObject. Google recommande des images et vidéos pertinentes pour les expériences de recherche, sans exiger un quota.
+Diagnostic du HTML initial : sources déclarées et entités ImageObject/VideoObject. Les alternatives textuelles relèvent de Lighthouse Accessibility. Aucun quota de médias ni contrôle de disponibilité réseau.
 
 - Traitement : informatif ou manuel, hors score.
 - Périmètre : HTML initial.
@@ -324,7 +324,7 @@ Sitemaps déclarés et chemins usuels, index et gzip ; limites Google de 50 00
 
 ### geo-llms-file
 
-Diagnostic facultatif du Markdown à /llms.txt. Aucune exigence Google ni garantie de citation. Diagnostic hors score. [Référence](https://llmstxt.org/).
+Analyse complémentaire du Markdown : destinations résolues, répétitions et placement du titre. Aucune exigence Google ni garantie de citation. Diagnostic hors score. [Référence](https://llmstxt.org/).
 
 ### geo-robots-access
 
@@ -344,7 +344,7 @@ Title, description, directives robots/Googlebot, canonical et nombre de blocs JS
 
 ### geo-google-access-summary
 
-Synthèse HTTP/robots/noindex et limites de couverture. Indexation réelle non vérifiée. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/appearance/ai-features).
+Interaction entre blocage robots.txt et directive noindex, sans répéter les verdicts natifs. Indexation réelle non vérifiée. Diagnostic hors score. [Référence](https://developers.google.com/search/docs/appearance/ai-features).
 
 ### perf-lcp-scroll-snap
 

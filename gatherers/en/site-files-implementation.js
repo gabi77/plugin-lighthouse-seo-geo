@@ -34,6 +34,7 @@ const labels = {
   "LINK_NOT_HTTP_URL": "Link destination is not HTTP(S)",
   "MISSING_LEADING_H1": "Missing initial H1 heading",
   "MULTIPLE_H1": "Multiple H1 headings",
+  "DUPLICATE_LLMS_LINK": "Repeated destination in the file",
   "TOOL_CRAWL_LIMIT": "File count or depth limit reached",
   "TIME_BUDGET": "Global time budget for sitemap collection exhausted",
   "REQUEST_LIMIT": "Per-audit request cap reached: file not attempted, unverified",
@@ -184,7 +185,7 @@ export class SitemapFiles extends Audit {
 }
 export class LlmsFile extends Audit {
   static get meta() { return {id: 'geo-llms-file', title: "llms.txt: optional diagnostic",
-    description: "Checks /llms.txt if present: Markdown, initial heading and HTTP(S) links. No penalty for absence. " +
+    description: "Complementary analysis of /llms.txt: resolved destinations, repetitions and Markdown structure not covered by Lighthouse. No penalty for absence. " +
       "This file is not a Google Search requirement or a guarantee of AI citation. " +
       '[Proposition llms.txt](https://llmstxt.org/) · [Google](https://developers.google.com/search/docs/appearance/ai-features).',
     scoreDisplayMode: 'informative', requiredArtifacts: ['URL', 'LlmsTxt']}; }
@@ -194,11 +195,17 @@ export class LlmsFile extends Audit {
       "Discovery is limited to /llms.txt; files in subdirectories are not discovered automatically.",
       llms.state === 'unknown' ? "Unverified" : "Information", references.llms)];
     if (llms.inspection) {
-      items.push(row('Markdown', `${llms.inspection.title} — ${llms.inspection.links.length} links`,
-        "The initial H1 heading is required by the proposal; a summary and additional sections are optional.", "Information", references.llms));
-      items.push(...boundedRows(llms.inspection.issues, issue => row('llms.txt', `${label(issue.code)}: ${issue.value || ''}`,
-        "Check Markdown formatting and destinations. Links are not visited; content is never executed.", "Review", references.llms)));
+      // Native llms-txt already reports missing H1, missing links and short content.
+      // Report leading-heading placement only if an actual H1 was recognized by both.
+      const nativeHasH1 = /^\s*#\s+.+/m.test(LlmsTxt.content);
+      const issues = llms.inspection.issues.filter(issue => issue.code !== 'MISSING_LEADING_H1' ||
+        (nativeHasH1 && llms.inspection.h1Count > 0));
+      const destinations = [...new Set(llms.inspection.links.map(link => link.url).filter(Boolean))];
+      if (destinations.length) items.push(row("Resolved destinations (sample)", destinations.slice(0, 10).join(' | '),
+        "Destinations are resolved without network requests; links are not visited.", "Information", references.llms));
+      items.push(...boundedRows(issues, issue => row('llms.txt', withValue(issue.code, issue.value),
+        "Review structure and destinations; H1 presence, links and length belong to native llms-txt.", "Review", references.llms)));
     }
-    return finish(items);
+    return finish(items.map(item => ({...item, expected: "Optional complementary diagnostic, without checking remote destinations."})));
   }
 }

@@ -336,3 +336,10 @@ test('report tables keep a few examples per code followed by an exact “and N m
     assert.equal(result.details.items.at(-1).element, scope);
   }
 });
+
+test('llms complementary analysis resolves repeated destinations without network access', () => {
+  const inspected = inspectLlms('# Site\n\n- [A](/page)\n- [B](https://example.com/page)\n- [C](mailto:info@example.com)', 'https://example.com/llms.txt');
+  assert.equal(inspected.h1Count, 1);
+  assert.equal(inspected.issues.filter(i => i.code === 'DUPLICATE_LLMS_LINK').length, 1);
+  assert.equal(inspected.issues.filter(i => i.code === 'LINK_NOT_HTTP_URL').length, 1);
+});

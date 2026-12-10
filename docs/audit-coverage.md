@@ -19,7 +19,16 @@ Les définitions historiques sont conservées dans le moteur, mais ne sont plus 
 
 Les diagnostics suivants restent visibles pour leurs preuves détaillées, mais ne participent plus au score personnalisé : `seo-canonical-details`, `seo-canonical-placement`, `seo-indexability-details`, `seo-hreflang-details`. Le score Lighthouse natif reste intact. Les anciens et nouveaux scores SEO avancés ne sont donc pas directement comparables.
 
-Les audits natifs WebMCP inventorient les outils, évaluent la couverture des formulaires et valident les schémas. Le plugin ne les recrée pas. Leur disponibilité dépend du navigateur. Les diagnostics llms.txt et multimodaux existants feront l'objet d'une revue plus fine : aucune promesse de déduplication sémantique complète à ce stade.
+Les audits natifs WebMCP inventorient les outils, évaluent la couverture des formulaires et valident les schémas. Le plugin ne les recrée pas. Leur disponibilité dépend du navigateur. Depuis 0.8.1, les périmètres complémentaires sont explicitement délimités :
+
+| Audit personnalisé | Natif propriétaire | Apport propre |
+|---|---|---|
+| `geo-llms-file` | `llms-txt` | Destinations résolues, répétitions, placement du H1 quand présent ; aucune visite des liens |
+| `geo-multimodal-readiness` | `image-alt` | Sources du HTML initial et entités multimédias, sans contrôle des alt |
+| `seo-indexability-details` | `is-crawlable`, `http-status-code` | Directives propres à Googlebot combinées aux restrictions génériques ; diagnostic sans score |
+| `geo-google-access-summary` | `is-crawlable`, `robots-txt`, `http-status-code` | Interaction entre blocage d’exploration et noindex ; limites de preuve |
+
+Le JSON des constats référence les audits Agentic Browsing natifs sans les compter comme audits personnalisés. La validation sémantique complète reste une revue humaine.
 
 ## Évolution
 

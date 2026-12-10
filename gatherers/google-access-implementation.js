@@ -5,8 +5,8 @@ import {robotDecisions} from 'lighthouse-seo-geo-core/robots.js';
 
 export default class GoogleAccess extends Audit {
   static get meta() {
-    return {id: 'geo-google-access-summary', title: 'Google : synthèse des prérequis et de leur couverture', scoreDisplayMode: 'informative',
-      description: 'Combine HTTP, robots.txt et noindex. Aucun verdict sur l’indexation réelle, les droits d’accès WAF ou la citation IA. ' +
+    return {id: 'geo-google-access-summary', title: 'Google : interaction robots.txt et noindex', scoreDisplayMode: 'informative',
+      description: 'Examine le cas où robots.txt empêche Googlebot de lire une directive noindex. Les résultats HTTP et l’indexabilité globale restent natifs ; aucune preuve d’indexation ou de citation. ' +
         '[Google : fonctionnalités IA](https://developers.google.com/search/docs/appearance/ai-features).',
       requiredArtifacts: ['MainDocumentContent', 'URL', 'DevtoolsLog', 'SeoGeoPage']};
   }
@@ -18,16 +18,19 @@ export default class GoogleAccess extends Audit {
     const dirs = directives(m, response?.responseHeaders || []).filter(d => ['*', 'googlebot'].includes(d.agent));
     const noindex = dirs.some(d => d.tokens.some(t => ['noindex', 'none'].includes(t)));
     const google = robotDecisions(a.SeoGeoPage.robots, a.URL.finalDisplayedUrl).find(d => d.agent === 'Googlebot');
-    const items = [
-      {element: 'HTTP', priority: !response ? 'Non vérifié' : response.statusCode === 200 ? 'Information' : 'À vérifier', observation: response ? `HTTP ${response.statusCode}` : 'Réponse inconnue', correction: 'Contrôler la réponse destinée aux robots réels.'},
-      {element: 'robots.txt / Googlebot', priority: google.allowed === undefined ? 'Non vérifié' : google.allowed ? 'Information' : 'À vérifier',
-        observation: google.allowed === undefined ? a.SeoGeoPage.robots.reason : google.allowed ? 'Exploration autorisée par le fichier observé' : 'Exploration interdite par le fichier observé',
-        correction: 'Un fichier robots autorisant l’accès ne prouve pas l’absence de blocage WAF/CDN.'},
-      {element: 'noindex', priority: noindex ? 'À vérifier' : 'Information', observation: noindex ? 'Directive applicable à Googlebot détectée' : 'Aucun noindex local détecté',
-        correction: google.allowed === false && noindex ? 'Google doit pouvoir explorer la page pour lire noindex. robots.txt ne garantit pas la désindexation de l’URL.' : 'Vérifier la politique d’indexation attendue.'},
-      {element: 'Indexation et citation', priority: 'Non vérifié', observation: 'Non déductibles de cet audit', correction: 'Utiliser Inspection de l’URL et les rapports Search Console pour le statut d’indexation.'},
-    ];
-    return {score: null, displayValue: google.allowed === undefined ? 'Couverture partielle : robots.txt non vérifié' : 'Prérequis locaux uniquement',
+    const partial = !response || google.allowed === undefined;
+    const interaction = google.allowed === false && noindex;
+    const items = [];
+    if (interaction) items.push({element: 'Interaction robots.txt / noindex', priority: 'À vérifier',
+      observation: 'Exploration interdite et directive noindex locale détectée',
+      correction: 'Google doit pouvoir explorer la page pour lire noindex. robots.txt ne garantit pas la désindexation de l’URL.'});
+    if (partial) items.push({element: 'Interaction robots.txt / noindex', priority: 'Non vérifié',
+      observation: 'Impossible de vérifier l’interaction sans réponse HTTP et politique robots exploitables.', correction: 'Contrôler la réponse destinée aux robots réels.'});
+    if (!partial && !interaction) items.push({element: 'Interaction robots.txt / noindex', priority: 'Information',
+      observation: 'Aucune interaction bloquant la lecture de noindex détectée dans le périmètre observé.', correction: 'Vérifier la politique d’indexation attendue.'});
+    items.push({element: 'Indexation et citation', priority: 'Non vérifié', observation: 'Non déductibles de cet audit',
+      correction: 'Utiliser Inspection de l’URL et les rapports Search Console pour le statut d’indexation.'});
+    return {score: null, displayValue: partial ? 'Couverture partielle de l’interaction' : 'Diagnostic croisé uniquement',
       details: table(items.map(item => ({...item, basis: 'Diagnostic ou recommandation', expected: 'Distinguer permission d’exploration, directive d’indexation et indexation réelle',
         reference: {type: 'link', url: 'https://developers.google.com/search/docs/appearance/ai-features', text: 'Google Search Central'}})))};
   }

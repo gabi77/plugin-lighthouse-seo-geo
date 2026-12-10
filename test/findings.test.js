@@ -15,3 +15,16 @@ test('Coverage never presents informational or partially verified results as pas
   assert.equal(report.geoCoverage.manual.manual,1);
   assert.equal(report.geoCoverage.technical.partial,1);
 });
+
+test('native agentic references never enter custom findings or coverage', () => {
+  const report = findingsReport({audits: {
+    'webmcp-registered-tools': {id:'webmcp-registered-tools', scoreDisplayMode:'informative', score:null},
+    'llms-txt': {id:'llms-txt', scoreDisplayMode:'binary', score:0},
+    'geo-llms-file': {id:'geo-llms-file', scoreDisplayMode:'informative', score:null},
+  }});
+  assert.equal(report.audits.length, 1);
+  assert.deepEqual(report.coverage, {informatif:1});
+  assert.equal(report.audits[0].relatedNativeAudits[0].id, 'llms-txt');
+  assert.ok(report.nativeAgenticReferences.some(r=>r.id==='webmcp-registered-tools' && r.available));
+  assert.ok(report.nativeAgenticReferences.some(r=>r.id==='webmcp-form-coverage' && !r.available));
+});

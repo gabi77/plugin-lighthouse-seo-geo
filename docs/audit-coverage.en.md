@@ -19,7 +19,16 @@ Historical rule definitions remain in the engine, but are no longer registered i
 
 The following diagnostics remain visible but have zero custom category weight: `seo-canonical-details`, `seo-canonical-placement`, `seo-indexability-details`, `seo-hreflang-details`. Native scores are unchanged. Advanced SEO scores before and after this change are not directly comparable.
 
-Native WebMCP audits own inventory, form coverage and schema validation. Availability depends on browser support. Existing llms.txt and multimodal diagnostics require finer scope review; complete semantic deduplication is not claimed yet.
+Native WebMCP audits own inventory, form coverage and schema validation. Availability depends on browser support. Since 0.8.1 the complementary boundaries are explicit:
+
+| Custom audit | Native owner | Unique coverage |
+|---|---|---|
+| `geo-llms-file` | `llms-txt` | Resolved destinations, repetitions, H1 placement when present; no link visits |
+| `geo-multimodal-readiness` | `image-alt` | Initial HTML media sources and multimedia entities, without alt checks |
+| `seo-indexability-details` | `is-crawlable`, `http-status-code` | Googlebot-specific directives combined with generic restrictions; unscored |
+| `geo-google-access-summary` | `is-crawlable`, `robots-txt`, `http-status-code` | Crawl blocking and noindex interaction; evidence limits |
+
+The findings JSON references native Agentic Browsing audits without counting them as custom audits. Full semantic deduplication still requires manual review.
 
 ## Maintenance
 

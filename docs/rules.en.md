@@ -36,11 +36,11 @@ Checks the local HTML declaration. The target and HTTP canonicals are not checke
 
 ## seo-indexability-details
 
-**No local Googlebot indexing obstacle detected**
+**Googlebot-specific indexing directives**
 
-Profile: public page intended for Google. Examines HTTP status and generic/Googlebot directives. Does not prove crawling or indexing.
+Complementary diagnostic: explicit Googlebot declarations and combined generic restrictions. HTTP status and the overall verdict belong to native Lighthouse audits. Does not prove indexing.
 
-- Treatment: diagnostic excluded from category score; native scoring takes precedence.
+- Treatment: informational or manual; excluded from score.
 - Scope: initial HTML and observed HTTP response.
 - [Official documentation](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag).
 
@@ -246,9 +246,9 @@ Checks the syntax and ordering of datePublished/dateModified when these properti
 
 ## geo-multimodal-readiness
 
-**Technically usable image and video content**
+**Media sources and multimedia entities**
 
-Diagnostic of visible media and ImageObject/VideoObject entities. Google recommends relevant images and videos for search experiences without requiring a quota.
+Initial HTML diagnostic: declared sources and ImageObject/VideoObject entities. Text alternatives belong to Lighthouse Accessibility. No media quota or network availability check.
 
 - Treatment: informational or manual; excluded from score.
 - Scope: initial HTML.
@@ -306,15 +306,15 @@ Compares title, description, robots, googlebot, canonical and JSON-LD block coun
 
 ### geo-google-access-summary
 
-**Google: prerequisite and coverage summary**
+**Google: robots.txt and noindex interaction**
 
-Combines HTTP, robots.txt and noindex. No verdict on actual indexing, WAF access or AI citation. [Google: AI features](https://developers.google.com/search/docs/appearance/ai-features). Informational; excluded from score.
+Examines when robots.txt prevents Googlebot from reading a noindex directive. HTTP and overall indexability remain native; no proof of indexing or citation. [Google: AI features](https://developers.google.com/search/docs/appearance/ai-features). Informational; excluded from score.
 
 ### geo-llms-file
 
 **llms.txt: optional diagnostic**
 
-Checks /llms.txt if present: Markdown, initial heading and HTTP(S) links. No penalty for absence. This file is not a Google Search requirement or a guarantee of AI citation. [Proposition llms.txt](https://llmstxt.org/) · [Google](https://developers.google.com/search/docs/appearance/ai-features). Informational; excluded from score.
+Complementary analysis of /llms.txt: resolved destinations, repetitions and Markdown structure not covered by Lighthouse. No penalty for absence. This file is not a Google Search requirement or a guarantee of AI citation. [Proposition llms.txt](https://llmstxt.org/) · [Google](https://developers.google.com/search/docs/appearance/ai-features). Informational; excluded from score.
 
 ### seo-robots-file
 
