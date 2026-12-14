@@ -1,4 +1,4 @@
-import {attr, clean, text, location, types, directives} from './document.js';
+import {attr, clean, text, location, types, directives, elementEvidence} from './document.js';
 
 const google = 'https://developers.google.com/search/docs/';
 export const references = {
@@ -22,6 +22,7 @@ const absolute = (value, base) => { try { return new URL(value, base).href; } ca
 const observed = value => value === undefined ? '(absent)' : JSON.stringify(value)?.slice(0, 500) || String(value);
 const finding = (element, value, expected, correction, priority = 'Erreur', basis = 'Exigence Google') =>
   ({element, observation: observed(value), expected, correction, priority, basis});
+const elementFinding = (node, ...args) => ({...finding(location(node), ...args), ...elementEvidence(node)});
 const info = (element, value, expected, correction) => finding(element, value, expected, correction, 'Information', 'Diagnostic');
 const output = (items, scored = false) => ({items, score: scored ? (items.some(i => i.priority === 'Erreur') ? 0 : 1) : null});
 const unknown = reason => ({score: null, scoreDisplayMode: 'informative', displayValue: 'Non vérifié',
@@ -134,7 +135,7 @@ export const detailedSeoRules = [
     if (!links.length) return noMatch();
     const items = links.map(l => {
       const inHead = l.node.parentNode?.tagName === 'head';
-      return finding(location(l.node), l.href, 'Balise dans head ; URL absolue recommandée',
+      return elementFinding(l.node, l.href, 'Balise dans head ; URL absolue recommandée',
         !inHead ? 'Déplacer la balise canonical dans head.' : !isHttp(l.href) ? 'Préférer une URL absolue pour éviter les erreurs de domaine ou de base.' : 'Aucune correction locale.',
         !inHead ? 'Erreur' : !isHttp(l.href) ? 'Avertissement' : 'Conforme', !inHead ? 'Exigence Google' : 'Recommandation Google');
     });
@@ -166,7 +167,7 @@ export const detailedSeoRules = [
 
   rule('seo-anchor-specificity', 'Ancres : libellés génériques à contextualiser', references.links, m => {
     const generic = /^(ici|cliquez ici|en savoir plus|lire la suite|voir plus|click here|read more|learn more)$/i;
-    const items = m.all('a').filter(n => generic.test(clean(text(n)))).map(n => finding(location(n),
+    const items = m.all('a').filter(n => generic.test(clean(text(n)))).map(n => elementFinding(n,
       `${clean(text(n))} → ${attr(n, 'href') || '(sans href)'}`, 'Texte de lien compréhensible dans son contexte',
       'Envisager un libellé décrivant la destination ; vérifier le contexte et le nom accessible avant de modifier.', 'Avertissement', 'Heuristique éditoriale'));
     return output(items.length ? items : [info('Ancres', 'Aucun libellé de la liste générique reconnu', 'Évaluation sémantique manuelle', 'Cette heuristique ne certifie pas la qualité de toutes les ancres.')]);
