@@ -574,5 +574,6 @@
   "{count, plural, one {# zone} other {# zones}} main/[role=main] — {length, plural, one {# caractère} other {# caractères}} de texte de body": "{count, plural, one {# area} other {# areas}} main/[role=main] — {length, plural, one {# body-text character} other {# body-text characters}}",
   "{count, plural, one {# titre} other {# titres}} H1–H6": "{count, plural, one {# heading} other {# headings}} H1–H6",
   "{count, plural, one {# contrôle} other {# contrôles}} ; aucune anomalie simple de nom accessible détectée.": "{count, plural, one {# control} other {# controls}}; no simple accessible-name issue detected.",
-  " — champs à renseigner selon le contexte, sans obligation générale.": " — fields to consider according to context, without a universal requirement."
+  " — champs à renseigner selon le contexte, sans obligation générale.": " — fields to consider according to context, without a universal requirement.",
+  "Entité": "Entity"
 }
