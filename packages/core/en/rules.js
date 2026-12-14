@@ -171,11 +171,10 @@ export const geoRules = [
     }, 1, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
   definition('geo-snippet-controls', "Snippet restrictions for search engines", undefined,
     "Directives are shown per agent. A restriction may be intentional; no automatic penalty.", sources.ai, (m, context) => {
-      if (!context.response) return missing("HTTP headers could not be inspected.");
-      const dirs = directives(m, context.response.responseHeaders || []);
+      const dirs = directives(m, context.response?.responseHeaders || []);
       const restricted = dirs.filter(d => /\b(noindex|none|nosnippet|max-snippet|max-image-preview|max-video-preview)\b/i.test(d.value));
       const elements = m.nodes.filter(n => attr(n, 'data-nosnippet') !== undefined);
-      return result([...restricted.map(d => row(`${d.origin} [${d.agent}]`, d.value, "Check that the restriction matches your distribution policy.")),
+      return result([...(!context.response ? missing("HTTP headers could not be inspected.").items : []), ...restricted.map(d => row(`${d.origin} [${d.agent}]`, d.value, "Check that the restriction matches your distribution policy.")),
         ...elements.map(n => ({...row(location(n), 'data-nosnippet', "This portion of content is excluded from snippets for engines supporting this directive."), ...snippetEvidence(n)})),
         row("Scope", "Initial HTML and observed headers; policies vary by search engine.")]);
     }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
