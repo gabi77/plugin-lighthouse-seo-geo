@@ -86,8 +86,10 @@ export const seoRules = [
       // is the additional evidence; include generic restrictions only in that context.
       if (!relevant.some(d => d.agent === 'googlebot')) return result([row('is-crawlable', 'Aucune déclaration Googlebot spécifique dans le périmètre analysé ; consulter is-crawlable.')], null, {notApplicable: true});
       const blocking = relevant.filter(d => d.tokens.some(t => ['noindex', 'none'].includes(t)));
-      return result(relevant.map(d => row(`${d.origin} [${d.agent}]`, d.value,
-        'Vérifier la politique Googlebot attendue ; les directives restrictives priment.', blocking.includes(d) ? 'À vérifier' : 'Information')));
+      return result(relevant.map(d => ({...row(`${d.origin} [${d.agent}]`, d.value,
+        'Vérifier la politique Googlebot attendue ; les directives restrictives priment.', blocking.includes(d) ? 'À vérifier' : 'Information'), agent:d.agent, directiveTokens:d.tokens, origin:d.origin,
+        noindex:d.tokens.includes('noindex')||d.tokens.includes('none'),
+        nofollow:d.tokens.includes('nofollow')||d.tokens.includes('none'), relatedNativeAudit:'is-crawlable'})));
     }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
   definition('seo-heading-structure', 'Structure des titres du HTML initial', undefined,
     'Diagnostic éditorial : plusieurs H1 ou un saut de niveau ne constituent pas automatiquement une erreur SEO.', sources.title, m => {
