@@ -27,6 +27,16 @@ const entries = value => Array.isArray(value) ? value : value == null ? [] : [va
 const MAX_ITEMS = 200;
 const MAX_NODES = 20000;
 const MAX_TEXT = 200000;
+// Structural selector: unique within the parsed initial document, without relying on minified line numbers.
+function selectorFor(node) {
+  const parts=[];
+  for(let n=node;n?.tagName;n=n.parentNode){
+    const siblings=(n.parentNode?.childNodes || []).filter(s=>s.tagName===n.tagName);
+    const index=siblings.indexOf(n)+1;
+    parts.unshift(n.tagName+(index>0?':nth-of-type('+index+')':''));
+  }
+  return parts.join(' > ') || null;
+}
 export function questionSections(m) {
   const tokens = [];
   let visited=0, characters=0, truncated=false;
@@ -61,7 +71,7 @@ export function questionSections(m) {
       if(heading(next.node)||['summary','dt'].includes(next.node.tagName))break;
       if(next.value)responses.push(next.value);
     }
-    sections.push({question:value,line:node.sourceCodeLocation?.startLine??null,answer:clean(responses.join(' '))});
+    sections.push({question:value,selector:selectorFor(node),line:node.sourceCodeLocation?.startLine??null,answer:clean(responses.join(' '))});
   }
   return {sections,truncated};
 }
@@ -92,7 +102,7 @@ export function questionMarkup(m,type,sections=questionSections(m)) {
         // Require an exact normalized passage within an unambiguous local section,
         // not an unrelated passage elsewhere. No match is not proof of inconsistency.
         const match=matches.length===1 && containsPassage(normalized(matches[0].answer),normalized(answer));
-        add({question,kind,answer,matched:match,ambiguous:matches.length>1,line:matches.length===1?matches[0].line:null});
+        add({question,kind,answer,matched:match,ambiguous:matches.length>1,selector:matches.length===1?matches[0].selector:null,line:matches.length===1?matches[0].line:null});
       }
     }
   }
