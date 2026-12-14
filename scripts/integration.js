@@ -59,7 +59,7 @@ try {
     assert.equal(exported.categories['lighthouse-plugin-aeo-audit'].score, null);
     const html = await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.report.html`, 'utf8');
     assert.match(html, /"seoGeo"\s*:\s*\{/);
-    assert.match(html, /"schemaVersion"\s*:\s*"3\.1\.0"/);
+    assert.match(html, /"schemaVersion"\s*:\s*"3\.2\.0"/);
     assert.ok(lhr.categories['lighthouse-plugin-seo-advanced']);
     assert.ok(lhr.categories['lighthouse-plugin-geo-audit']);
     assert.ok(lhr.categories['lighthouse-plugin-aeo-audit']);
