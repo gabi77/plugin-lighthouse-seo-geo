@@ -1,6 +1,6 @@
 import {IntlMessageFormat} from 'intl-messageformat';
 const formatCount = (pattern, values) => new IntlMessageFormat(pattern, 'fr-FR').format(values);
-import {attr, clean, text, location, types, directives, snippetEvidence} from './document.js';
+import {attr, clean, text, location, types, directives, snippetEvidence, elementEvidence} from './document.js';
 import {detailedSeoRules} from './detailed-rules.js';
 
 export const sources = {
@@ -25,6 +25,7 @@ export const sources = {
 };
 const row = (element, observation, correction = 'Aucune correction automatique proposée.', priority = 'Information') =>
   ({element, observation: clean(observation).slice(0, 1200), correction, priority});
+const elementRow = (node, ...args) => ({...row(location(node), ...args), ...elementEvidence(node)});
 const result = (items, score = null, extra = {}) => ({items, score, ...extra});
 const missing = message => result([row('Collecte', message, 'Relancer avec la configuration avancée.', 'Non vérifié')], null,
   {scoreDisplayMode: 'informative', displayValue: 'Non vérifié'});
@@ -59,14 +60,14 @@ export const seoRules = [
     'Contrôle du HTML initial. La longueur est informative : aucune limite arbitraire de caractères.', sources.title, m => {
       const titles = m.titles;
       if (!titles.length || (titles.length === 1 && !clean(text(titles[0])))) return result([row('document-title', 'Voir le contrôle Lighthouse natif.')], null, {notApplicable: true});
-      return result(titles.map(n => row(location(n), `${clean(text(n))} (${clean(text(n)).length} caractères)`,
+      return result(titles.map(n => elementRow(n, `${clean(text(n))} (${clean(text(n)).length} caractères)`,
         'Conserver un titre unique, descriptif et propre à la page.', titles.length > 1 ? 'Erreur' : 'Conforme')), titles.length === 1 ? 1 : 0);
     }, 2),
   definition('seo-description-details', 'Une seule déclaration de description dans le HTML initial', 'Plusieurs descriptions dans le HTML initial',
     'La description peut servir à produire un extrait ; elle ne garantit pas celui affiché par le moteur.', sources.snippet, m => {
       const metas = m.metas.filter(x => x.name === 'description');
       if (!metas.length || (metas.length === 1 && !clean(metas[0].content))) return result([row('meta-description', 'Voir le contrôle Lighthouse natif.')], null, {notApplicable: true});
-      return result(metas.map(x => row(location(x.node), `${x.content} (${x.content.length} caractères)`,
+      return result(metas.map(x => elementRow(x.node, `${x.content} (${x.content.length} caractères)`,
         'Rédiger une description unique et fidèle au contenu.', metas.length > 1 ? 'Erreur' : 'Conforme')), metas.length === 1 ? 1 : 0);
     }, 1),
   definition('seo-canonical-details', 'La canonical HTML déclarée est exploitable', 'La canonical HTML est vide, invalide ou multiple',
@@ -75,7 +76,7 @@ export const seoRules = [
       if (!links.length) return result([row('canonical HTML', 'Non déclarée', 'Définir une stratégie si des URL dupliquées existent.')], null,
         {scoreDisplayMode: 'informative', displayValue: 'Non déclarée — décision contextuelle'});
       const valid = links.length === 1 && !!clean(links[0].href) && httpUrl(m.resolve(links[0].href)) && !new URL(m.resolve(links[0].href)).hash;
-      return result(links.map(l => row(location(l.node), `${l.href || '(vide)'} → ${m.resolve(l.href) || 'URL invalide'}`,
+      return result(links.map(l => elementRow(l.node, `${l.href || '(vide)'} → ${m.resolve(l.href) || 'URL invalide'}`,
         'Conserver une canonical HTTP(S) unique sans fragment ; vérifier sa cible.')), valid ? 1 : 0);
     }, 2),
   definition('seo-indexability-details', 'Directives d’indexation propres à Googlebot', undefined,
@@ -94,7 +95,7 @@ export const seoRules = [
   definition('seo-heading-structure', 'Structure des titres du HTML initial', undefined,
     'Diagnostic éditorial : plusieurs H1 ou un saut de niveau ne constituent pas automatiquement une erreur SEO.', sources.title, m => {
       const headings = m.nodes.filter(n => /^h[1-6]$/.test(n.tagName));
-      return result(headings.length ? headings.map(n => row(location(n), clean(text(n)) || '(vide)',
+      return result(headings.length ? headings.map(n => elementRow(n, clean(text(n)) || '(vide)',
         'Vérifier que les titres décrivent et organisent le contenu.')) : [row('H1–H6', 'Aucun titre dans le HTML initial', 'Vérifier aussi le contenu rendu.')]);
     }),
   definition('seo-link-details', 'Diagnostic des liens HTML', undefined,
@@ -103,9 +104,9 @@ export const seoRules = [
         const href = attr(n, 'href');
         const label = clean(attr(n, 'aria-label') || text(n) || '');
         const imageAlt = (n.childNodes || []).some(c => c.tagName === 'img' && clean(attr(c, 'alt')));
-        if (href === undefined || /^\s*javascript:/i.test(href)) return [row(location(n), `href : ${href ?? '(absent)'}`,
+        if (href === undefined || /^\s*javascript:/i.test(href)) return [elementRow(n, `href : ${href ?? '(absent)'}`,
           'Pour naviguer vers une page, utiliser <a href="/destination">Libellé</a>.', 'À vérifier')];
-        if (!label && !imageAlt && !attr(n, 'aria-labelledby')) return [row(location(n), href,
+        if (!label && !imageAlt && !attr(n, 'aria-labelledby')) return [elementRow(n, href,
           'Vérifier le nom accessible et ajouter un libellé descriptif si nécessaire.', 'À vérifier')];
         return [];
       });
@@ -132,7 +133,7 @@ export const seoRules = [
         seen.set(key, l.href);
         const ok = language && httpUrl(l.href) && !conflict;
         valid &&= ok;
-        return row(location(l.node), `${l.hreflang || '(langue vide)'} → ${l.href || '(URL vide)'}`,
+        return elementRow(l.node, `${l.hreflang || '(langue vide)'} → ${l.href || '(URL vide)'}`,
           'Utiliser une langue BCP 47 (ou x-default), une URL absolue et vérifier les liens de retour.', ok ? 'Information' : 'Élevée');
       });
       return result(items, valid ? 1 : 0);
@@ -140,7 +141,7 @@ export const seoRules = [
   definition('seo-jsonld-syntax', 'Les blocs JSON-LD ont une syntaxe JSON valide', 'Un bloc JSON-LD contient du JSON invalide',
     'Validation syntaxique uniquement : ne certifie ni Schema.org ni l’éligibilité aux résultats enrichis. Microdata et RDFa non analysés.', sources.schema, m => {
       if (!m.json.length) return result([], null, {notApplicable: true});
-      return result(m.json.map(j => row(location(j.node), j.error || 'JSON valide',
+      return result(m.json.map(j => elementRow(j.node, j.error || 'JSON valide',
         j.error ? 'Corriger le JSON puis tester avec Rich Results Test.' : 'Vérifier aussi la conformité au type et au contenu visible.', j.error ? 'Élevée' : 'Information')),
       m.json.every(j => !j.error) ? 1 : 0);
     }, 2),
@@ -178,7 +179,7 @@ export const geoRules = [
       const restricted = dirs.filter(d => /\b(noindex|none|nosnippet|max-snippet|max-image-preview|max-video-preview)\b/i.test(d.value));
       const elements = m.nodes.filter(n => attr(n, 'data-nosnippet') !== undefined);
       return result([...(!context.response ? missing('Les en-têtes HTTP n’ont pas pu être inspectés.').items : []), ...restricted.map(d => row(`${d.origin} [${d.agent}]`, d.value, 'Vérifier que la restriction correspond à votre politique de diffusion.')),
-        ...elements.map(n => ({...row(location(n), 'data-nosnippet', 'Cette portion de contenu est exclue des extraits pour les moteurs qui prennent en charge cette directive.'), ...snippetEvidence(n)})),
+        ...elements.map(n => ({...elementRow(n, 'data-nosnippet', 'Cette portion de contenu est exclue des extraits pour les moteurs qui prennent en charge cette directive.'), ...snippetEvidence(n)})),
         row('Périmètre', 'HTML initial et en-têtes observés ; les politiques varient selon le moteur.')]);
     }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
   definition('geo-identity-signals', 'Entités d’identité déclarées', undefined,
@@ -343,7 +344,7 @@ export const geoRules = [
         if(node.tagName==='cite'){
           const {value,partial}=titleEvidence(node);
           const label=partial?'Texte de citation partiellement collecté.':value?'Titre d’œuvre cité dans le HTML':'Titre cité vide ou non interprété';
-          htmlEvidence.push(row(location(node),[label,value].filter(Boolean).join(' — '),action,value&&!partial?'Information':'Non vérifié'));
+          htmlEvidence.push(elementRow(node,[label,value].filter(Boolean).join(' — '),action,value&&!partial?'Information':'Non vérifié'));
         }else{
           const raw=clean(attr(node,'cite'));
           const url=raw ? webUrl(m.resolve(raw)) : null;
@@ -445,12 +446,12 @@ export const geoRules = [
         const labelled = clean(attr(n, 'aria-label') || (attr(n, 'aria-labelledby') ? 'aria-labelledby' : '') ||
           labels.get(attr(n, 'id')) || (n.parentNode?.tagName === 'label' ? text(n.parentNode) : '') ||
           (n.tagName === 'button' ? text(n) : '') || attr(n, 'value'));
-        if (!labelled) issues.push(row(location(n), `<${n.tagName}> sans nom accessible détectable`,
+        if (!labelled) issues.push(elementRow(n, `<${n.tagName}> sans nom accessible détectable`,
           'Ajouter un label, un texte de bouton ou une relation ARIA adaptée.', 'À vérifier'));
       }
       for (const n of m.nodes.filter(n => ['div', 'span'].includes(n.tagName) && attr(n, 'onclick') !== undefined)) {
         const role = (attr(n, 'role') || '').toLowerCase();
-        if (!['button', 'link'].includes(role)) issues.push(row(location(n), `<${n.tagName} onclick> sans rôle interactif explicite`,
+        if (!['button', 'link'].includes(role)) issues.push(elementRow(n, `<${n.tagName} onclick> sans rôle interactif explicite`,
           'Préférer un élément HTML interactif natif ou fournir une sémantique et une navigation clavier correctes.', 'À vérifier'));
       }
       return result(issues.length ? issues : [row('Contrôles interactifs', formatCount("{count, plural, one {# contrôle} other {# contrôles}} ; aucune anomalie simple de nom accessible détectée.", {count:controls.length}),
