@@ -1,3 +1,4 @@
+import {attachReportMetadata} from './report-metadata.js';
 import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -33,6 +34,9 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
   try {
     const result = await lighthouse(target.href, {port: chrome.port, locale: language === 'fr' ? 'fr' : 'en-US', output: ['html', 'json'], logLevel: 'error'}, basicMode ? basic : advanced);
     if (!result || (result.lhr.runtimeError && (basicMode || result.lhr.runtimeError.code !== 'NO_LCP'))) throw new Error(result?.lhr.runtimeError?.message || (language === 'fr' ? 'Rapport absent' : 'Missing report'));
+    attachReportMetadata(result.lhr, basicMode ? 'basic' : 'advanced');
+    // Lighthouse serializes before returning; keep JSON output synchronized with the enriched LHR.
+    result.report[1] = JSON.stringify(result.lhr, null, 2);
     const directory = resolve(output);
     await mkdir(directory, {recursive: true});
     const timeline = result.lhr.audits['geo-field-timeline'];
