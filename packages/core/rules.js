@@ -1,3 +1,5 @@
+import {IntlMessageFormat} from 'intl-messageformat';
+const formatCount = (pattern, values) => new IntlMessageFormat(pattern, 'fr-FR').format(values);
 import {attr, clean, text, location, types, directives, snippetEvidence} from './document.js';
 import {detailedSeoRules} from './detailed-rules.js';
 
@@ -147,7 +149,7 @@ export const seoRules = [
           ['headline', 'author', 'datePublished'] : hasType(e, ['Organization', 'LocalBusiness']) ? ['name', 'url'] : [];
         const absent = fields.filter(f => !e[f]);
         return row(types(e).join(', '), clean(e.name || e.headline || e['@id'] || '(sans nom)'),
-          absent.length ? `Vérifier selon le profil : ${absent.join(', ')} non renseigné(s). Ce ne sont pas tous des champs obligatoires.` :
+          absent.length ? `Vérifier selon le profil : ${absent.join(', ')} — champs à renseigner selon le contexte, sans obligation générale.` :
             'Comparer au contenu visible et aux exigences officielles du type.');
       });
       return result(items.length ? items : [row('JSON-LD', 'Aucun objet typé détecté', 'Ajouter un balisage seulement si un type pertinent existe.')]);
@@ -405,14 +407,14 @@ export const geoRules = [
       const items = [];
       if (images.length) {
         const missingSource = images.filter(n => !clean(attr(n, 'src') || attr(n, 'srcset'))).length;
-        items.push(row('Images HTML', `${images.length} image(s) — sans src/srcset initial : ${missingSource}`,
+        items.push(row('Images HTML', formatCount("{count, plural, one {# image} other {# images}} — sans src/srcset initial : {missingSource}", {count:images.length,missingSource}),
           'Vérifier les sources initiales et le chargement différé ; ce contrôle ne prouve pas qu’une image est indisponible.',
           missingSource ? 'À vérifier' : 'Information'));
       }
       if (videos.length) {
         const noPoster = videos.filter(n => !clean(attr(n, 'poster'))).length;
         const noSource = videos.filter(n => !clean(attr(n, 'src')) && !(n.childNodes || []).some(x => x.tagName === 'source' && clean(attr(x, 'src')))).length;
-        items.push(row('Vidéos HTML', `${videos.length} vidéo(s) — poster absent : ${noPoster} — source absente : ${noSource}`,
+        items.push(row('Vidéos HTML', formatCount("{count, plural, one {# vidéo} other {# vidéos}} — poster absent : {noPoster} — source absente : {noSource}", {count:videos.length,noPoster,noSource}),
           'Vérifier l’accessibilité de la vidéo, sa miniature et ses métadonnées lorsqu’elles sont pertinentes.', noSource ? 'À vérifier' : 'Information'));
       }
       items.push(row('Données structurées multimédias', `ImageObject : ${imageObjects.length} — VideoObject : ${videoObjects.length}`,
@@ -424,10 +426,10 @@ export const geoRules = [
       const mains = m.nodes.filter(n => n.tagName === 'main' || (attr(n, 'role') || '').toLowerCase() === 'main');
       const headings = m.nodes.filter(n => /^h[1-6]$/.test(n.tagName));
       return result([
-        row('Contenu principal', `${mains.length} zone(s) main/[role=main] — ${m.bodyText.length} caractères de texte de body`,
+        row('Contenu principal', formatCount("{count, plural, one {# zone} other {# zones}} main/[role=main] — {length, plural, one {# caractère} other {# caractères}} de texte de body", {count:mains.length,length:m.bodyText.length}),
           'Une zone principale claire facilite la navigation humaine et l’analyse par les outils ; son absence n’est pas à elle seule une erreur Google.',
           mains.length === 1 ? 'Information' : 'À vérifier'),
-        row('Structure éditoriale', `${headings.length} titre(s) H1–H6`,
+        row('Structure éditoriale', formatCount("{count, plural, one {# titre} other {# titres}} H1–H6", {count:headings.length}),
           'Utiliser des titres descriptifs lorsque cela améliore la compréhension du contenu.', 'Information'),
       ]);
     }),
@@ -449,7 +451,7 @@ export const geoRules = [
         if (!['button', 'link'].includes(role)) issues.push(row(location(n), `<${n.tagName} onclick> sans rôle interactif explicite`,
           'Préférer un élément HTML interactif natif ou fournir une sémantique et une navigation clavier correctes.', 'À vérifier'));
       }
-      return result(issues.length ? issues : [row('Contrôles interactifs', `${controls.length} contrôle(s) ; aucune anomalie simple de nom accessible détectée.`,
+      return result(issues.length ? issues : [row('Contrôles interactifs', formatCount("{count, plural, one {# contrôle} other {# contrôles}} ; aucune anomalie simple de nom accessible détectée.", {count:controls.length}),
         'Compléter par un audit d’accessibilité pour les interactions complexes.', 'Information')]);
     }),
   definition('geo-bing-grounding-controls', 'Directives pouvant limiter Bing/Copilot et le grounding', undefined,

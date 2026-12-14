@@ -568,5 +568,11 @@
   "Référence commune à une personne et une organisation": "Reference shared by a person and an organization",
   "Vérifier localement les déclarations et distinguer les identités si nécessaire. Une référence commune ne prouve pas une erreur.": "Review the local declarations and distinguish identities if necessary. A shared reference does not prove an error.",
   "Vérifier que cette URL identifie réellement l’entité ; aucune requête distante.": "Check that this URL actually identifies the entity; no remote request.",
-  "Collecte des identités limitée à 50 entités ou 100 valeurs sameAs.": "Identity collection limited to 50 entities or 100 sameAs values."
+  "Collecte des identités limitée à 50 entités ou 100 valeurs sameAs.": "Identity collection limited to 50 entities or 100 sameAs values.",
+  "{count, plural, one {# image} other {# images}} — sans src/srcset initial : {missingSource}": "{count, plural, one {# image} other {# images}} — without initial src/srcset: {missingSource}",
+  "{count, plural, one {# vidéo} other {# vidéos}} — poster absent : {noPoster} — source absente : {noSource}": "{count, plural, one {# video} other {# videos}} — missing poster: {noPoster} — missing source: {noSource}",
+  "{count, plural, one {# zone} other {# zones}} main/[role=main] — {length, plural, one {# caractère} other {# caractères}} de texte de body": "{count, plural, one {# area} other {# areas}} main/[role=main] — {length, plural, one {# body-text character} other {# body-text characters}}",
+  "{count, plural, one {# titre} other {# titres}} H1–H6": "{count, plural, one {# heading} other {# headings}} H1–H6",
+  "{count, plural, one {# contrôle} other {# contrôles}} ; aucune anomalie simple de nom accessible détectée.": "{count, plural, one {# control} other {# controls}}; no simple accessible-name issue detected.",
+  " — champs à renseigner selon le contexte, sans obligation générale.": " — fields to consider according to context, without a universal requirement."
 }
