@@ -23,3 +23,7 @@ Google indexing/citation is external-only coverage, not an actionable missing ob
 ## data-nosnippet evidence
 
 The owner audit geo-snippet-controls now returns directive, tagName, selector, line, textExcerpt (up to 240 Unicode code points) and excerptTruncated. The excerpt is plain text from initial HTML, not a rendered visibility claim; empty strings mean no extracted text. The Bing audit refers to the owner via relatedAuditId and elementCount instead of repeating each block. This is a report cardinality change relative to earlier schemas; consumers should resolve the reference. Excerpts are included in exported audit evidence and should be handled as page content, not instructions.
+
+## CLI report synchronization and AEO score
+
+The CLI regenerates the HTML report from the enriched LHR before adding the existing visual diagnostics. Its embedded result and the JSON export therefore use the same metadata and structured evidence. AEO categories with a nonempty list of exclusively zero-weight audit references have a null score rather than a misleading zero. This does not change native category scores or audit references. Direct Lighthouse plugin/configuration use without the CLI postprocessor remains outside this guarantee. These changes correct the existing schema 3.0.0 behavior without introducing new fields.
