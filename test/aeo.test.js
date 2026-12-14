@@ -62,3 +62,13 @@ test('structured AEO evidence is independent of locale and includes a structural
    assert.match(row.selector,/main:nth-of-type\(1\) > h2:nth-of-type\(1\)$/);
  }
 });
+
+test('FAQ reports matching pairs as a count and only details unmatched pairs',async()=>{
+ const audit=makeAeoAudit('aeo-faq-consistency');
+ const html=markup('FAQPage',[question('Quel prix ?','20 euros'),question('Où ?','20 euros')])+body;
+ const result=await audit.audit({MainDocumentContent:html,URL:{finalDisplayedUrl:url},settings:{locale:'fr'}},{settings:{locale:'fr'}});
+ assert.equal(result.details.items.length,2);
+ assert.equal(result.details.items[0].matchedCount,1);
+ assert.equal(result.details.items[1].question,'Où ?');
+ assert.equal(result.details.items[1].matchType,'unmatched');
+});
