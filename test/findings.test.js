@@ -53,3 +53,31 @@ test('AEO findings are separately attributed without native score duplication',(
  assert.equal(report.aeoCoverage.checks,1);
  assert.equal(report.audits[0].score,null);
 });
+
+test('findings preserve versioned LHR evidence and prefer stable coverage over display text',()=>{
+  const metadata={pluginVersion:'1.0.0',schemaVersion:'3.2.0',mode:'basic',retiredAudits:{}};
+  const item={priorityCode:'info',actionLevel:'info',coverage:'external-only',coverageReason:'external-only'};
+  const lhr={seoGeo:metadata,audits:{
+    'geo-google-access-summary':{id:'geo-google-access-summary',scoreDisplayMode:'informative',score:null,actionLevel:'info',coverage:'partial',relatedNativeAudits:['is-crawlable'],details:{items:[item]}},
+    'seo-title-details':{id:'seo-title-details',scoreDisplayMode:'informative',score:null,actionLevel:'info',coverage:'observed',displayValue:'partial',relatedNativeAudits:[]},
+    'is-crawlable':{id:'is-crawlable',scoreDisplayMode:'binary',score:0}
+  }};
+  const result=findingsReport(lhr);
+  assert.deepEqual(result.seoGeo,metadata);
+  assert.notEqual(result.seoGeo,metadata);
+  assert.equal(result.audits[0].status,'partiel');
+  assert.equal(result.audits[0].actionLevel,'info');
+  assert.equal(result.audits[0].coverage,'partial');
+  assert.deepEqual(result.audits[0].findings,[item]);
+  assert.deepEqual(result.audits[0].relatedNativeAudits,[{id:'is-crawlable',available:true,score:0,mode:'binary'}]);
+  assert.equal(result.audits[1].status,'informatif');
+  assert.deepEqual(result.audits[1].relatedNativeAudits,[]);
+  assert.equal(result.schemaVersion,1);
+});
+
+test('legacy findings do not fabricate report metadata or machine action levels',()=>{
+  const result=findingsReport({audits:{a:{id:'seo-title-details',scoreDisplayMode:'informative',details:{items:[{priorityCode:'unverified'}]}}}});
+  assert.equal(result.seoGeo,undefined);
+  assert.equal(result.audits[0].actionLevel,undefined);
+  assert.equal(result.audits[0].status,'partiel');
+});

@@ -21,13 +21,17 @@ export function findingsReport(lhr, artifacts) {
     if (a.scoreDisplayMode === 'error') return 'erreur-execution';
     if (a.scoreDisplayMode === 'notApplicable') return 'non-applicable';
     if (a.scoreDisplayMode === 'manual') return 'manuel';
-    if (a.details?.items?.some(i => ['Non vérifié', 'Unverified'].includes(i.priority)) || /non vérifié|partielle|unverified|partial/i.test(a.displayValue || '')) return 'partiel';
+    // Prefer machine-readable coverage; localized text is only a legacy fallback.
+    if (a.coverage === 'partial' || a.coverage === 'unavailable') return 'partiel';
+    if (a.coverage === undefined && (a.details?.items?.some(i => i.priorityCode === 'unverified' || ['Non vérifié', 'Unverified'].includes(i.priority)) || /non vérifié|partielle|unverified|partial/i.test(a.displayValue || ''))) return 'partiel';
     if (a.scoreDisplayMode === 'informative') return 'informatif';
     return a.score === 1 ? 'conforme-au-controle' : 'anomalie';
   };
   const results = audits.map(a => ({id: a.id, title: a.title, status: status(a), scoreDisplayMode: a.scoreDisplayMode,
     score: ['binary', 'numeric'].includes(a.scoreDisplayMode) ? a.score : null,
-    relatedNativeAudits: (coverageRegistry[a.id]?.native || complementaryAudits[a.id]?.native || nativeAudits[a.id] || []).map(id => ({id, available: !!lhr.audits[id],
+    ...(a.actionLevel !== undefined ? {actionLevel: a.actionLevel} : {}),
+    ...(a.coverage !== undefined ? {coverage: a.coverage} : {}),
+    relatedNativeAudits: (a.relatedNativeAudits || coverageRegistry[a.id]?.native || complementaryAudits[a.id]?.native || nativeAudits[a.id] || []).map(id => ({id, available: !!lhr.audits[id],
       score: lhr.audits[id]?.score ?? null, mode: lhr.audits[id]?.scoreDisplayMode ?? null})),
     ...(Object.hasOwn(coverageRegistry, a.id) ? {coveragePolicy: {
       owner: coverageRegistry[a.id].owner, mode: coverageRegistry[a.id].mode, concept: coverageRegistry[a.id].concept,
@@ -57,7 +61,7 @@ export function findingsReport(lhr, artifacts) {
     };
   };
   const geoCoverage = Object.fromEntries(Object.entries(geoGroups).map(([key, ids]) => [key, summarizeGeo(ids)]));
-  return {schemaVersion: 1, url: lhr.finalDisplayedUrl, fetchedAt: lhr.fetchTime, lighthouseVersion: lhr.lighthouseVersion,
+  return {schemaVersion: 1, ...(lhr.seoGeo ? {seoGeo: structuredClone(lhr.seoGeo)} : {}), url: lhr.finalDisplayedUrl, fetchedAt: lhr.fetchTime, lighthouseVersion: lhr.lighthouseVersion,
     language: english ? 'en' : 'fr',
     scope: english ? 'Public indexable page; initial HTML, HTTP and additional collection when enabled. No guarantee of ranking, indexing or AI citation.' : 'Page publique indexable ; HTML initial, HTTP et collecte complémentaire si activée. Aucune garantie de classement, d’indexation ou de citation IA.',
     coverage: results.reduce((counts, a) => ({...counts, [a.status]: (counts[a.status] || 0) + 1}), {}),
