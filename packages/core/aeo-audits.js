@@ -11,8 +11,8 @@ export const aeoDefinitions = [
   {id:'aeo-qa-consistency',type:'QAPage',fr:['QAPage : correspondance des réponses acceptées et suggérées','Compare les réponses acceptées ou suggérées avec la section de leur question. Ne valide ni éligibilité aux résultats enrichis ni visibilité réelle.'],en:['QAPage: accepted and suggested answer correspondence','Compares accepted or suggested answers with their question section. Does not validate rich-result eligibility or actual visibility.'],source:'https://developers.google.com/search/docs/appearance/structured-data/qapage'},
 ];
 const strings={
- fr:{info:'Information',review:'À vérifier',unknown:'Non vérifié',scope:'Diagnostic heuristique du HTML initial ; pas de rendu CSS/JS ni de validation sémantique.',basis:'Correspondance textuelle locale',check:'Vérifier manuellement le passage dans le contenu rendu.',found:'Passage candidat',empty:'Aucun passage candidat identifié',match:'Correspondance textuelle locale',missing:'Correspondance non établie dans le périmètre',ambiguous:'Plusieurs sections candidates',none:'Aucune question explicite dans le périmètre ; aucune obligation.',absent:'Type non déclaré ; aucune obligation.',partial:'Analyse partielle : limite de collecte ou références non interprétées.',line:'ligne',reference:'Documentation'},
- en:{info:'Information',review:'Review',unknown:'Unverified',scope:'Initial HTML heuristic; no CSS/JS rendering or semantic validation.',basis:'Local textual correspondence',check:'Manually verify the passage in rendered content.',found:'Candidate passage',empty:'No candidate passage identified',match:'Local textual correspondence',missing:'Correspondence not established within scope',ambiguous:'Multiple candidate sections',none:'No explicit questions within scope; not required.',absent:'Type not declared; not required.',partial:'Partial analysis: collection limit or unresolved references.',line:'line',reference:'Documentation'}
+ fr:{info:'Information',review:'À vérifier',unknown:'Non vérifié',scope:'Diagnostic heuristique du HTML initial ; pas de rendu CSS/JS ni de validation sémantique.',basis:'Correspondance textuelle locale',check:'Vérifier manuellement le passage dans le contenu rendu.',found:'Passage candidat',empty:'Aucun passage candidat identifié',match:'Correspondance textuelle locale',missing:'Correspondance non établie dans le périmètre',ambiguous:'Plusieurs sections candidates',none:'Aucune question explicite dans le périmètre ; aucune obligation.',absent:'Type non déclaré ; aucune obligation.',partial:'Analyse partielle : limite de collecte ou références non interprétées.',matchedSummary:'Correspondances textuelles établies ; seules les différences sont détaillées.',line:'ligne',reference:'Documentation'},
+ en:{info:'Information',review:'Review',unknown:'Unverified',scope:'Initial HTML heuristic; no CSS/JS rendering or semantic validation.',basis:'Local textual correspondence',check:'Manually verify the passage in rendered content.',found:'Candidate passage',empty:'No candidate passage identified',match:'Local textual correspondence',missing:'Correspondence not established within scope',ambiguous:'Multiple candidate sections',none:'No explicit questions within scope; not required.',absent:'Type not declared; not required.',partial:'Partial analysis: collection limit or unresolved references.',matchedSummary:'Textual matches established; only differences are detailed.',line:'line',reference:'Documentation'}
 };
 const excerpt = answer => {
   const chars=Array.from(answer);
@@ -38,7 +38,11 @@ function localized(def,lang){
        const evidence=questionMarkup(m,def.type,sections);
        if(!evidence.declared)return {score:null,notApplicable:true,details:makeTable([row(def.type,s.absent)])};
        partial=evidence.truncated||evidence.unverified>0;
-       items=evidence.items.map(q=>({...row(q.question+' · '+q.kind,(q.matched?s.match:q.ambiguous?s.ambiguous:s.missing)+': '+excerpt(q.answer),q.matched?s.info:s.unknown),...structured(q,def.type,q.matched?'matched':q.ambiguous?'ambiguous':'unmatched')}));
+       items=evidence.items.filter(q=>def.type!=='FAQPage'||!q.matched).map(q=>({...row(q.question+' · '+q.kind,(q.matched?s.match:q.ambiguous?s.ambiguous:s.missing)+': '+excerpt(q.answer),q.matched?s.info:s.unknown),...structured(q,def.type,q.matched?'matched':q.ambiguous?'ambiguous':'unmatched')}));
+       if(def.type==='FAQPage') {
+         const matchedCount=evidence.items.filter(q=>q.matched).length;
+         if(matchedCount)items.unshift({...row(def.type,s.matchedSummary),matchedCount,matchType:'summary'});
+       }
      }
      if(partial)items.unshift(row(def.id,s.partial,s.unknown));
      return {score:null,details:makeTable(items)};
