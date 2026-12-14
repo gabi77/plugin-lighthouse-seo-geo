@@ -1,0 +1,322 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gabi77/plugin-lighthouse-seo-geo/blob/main/docs/schemas/lhr-seo-geo-3.2.0.schema.json",
+  "title": "SEO GEO AEO LHR extension 3.2.0",
+  "type": "object",
+  "required": [
+    "seoGeo",
+    "audits"
+  ],
+  "properties": {
+    "seoGeo": {
+      "type": "object",
+      "required": [
+        "pluginVersion",
+        "schemaVersion",
+        "mode",
+        "retiredAudits"
+      ],
+      "properties": {
+        "pluginVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+].+)?$"
+        },
+        "schemaVersion": {
+          "const": "3.2.0"
+        },
+        "mode": {
+          "enum": [
+            "basic",
+            "advanced"
+          ]
+        },
+        "retiredAudits": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/retired"
+          }
+        }
+      }
+    },
+    "audits": {
+      "type": "object",
+      "properties": {
+        "seo-title-details": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-description-details": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-canonical-details": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-indexability-details": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-heading-structure": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-hreflang-details": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-jsonld-syntax": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-structured-data-profile": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-robots-conflicts": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-robots-parameters": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-canonical-http-consistency": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-canonical-placement": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-hreflang-self-reference": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-jsonld-context": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-product-required-fields": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-product-offer-prices": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-breadcrumb-required-fields": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-article-recommendations": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-snippet-eligibility": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-snippet-controls": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-identity-signals": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-entity-linking": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-author-publisher-consistency": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-date-signals": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-multimodal-readiness": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-main-content-readiness": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-bing-grounding-controls": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-content-review": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-rendered-metadata-drift": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-robots-file": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "seo-sitemap-files": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-field-timeline": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-robots-access": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-rendered-content": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-google-access-summary": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "geo-llms-file": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "perf-lcp-scroll-snap": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "aeo-question-sections": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "aeo-faq-consistency": {
+          "$ref": "#/$defs/customAudit"
+        },
+        "aeo-qa-consistency": {
+          "$ref": "#/$defs/customAudit"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "action": {
+      "enum": [
+        "fix",
+        "review",
+        "unverifiable",
+        "info",
+        "pass"
+      ]
+    },
+    "auditCoverage": {
+      "enum": [
+        "observed",
+        "partial",
+        "unavailable",
+        "notApplicable",
+        "unspecified"
+      ]
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "retired": {
+      "type": "object",
+      "required": [
+        "status",
+        "score",
+        "scoreDisplayMode",
+        "replacementAuditIds",
+        "availableReplacementAuditIds",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "const": "deprecated"
+        },
+        "score": {
+          "type": "null"
+        },
+        "scoreDisplayMode": {
+          "const": "notApplicable"
+        },
+        "replacementAuditIds": {
+          "$ref": "#/$defs/ids"
+        },
+        "availableReplacementAuditIds": {
+          "$ref": "#/$defs/ids"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "row": {
+      "type": "object",
+      "required": [
+        "actionLevel",
+        "coverage"
+      ],
+      "properties": {
+        "actionLevel": {
+          "$ref": "#/$defs/action"
+        },
+        "coverage": {
+          "enum": [
+            "observed",
+            "partial",
+            "external-only"
+          ]
+        },
+        "coverageReason": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "answer": {
+          "type": "string"
+        },
+        "answerExcerpt": {
+          "type": "string",
+          "maxLength": 241
+        },
+        "selector": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "textExcerpt": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "excerptTruncated": {
+          "type": "boolean"
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "directiveTokens": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "noindex": {
+          "type": "boolean"
+        },
+        "nofollow": {
+          "type": "boolean"
+        },
+        "relatedNativeAudit": {
+          "type": "string"
+        }
+      }
+    },
+    "customAudit": {
+      "type": "object",
+      "properties": {
+        "actionLevel": {
+          "$ref": "#/$defs/action"
+        },
+        "coverage": {
+          "$ref": "#/$defs/auditCoverage"
+        },
+        "relatedNativeAudits": {
+          "$ref": "#/$defs/ids"
+        },
+        "details": {
+          "type": "object",
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/row"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "actionLevel",
+        "coverage",
+        "relatedNativeAudits"
+      ]
+    }
+  }
+}

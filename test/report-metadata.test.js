@@ -36,3 +36,10 @@ test('unweighted AEO is unscored and native categories are unchanged', () => {
   attachReportMetadata(lhr,'advanced');
   assert.equal(aeo.score,0.5);
 });
+
+test('published schema is synchronized with the current report version and registry', async () => {
+  const {coverageRegistry} = await import('../packages/core/coverage-registry.js');
+  const schema = JSON.parse(readFileSync(new URL('../docs/schemas/lhr-seo-geo-'+schemaVersion+'.schema.json',import.meta.url),'utf8'));
+  assert.equal(schema.properties.seoGeo.properties.schemaVersion.const,schemaVersion);
+  assert.deepEqual(Object.keys(schema.properties.audits.properties).sort(),Object.keys(coverageRegistry).sort());
+});
