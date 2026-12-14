@@ -9,5 +9,8 @@ export function attachReportMetadata(lhr, mode) {
   if (!['basic', 'advanced'].includes(mode)) throw new TypeError('Invalid SEO/GEO report mode');
   if (!lhr || typeof lhr !== 'object' || Array.isArray(lhr)) throw new TypeError('Expected a Lighthouse result');
   lhr.seoGeo = {pluginVersion, schemaVersion, mode};
+  const aeo = lhr.categories?.['lighthouse-plugin-aeo-audit'];
+  // An entirely unweighted diagnostic category is not a failing score.
+  if (aeo && aeo.auditRefs?.length && aeo.auditRefs.every(ref => ref.weight === 0)) aeo.score = null;
   return enrichReportActions(lhr);
 }
