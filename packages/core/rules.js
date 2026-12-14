@@ -170,11 +170,10 @@ export const geoRules = [
     }, 1, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
   definition('geo-snippet-controls', 'Restrictions d’extraits pour les moteurs', undefined,
     'Les directives sont présentées par agent. Une restriction peut être volontaire ; aucune pénalité automatique.', sources.ai, (m, context) => {
-      if (!context.response) return missing('Les en-têtes HTTP n’ont pas pu être inspectés.');
-      const dirs = directives(m, context.response.responseHeaders || []);
+      const dirs = directives(m, context.response?.responseHeaders || []);
       const restricted = dirs.filter(d => /\b(noindex|none|nosnippet|max-snippet|max-image-preview|max-video-preview)\b/i.test(d.value));
       const elements = m.nodes.filter(n => attr(n, 'data-nosnippet') !== undefined);
-      return result([...restricted.map(d => row(`${d.origin} [${d.agent}]`, d.value, 'Vérifier que la restriction correspond à votre politique de diffusion.')),
+      return result([...(!context.response ? missing('Les en-têtes HTTP n’ont pas pu être inspectés.').items : []), ...restricted.map(d => row(`${d.origin} [${d.agent}]`, d.value, 'Vérifier que la restriction correspond à votre politique de diffusion.')),
         ...elements.map(n => ({...row(location(n), 'data-nosnippet', 'Cette portion de contenu est exclue des extraits pour les moteurs qui prennent en charge cette directive.'), ...snippetEvidence(n)})),
         row('Périmètre', 'HTML initial et en-têtes observés ; les politiques varient selon le moteur.')]);
     }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
