@@ -8,15 +8,20 @@ export function enrichReportActions(lhr) {
     if (!Object.hasOwn(coverageRegistry, audit.id)) continue;
     const rows = audit.details?.items || [];
     const levels = new Set();
+    let externalOnly = false;
     for (const row of rows) {
       // Only stable priority codes are consumed; never parse localized text.
       row.actionLevel = Object.hasOwn(actions, row.priorityCode) ? actions[row.priorityCode] : 'info';
-      row.coverage = row.actionLevel === 'unverifiable' ? 'partial' : 'observed';
+      if (row.coverageReason === 'external-only') {
+        row.actionLevel = 'info';
+        row.coverage = 'external-only';
+        externalOnly = true;
+      } else row.coverage = row.actionLevel === 'unverifiable' ? 'partial' : 'observed';
       levels.add(row.actionLevel);
     }
     const mode = audit.scoreDisplayMode;
     audit.coverage = mode === 'error' ? 'unavailable' : mode === 'notApplicable' ? 'notApplicable' :
-      levels.has('unverifiable') ? 'partial' : rows.length ? 'observed' : 'unspecified';
+      levels.has('unverifiable') || externalOnly ? 'partial' : rows.length ? 'observed' : 'unspecified';
     audit.actionLevel = mode === 'error' ? 'unverifiable' : mode === 'notApplicable' ? 'info' :
       mode === 'manual' ? 'review' : audit.score === 0 && ['binary','numeric'].includes(mode) ? 'fix' :
       precedence.find(level => levels.has(level)) ?? 'info';
