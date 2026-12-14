@@ -74,6 +74,14 @@ try {
     for (const id of ['webmcp-registered-tools', 'webmcp-form-coverage', 'webmcp-schema-validity', 'llms-txt', 'ard-schema']) assert.ok(lhr.audits[id], id);
     const normalized = JSON.parse(await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.findings.json`, 'utf8'));
     assert.equal(normalized.audits.length, custom.length);
+    assert.deepEqual(normalized.seoGeo, exported.seoGeo);
+    for (const audit of normalized.audits) {
+      const original = exported.audits[audit.id];
+      assert.equal(audit.actionLevel, original.actionLevel, audit.id);
+      assert.equal(audit.coverage, original.coverage, audit.id);
+      assert.deepEqual(audit.findings, original.details?.items || [], audit.id);
+      assert.deepEqual(audit.relatedNativeAudits.map(r => r.id), original.relatedNativeAudits, audit.id);
+    }
     const executionErrors = normalized.audits.filter(a => a.status === 'erreur-execution');
     assert.equal(executionErrors.length, 0, executionErrors.map(a => `${a.id}: ${a.error || 'unknown error'}`).join('\n'));
     for (const audit of custom) assert.notEqual(audit.scoreDisplayMode, 'error', `${audit.id}: ${audit.errorMessage}`);
