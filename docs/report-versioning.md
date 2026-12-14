@@ -47,3 +47,7 @@ The independent audit.findings.json export retains its numeric schemaVersion 1. 
 ## Shared element evidence
 
 Node-based SEO and GEO rule rows now carry tagName, selector and line where a parsed initial HTML element is available. The existing display label is preserved. AEO and data-nosnippet share the same structural selector helper. Selectors identify the parsed initial document, not the live rendered DOM; non-element or aggregate evidence may omit these fields. This is additive within the existing optional evidence contract. Detailed JSON-LD path and aggregate diagnostics are not comprehensively migrated by this change.
+
+## Translation quality gate
+
+CI runs node scripts/build-translations.js --strict before the normal build. The check inventories untranslated French-looking string literals and template fragments in generated core and gatherer sources, reporting file and line numbers. It does not inspect arbitrary page content, and is a heuristic rather than proof of complete translation: unaccented French and messages outside the generator require separate review. The remaining detected Entity label has been translated. Existing French/English regression tests and generated-source consistency checks remain in place.
