@@ -40,37 +40,36 @@
     },
     "audits": {
       "type": "object",
-      "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "actionLevel": {
-            "$ref": "#/$defs/action"
-          },
-          "coverage": {
-            "$ref": "#/$defs/auditCoverage"
-          },
-          "relatedNativeAudits": {
-            "$ref": "#/$defs/ids"
-          },
-          "details": {
-            "type": "object",
-            "properties": {
-              "items": {
-                "type": "array",
+      "patternProperties": {
+        "^(seo-|geo-|aeo-|perf-lcp-scroll-snap$)": {
+          "type": "object",
+          "properties": {
+            "actionLevel": {
+              "$ref": "#/$defs/action"
+            },
+            "coverage": {
+              "$ref": "#/$defs/auditCoverage"
+            },
+            "relatedNativeAudits": {
+              "$ref": "#/$defs/ids"
+            },
+            "details": {
+              "type": "object",
+              "properties": {
                 "items": {
-                  "if": {
-                    "type": "object",
-                    "required": [
-                      "actionLevel"
-                    ]
-                  },
-                  "then": {
+                  "type": "array",
+                  "items": {
                     "$ref": "#/$defs/row"
                   }
                 }
               }
             }
-          }
+          },
+          "required": [
+            "actionLevel",
+            "coverage",
+            "relatedNativeAudits"
+          ]
         }
       }
     }
