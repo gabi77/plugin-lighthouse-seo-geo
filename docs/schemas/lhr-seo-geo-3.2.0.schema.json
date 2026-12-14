@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gabi77/plugin-lighthouse-seo-geo/blob/main/docs/schemas/lhr-seo-geo-3.2.0.schema.json",
+  "title": "SEO GEO AEO LHR extension 3.2.0",
+  "type": "object",
+  "required": [
+    "seoGeo",
+    "audits"
+  ],
+  "properties": {
+    "seoGeo": {
+      "type": "object",
+      "required": [
+        "pluginVersion",
+        "schemaVersion",
+        "mode",
+        "retiredAudits"
+      ],
+      "properties": {
+        "pluginVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+].+)?$"
+        },
+        "schemaVersion": {
+          "const": "3.2.0"
+        },
+        "mode": {
+          "enum": [
+            "basic",
+            "advanced"
+          ]
+        },
+        "retiredAudits": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/retired"
+          }
+        }
+      }
+    },
+    "audits": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "actionLevel": {
+            "$ref": "#/$defs/action"
+          },
+          "coverage": {
+            "$ref": "#/$defs/auditCoverage"
+          },
+          "relatedNativeAudits": {
+            "$ref": "#/$defs/ids"
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "if": {
+                    "type": "object",
+                    "required": [
+                      "actionLevel"
+                    ]
+                  },
+                  "then": {
+                    "$ref": "#/$defs/row"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "action": {
+      "enum": [
+        "fix",
+        "review",
+        "unverifiable",
+        "info",
+        "pass"
+      ]
+    },
+    "auditCoverage": {
+      "enum": [
+        "observed",
+        "partial",
+        "unavailable",
+        "notApplicable",
+        "unspecified"
+      ]
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "retired": {
+      "type": "object",
+      "required": [
+        "status",
+        "score",
+        "scoreDisplayMode",
+        "replacementAuditIds",
+        "availableReplacementAuditIds",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "const": "deprecated"
+        },
+        "score": {
+          "type": "null"
+        },
+        "scoreDisplayMode": {
+          "const": "notApplicable"
+        },
+        "replacementAuditIds": {
+          "$ref": "#/$defs/ids"
+        },
+        "availableReplacementAuditIds": {
+          "$ref": "#/$defs/ids"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "row": {
+      "type": "object",
+      "required": [
+        "actionLevel",
+        "coverage"
+      ],
+      "properties": {
+        "actionLevel": {
+          "$ref": "#/$defs/action"
+        },
+        "coverage": {
+          "enum": [
+            "observed",
+            "partial",
+            "external-only"
+          ]
+        },
+        "coverageReason": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "answer": {
+          "type": "string"
+        },
+        "answerExcerpt": {
+          "type": "string",
+          "maxLength": 241
+        },
+        "selector": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "textExcerpt": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "excerptTruncated": {
+          "type": "boolean"
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "directiveTokens": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "noindex": {
+          "type": "boolean"
+        },
+        "nofollow": {
+          "type": "boolean"
+        },
+        "relatedNativeAudit": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
