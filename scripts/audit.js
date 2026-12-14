@@ -2,7 +2,7 @@ import {attachReportMetadata} from './report-metadata.js';
 import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import lighthouse from 'lighthouse';
+import lighthouse, {generateReport} from 'lighthouse';
 import {launch} from 'chrome-launcher';
 import advanced from '../config/advanced.js';
 import basic from '../config/basic.js';
@@ -37,6 +37,7 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     attachReportMetadata(result.lhr, basicMode ? 'basic' : 'advanced');
     // Lighthouse serializes before returning; keep JSON output synchronized with the enriched LHR.
     result.report[1] = JSON.stringify(result.lhr, null, 2);
+    result.report[0] = generateReport(result.lhr, 'html');
     const directory = resolve(output);
     await mkdir(directory, {recursive: true});
     const timeline = result.lhr.audits['geo-field-timeline'];
