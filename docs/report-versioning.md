@@ -27,3 +27,7 @@ The owner audit geo-snippet-controls now returns directive, tagName, selector, l
 ## CLI report synchronization and AEO score
 
 The CLI regenerates the HTML report from the enriched LHR before adding the existing visual diagnostics. Its embedded result and the JSON export therefore use the same metadata and structured evidence. AEO categories with a nonempty list of exclusively zero-weight audit references have a null score rather than a misleading zero. This does not change native category scores or audit references. Direct Lighthouse plugin/configuration use without the CLI postprocessor remains outside this guarantee. These changes correct the existing schema 3.0.0 behavior without introducing new fields.
+
+## Schema 3.1.0 — retired audit migration
+
+CLI LHR metadata now exposes seoGeo.retiredAudits, a map keyed by historical audit ID. Each entry has status=deprecated, score=null, scoreDisplayMode=notApplicable, replacementAuditIds, availableReplacementAuditIds and reason. Replacement availability reflects actual audit IDs in the report, not a verification claim. These aliases are migration metadata only: they are not added to lhr.audits, do not execute, and do not participate in category weights or findings counts. Consumers should check this registry when a historical ID is missing and resolve the available replacement IDs. Keep this compatibility registry through the next major plugin release; review removal in a later major release. Direct Lighthouse use remains outside this CLI contract.
