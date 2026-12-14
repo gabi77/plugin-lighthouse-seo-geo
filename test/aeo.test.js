@@ -46,3 +46,19 @@ test('bilingual AEO audits have informative mode and optional schema',async()=>{
    assert.equal(present.details.items[0].priorityCode,'info');
  }
 });
+
+test('structured AEO evidence is independent of locale and includes a structural selector',async()=>{
+ const answer='Long answer '.repeat(40).trim();
+ const html='<main><h2>Question ?</h2><p>'+answer+'</p></main>';
+ for(const locale of ['fr','en-US']){
+   const audit=makeAeoAudit('aeo-question-sections');
+   const result=await audit.audit({MainDocumentContent:html,URL:{finalDisplayedUrl:url},settings:{locale}},{settings:{locale}});
+   const row=result.details.items[0];
+   assert.equal(row.question,'Question ?');
+   assert.equal(row.answer,answer);
+   assert.ok(row.answerExcerpt.length<row.answer.length);
+   assert.equal(row.matchType,'candidate');
+   assert.equal(row.sourceType,'HTML');
+   assert.match(row.selector,/main:nth-of-type\(1\) > h2:nth-of-type\(1\)$/);
+ }
+});
