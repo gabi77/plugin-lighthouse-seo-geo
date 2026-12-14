@@ -29,8 +29,8 @@ export default class GoogleAccess extends Audit {
       observation: "Cannot verify the interaction without an available HTTP response and robots policy.", correction: "Check the response served to actual robots."});
     if (!partial && !interaction) items.push({element: "robots.txt / noindex interaction", priority: "Information",
       observation: "No interaction preventing noindex from being read was detected in the observed scope.", correction: "Check the intended indexing policy."});
-    items.push({element: "Indexing and citation", priority: "Unverified", observation: "Cannot be inferred from this audit",
-      correction: "Use URL Inspection and Search Console reports for indexing status."});
+    items.push({element: "Indexing and citation", priority: "Information", coverageReason: 'external-only', observation: "Cannot be inferred from this audit",
+      correction: ''});
     return {score: null, displayValue: partial ? "Partial interaction coverage" : "Cross-check only",
       details: table(items.map(item => ({...item, basis: "Diagnostic or recommendation", expected: "Distinguish crawling permission, indexing directives and actual indexing",
         reference: {type: 'link', url: 'https://developers.google.com/search/docs/appearance/ai-features', text: 'Google Search Central'}})))};
