@@ -28,8 +28,8 @@ export default class GoogleAccess extends Audit {
       observation: 'Impossible de vérifier l’interaction sans réponse HTTP et politique robots exploitables.', correction: 'Contrôler la réponse destinée aux robots réels.'});
     if (!partial && !interaction) items.push({element: 'Interaction robots.txt / noindex', priority: 'Information',
       observation: 'Aucune interaction bloquant la lecture de noindex détectée dans le périmètre observé.', correction: 'Vérifier la politique d’indexation attendue.'});
-    items.push({element: 'Indexation et citation', priority: 'Non vérifié', observation: 'Non déductibles de cet audit',
-      correction: 'Utiliser Inspection de l’URL et les rapports Search Console pour le statut d’indexation.'});
+    items.push({element: 'Indexation et citation', priority: 'Information', coverageReason: 'external-only', observation: 'Non déductibles de cet audit',
+      correction: ''});
     return {score: null, displayValue: partial ? 'Couverture partielle de l’interaction' : 'Diagnostic croisé uniquement',
       details: table(items.map(item => ({...item, basis: 'Diagnostic ou recommandation', expected: 'Distinguer permission d’exploration, directive d’indexation et indexation réelle',
         reference: {type: 'link', url: 'https://developers.google.com/search/docs/appearance/ai-features', text: 'Google Search Central'}})))};
