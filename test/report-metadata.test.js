@@ -10,11 +10,11 @@ test('report metadata uses the installed package version and preserves native LH
     assert.equal(attachReportMetadata(lhr, mode), lhr);
     assert.deepEqual(JSON.parse(JSON.stringify(lhr)), {
       lighthouseVersion: '13.8.0', audits: {native: {score: 1}},
-      seoGeo: {pluginVersion: manifest.version, schemaVersion: '1.0.0', mode}
+      seoGeo: {pluginVersion: manifest.version, schemaVersion: '1.1.0', mode}
     });
   }
   assert.equal(pluginVersion, manifest.version);
-  assert.equal(schemaVersion, '1.0.0');
+  assert.equal(schemaVersion, '1.1.0');
 });
 
 test('report metadata rejects invalid mode and invalid LHR', () => {
