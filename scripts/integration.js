@@ -93,7 +93,8 @@ try {
       assert.match(rows.find(r => r.element.includes('GPTBot')).observation, language === 'fr' ? /Interdit/ : /Disallowed/);
       if (!basicMode && page === 'bad') assert.match(lhr.audits['geo-rendered-content'].details.items[1].observation, /contenu essentiel/);
       if (!basicMode) assert.ok(lhr.audits['seo-rendered-metadata-drift'].details.items.length >= 6);
-      assert.ok(lhr.audits['geo-google-access-summary'].details.items.some(i => i.priority === (language === 'fr' ? 'Non vérifié' : 'Unverified')));
+      assert.ok(lhr.audits['geo-google-access-summary'].details.items.some(i => i.coverageReason === 'external-only' && i.actionLevel === 'info'));
+      assert.equal(lhr.audits['geo-google-access-summary'].coverage, 'partial');
     }
     console.log(`OK : ${page}, ${basicMode ? 'plugins seuls' : 'collecte avancée'}, ${custom.length} audits`);
   }
