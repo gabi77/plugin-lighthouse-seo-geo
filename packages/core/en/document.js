@@ -7,18 +7,22 @@ export const text = node => node.nodeName === '#text' ? node.value :
     .map(text).join(' ');
 export const clean = value => String(value ?? '').replace(/\s+/gu, ' ').trim();
 
-// Bounded plain-text evidence from initial HTML, not a rendered visibility claim.
-export function snippetEvidence(node) {
+// Shared structural evidence from the parsed initial document.
+export function elementEvidence(node) {
   const parts=[];
   for(let n=node;n?.tagName;n=n.parentNode){
     const siblings=(n.parentNode?.childNodes || []).filter(s=>s.tagName===n.tagName);
     const index=siblings.indexOf(n)+1;
     parts.unshift(n.tagName+(index>0?':nth-of-type('+index+')':''));
   }
+  return {tagName:node?.tagName ?? null, selector:parts.join(' > ') || null, line:node?.sourceCodeLocation?.startLine??null};
+}
+
+// Bounded plain-text evidence, not a rendered visibility claim.
+export function snippetEvidence(node) {
   const value=clean(text(node));
   const chars=Array.from(value);
-  return {directive:'data-nosnippet', tagName:node.tagName,
-    selector:parts.join(' > ') || null, line:node.sourceCodeLocation?.startLine??null,
+  return {directive:'data-nosnippet', ...elementEvidence(node),
     textExcerpt:chars.slice(0,240).join(''), excerptTruncated:chars.length>240};
 }
 

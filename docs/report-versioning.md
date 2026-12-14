@@ -43,3 +43,7 @@ The [JSON Schema 3.2.0](schemas/lhr-seo-geo-3.2.0.schema.json) uses Draft 2020-1
 ## Findings alignment
 
 The independent audit.findings.json export retains its numeric schemaVersion 1. When generated from an enriched LHR, it additionally carries the same seoGeo metadata (including retiredAudits), and each finding audit exposes the original actionLevel and coverage. The findings array preserves structured LHR detail rows. relatedNativeAudits retains its existing object representation with availability, score and mode; the identifiers come from the enriched LHR when present. Stable coverage takes precedence over localized display text when calculating the historical status labels. Legacy inputs retain their previous fallback behavior; no plugin version or mode is inferred for an unversioned report. This is an additive change to the findings shape, with a correction to status interpretation when explicit coverage exists. Native scores and the LHR schema version are unchanged.
+
+## Shared element evidence
+
+Node-based SEO and GEO rule rows now carry tagName, selector and line where a parsed initial HTML element is available. The existing display label is preserved. AEO and data-nosnippet share the same structural selector helper. Selectors identify the parsed initial document, not the live rendered DOM; non-element or aggregate evidence may omit these fields. This is additive within the existing optional evidence contract. Detailed JSON-LD path and aggregate diagnostics are not comprehensively migrated by this change.
