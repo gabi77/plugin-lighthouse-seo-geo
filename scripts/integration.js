@@ -55,9 +55,14 @@ try {
     assert.deepEqual(lhr.seoGeo, metadata);
     const exported = JSON.parse(await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.report.json`, 'utf8'));
     assert.deepEqual(exported.seoGeo, metadata);
+    assert.equal(exported.categories['lighthouse-plugin-aeo-audit'].score, null);
+    const html = await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.report.html`, 'utf8');
+    assert.match(html, /"seoGeo"\s*:\s*\{/);
+    assert.match(html, /"schemaVersion"\s*:\s*"3\.0\.0"/);
     assert.ok(lhr.categories['lighthouse-plugin-seo-advanced']);
     assert.ok(lhr.categories['lighthouse-plugin-geo-audit']);
     assert.ok(lhr.categories['lighthouse-plugin-aeo-audit']);
+    assert.equal(lhr.categories['lighthouse-plugin-aeo-audit'].score, null);
     assert.ok(lhr.categories['lighthouse-plugin-aeo-audit'].auditRefs.every(r=>r.weight===0));
     for (const id of ['aeo-question-sections','aeo-faq-consistency','aeo-qa-consistency']) assert.ok(lhr.audits[id]);
     assert.equal(lhr.categories['lighthouse-plugin-geo-audit'].score, 1);
