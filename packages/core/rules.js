@@ -1,4 +1,4 @@
-import {attr, clean, text, location, types, directives} from './document.js';
+import {attr, clean, text, location, types, directives, snippetEvidence} from './document.js';
 import {detailedSeoRules} from './detailed-rules.js';
 
 export const sources = {
@@ -175,7 +175,7 @@ export const geoRules = [
       const restricted = dirs.filter(d => /\b(noindex|none|nosnippet|max-snippet|max-image-preview|max-video-preview)\b/i.test(d.value));
       const elements = m.nodes.filter(n => attr(n, 'data-nosnippet') !== undefined);
       return result([...restricted.map(d => row(`${d.origin} [${d.agent}]`, d.value, 'Vérifier que la restriction correspond à votre politique de diffusion.')),
-        ...elements.map(n => row(location(n), 'data-nosnippet', 'Cette portion de contenu est exclue des extraits pour les moteurs qui prennent en charge cette directive.')),
+        ...elements.map(n => ({...row(location(n), 'data-nosnippet', 'Cette portion de contenu est exclue des extraits pour les moteurs qui prennent en charge cette directive.'), ...snippetEvidence(n)})),
         row('Périmètre', 'HTML initial et en-têtes observés ; les politiques varient selon le moteur.')]);
     }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
   definition('geo-identity-signals', 'Entités d’identité déclarées', undefined,
@@ -464,7 +464,7 @@ export const geoRules = [
           'Vérifier que cette restriction correspond à votre politique Bing/Copilot ; ne pas la retirer automatiquement.', 'À vérifier')) :
           [row('Directives Bing', 'Aucune directive noindex/nosnippet/noarchive/nocache applicable détectée.',
             'Aucune action nécessaire si cette politique correspond à votre objectif.', 'Information')]),
-        ...elements.map(n => row(location(n), 'data-nosnippet', 'Vérifier l’effet attendu sur les extraits et citations selon le moteur.', 'Information')),
+        ...(elements.length ? [{...row('geo-snippet-controls', 'data-nosnippet', '', 'Information'), sourceAudit:'geo-snippet-controls', relatedAuditId:'geo-snippet-controls', directive:'data-nosnippet', elementCount:elements.length}] : []),
       ]);
     }, 0, ['MainDocumentContent', 'URL', 'DevtoolsLog']),
   definition('geo-content-review', 'Qualité et valeur propre du contenu', undefined,
