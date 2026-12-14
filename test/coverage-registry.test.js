@@ -71,3 +71,12 @@ test('both coverage matrices describe precisely the registered IDs, weights and 
     }
   }
 });
+
+test('all published workspace peers match the reviewed Lighthouse version', () => {
+  const lock=JSON.parse(read('package-lock.json'));
+  for(const name of ['core','seo','geo','aeo']) {
+    const path='packages/'+name;
+    assert.equal(JSON.parse(read(path+'/package.json')).peerDependencies.lighthouse,reviewedLighthouseVersion,path);
+    assert.equal(lock.packages[path].peerDependencies.lighthouse,reviewedLighthouseVersion,path+' lockfile');
+  }
+});
