@@ -21,3 +21,17 @@ test('report metadata rejects invalid mode and invalid LHR', () => {
   assert.throws(() => attachReportMetadata({}, 'unknown'), TypeError);
   for (const lhr of [null, [], 42]) assert.throws(() => attachReportMetadata(lhr, 'basic'), TypeError);
 });
+
+test('unweighted AEO is unscored and native categories are unchanged', () => {
+  const aeo = {score:0,auditRefs:[{id:'aeo-question-sections',weight:0}]};
+  const performance = {score:0.91,auditRefs:[{id:'largest-contentful-paint',weight:1}]};
+  const lhr = {audits:{},categories:{'lighthouse-plugin-aeo-audit':aeo,performance}};
+  attachReportMetadata(lhr,'advanced');
+  assert.equal(aeo.score,null);
+  assert.equal(performance.score,0.91);
+  assert.equal(aeo.auditRefs.length,1);
+  aeo.auditRefs[0].weight=1;
+  aeo.score=0.5;
+  attachReportMetadata(lhr,'advanced');
+  assert.equal(aeo.score,0.5);
+});
