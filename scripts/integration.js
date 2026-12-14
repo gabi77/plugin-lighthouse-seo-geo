@@ -1,3 +1,4 @@
+import {retiredAuditMigration} from './retired-audit-migration.js';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -51,14 +52,14 @@ try {
   for (const [page, basicMode, language] of [['good', false, 'fr'], ['bad', false, 'fr'], ['good', true, 'fr'], ['good', false, 'en'], ['bad', false, 'en'], ['good', true, 'en']]) {
     const {lhr} = await auditUrl(`${url}/${page}`, {basicMode, language, output: `reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}`,
       chromeFlags: process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
-    const metadata = {pluginVersion, schemaVersion, mode: basicMode ? 'basic' : 'advanced'};
+    const metadata = {pluginVersion, schemaVersion, mode: basicMode ? 'basic' : 'advanced', retiredAudits: retiredAuditMigration(lhr)};
     assert.deepEqual(lhr.seoGeo, metadata);
     const exported = JSON.parse(await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.report.json`, 'utf8'));
     assert.deepEqual(exported.seoGeo, metadata);
     assert.equal(exported.categories['lighthouse-plugin-aeo-audit'].score, null);
     const html = await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.report.html`, 'utf8');
     assert.match(html, /"seoGeo"\s*:\s*\{/);
-    assert.match(html, /"schemaVersion"\s*:\s*"3\.0\.0"/);
+    assert.match(html, /"schemaVersion"\s*:\s*"3\.1\.0"/);
     assert.ok(lhr.categories['lighthouse-plugin-seo-advanced']);
     assert.ok(lhr.categories['lighthouse-plugin-geo-audit']);
     assert.ok(lhr.categories['lighthouse-plugin-aeo-audit']);
