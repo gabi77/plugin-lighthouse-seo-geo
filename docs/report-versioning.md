@@ -13,3 +13,9 @@ Scope: this initial implementation covers auditUrl and its JSON export. Direct u
 The CLI LHR adds actionLevel (fix, review, unverifiable, info, pass) and coverage to registered custom audits and their detail rows, plus relatedNativeAudits on each custom audit. Coverage values are observed, partial, unavailable, notApplicable or unspecified; observed means local evidence only, not complete external verification. Unknown row priority codes are informational. Audit actions are aggregated from row priorities and native scoreDisplayMode; coverage does not change numeric scores. Native audits are untouched. Existing priority and display fields remain available.
 
 This increment does not yet distinguish inherently external verification from incomplete collection, nor change HTML or direct plugin output. The audit status contract and AEO structured evidence remain follow-up work.
+
+## Schema 2.0.0 — migration
+
+AEO evidence rows now expose question, answer, answerExcerpt (up to 240 Unicode code points plus ellipsis), sourceType, matchType, property and selector. Selectors identify the parsed initial document, not necessarily the rendered DOM. Summary and unavailable rows may omit question fields. FAQPage matching pairs are no longer repeated individually; a summary row with matchedCount replaces them. Consumers must read the question-sections audit for initial HTML passages and must not assume one FAQ row per declared pair. This intentional cardinality change requires a major schema version and a major plugin release if distributed as a breaking change.
+
+Google indexing/citation is external-only coverage, not an actionable missing observation. The row carries coverageReason=external-only and actionLevel=info; the audit retains partial coverage. Genuine incomplete collection can still require verification. Existing native scores are unchanged. This branch does not bump the package version or change HTML/direct Lighthouse report metadata.
