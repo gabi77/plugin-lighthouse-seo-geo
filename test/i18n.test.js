@@ -38,3 +38,14 @@ test('English coverage preserves stable machine codes and recognizes unverified 
   const report=findingsReport({configSettings:{locale:'en-US'},audits:{x:{id:'geo-test',scoreDisplayMode:'informative',details:{items:[{priority:'Unverified'}]}}}});
   assert.equal(report.coverage.partiel,1); assert.equal(report.language,'en'); assert.match(report.scope,/Public/);
 });
+
+test('generated English rules translate the entity fallback label',()=>{
+  const html='<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","datePublished":"2026-01-01","dateModified":"2026-01-02"}</script>';
+  const model=englishModel(html,'https://example.com/');
+  const rule=enGeo.find(r=>r.id==='geo-date-signals');
+  const result=rule.run(model,{});
+  assert.ok(result.items.length>0);
+  assert.ok(result.items.every(item=>item.element!=='Entité'));
+  const dictionary=JSON.parse(readFileSync(new URL('../packages/core/i18n/en.json',import.meta.url),'utf8'));
+  assert.equal(dictionary['Entité'],'Entity');
+});

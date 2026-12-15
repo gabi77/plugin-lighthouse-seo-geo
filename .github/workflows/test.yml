@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - name: Generate translations and catalogs
         run: |
+          node scripts/build-translations.js --strict
           npm run build
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             git diff --exit-code

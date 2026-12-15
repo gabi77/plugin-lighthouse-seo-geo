@@ -391,11 +391,11 @@ export const geoRules = [
         const modified = dateValue(e.dateModified);
         for (const key of ['datePublished', 'dateModified']) if (e[key] !== undefined) {
           const parsed = dateValue(e[key]);
-          items.push(row(types(e).join(', ') || 'Entité', `${key} : ${e[key]}`,
+          items.push(row(types(e).join(', ') || "Entity", `${key} : ${e[key]}`,
             parsed === null ? "Use a valid ISO 8601 date that matches the visible date." : "Check consistency with the date actually displayed.",
             parsed === null ? "Review" : "Information"));
         }
-        if (published !== null && modified !== null && published.kind === modified.kind && published.kind !== 'local') items.push(row(types(e).join(', ') || 'Entité',
+        if (published !== null && modified !== null && published.kind === modified.kind && published.kind !== 'local') items.push(row(types(e).join(', ') || "Entity",
           `dateModified ${modified.value >= published.value ? "later than or equal to" : "earlier than"} datePublished`,
           "dateModified should not precede datePublished for the same content.", modified.value >= published.value ? "Information" : "Review"));
       }
