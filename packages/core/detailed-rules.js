@@ -85,7 +85,15 @@ function schemaCheck(model, names, check, scored = true) {
     for (let i=start;i<items.length;i++) {
       const row=items[i];
       // A dereferenced Offer can provide its own source evidence.
-      items[i]={...jsonLdEvidence(record),...row};
+      const evidence = {...jsonLdEvidence(record),...row};
+      const prefix = evidence.jsonLdEntityPath;
+      const label = row.element;
+      // The internal label is constructed by these rules, not user-provided text.
+      const displayPrefix = `${location(record.node)} · ${prefix}`;
+      const sourcePrefix = row.jsonLdEntityPath ? row.jsonLdDisplayPrefix : displayPrefix;
+      const propertyPath = label === prefix ? prefix : sourcePrefix && label.startsWith(sourcePrefix) ? prefix + label.slice(sourcePrefix.length) : null;
+      delete evidence.jsonLdDisplayPrefix;
+      items[i]={...evidence,jsonLdPropertyPath:propertyPath};
     }
   }
   // Mixed supported/unsupported entities must not be advertised as wholly validated.
@@ -207,7 +215,7 @@ export const detailedSeoRules = [
         ? m.entityRecords.find(r => r.value['@id'] && m.resolve(r.value['@id']) === m.resolve(raw['@id'])) : null;
       const p = definition ? `${location(definition.node)} · ${definition.path}` :
         Array.isArray(e.offers) ? `${path}.offers[${i}]` : `${path}.offers`;
-      const source = definition ? jsonLdEvidence(definition) : {};
+      const source = definition ? {...jsonLdEvidence(definition),jsonLdDisplayPrefix:p} : {};
       const add = (...args) => items.push({...finding(...args),...source});
       if (!isObject(offer) || !types(offer).some(t => ['Offer', 'AggregateOffer'].includes(t))) {
         add(p, raw, 'Offer ou AggregateOffer résoluble', 'Compléter le type ou résoudre la référence @id.', 'Non vérifié', 'Limite de couverture'); return;
