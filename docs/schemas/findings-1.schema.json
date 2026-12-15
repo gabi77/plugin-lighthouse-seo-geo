@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SEO GEO AEO Findings 1 — enriched CLI export",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "seoGeo",
+    "mode",
+    "language",
+    "url",
+    "lighthouseVersion",
+    "coverage",
+    "geoCoverage",
+    "aeoCoverage",
+    "audits"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "seoGeo": {
+      "type": "object",
+      "required": [
+        "pluginVersion",
+        "schemaVersion",
+        "mode",
+        "retiredAudits"
+      ],
+      "properties": {
+        "pluginVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+].+)?$"
+        },
+        "schemaVersion": {
+          "const": "3.2.0"
+        },
+        "mode": {
+          "enum": [
+            "basic",
+            "advanced"
+          ]
+        },
+        "retiredAudits": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/retired"
+          }
+        }
+      }
+    },
+    "mode": {
+      "enum": [
+        "basic",
+        "advanced"
+      ]
+    },
+    "language": {
+      "enum": [
+        "fr",
+        "en"
+      ]
+    },
+    "url": {
+      "type": "string"
+    },
+    "lighthouseVersion": {
+      "type": "string"
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "geoCoverage": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "aeoCoverage": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "audits": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/findingAudit"
+      }
+    }
+  },
+  "$defs": {
+    "action": {
+      "enum": [
+        "fix",
+        "review",
+        "unverifiable",
+        "info",
+        "pass"
+      ]
+    },
+    "auditCoverage": {
+      "enum": [
+        "observed",
+        "partial",
+        "unavailable",
+        "notApplicable",
+        "unspecified"
+      ]
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "retired": {
+      "type": "object",
+      "required": [
+        "status",
+        "score",
+        "scoreDisplayMode",
+        "replacementAuditIds",
+        "availableReplacementAuditIds",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "const": "deprecated"
+        },
+        "score": {
+          "type": "null"
+        },
+        "scoreDisplayMode": {
+          "const": "notApplicable"
+        },
+        "replacementAuditIds": {
+          "$ref": "#/$defs/ids"
+        },
+        "availableReplacementAuditIds": {
+          "$ref": "#/$defs/ids"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "row": {
+      "type": "object",
+      "required": [
+        "actionLevel",
+        "coverage"
+      ],
+      "properties": {
+        "actionLevel": {
+          "$ref": "#/$defs/action"
+        },
+        "coverage": {
+          "enum": [
+            "observed",
+            "partial",
+            "external-only"
+          ]
+        },
+        "coverageReason": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "answer": {
+          "type": "string"
+        },
+        "answerExcerpt": {
+          "type": "string",
+          "maxLength": 241
+        },
+        "selector": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "textExcerpt": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "excerptTruncated": {
+          "type": "boolean"
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "directiveTokens": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "noindex": {
+          "type": "boolean"
+        },
+        "nofollow": {
+          "type": "boolean"
+        },
+        "relatedNativeAudit": {
+          "type": "string"
+        }
+      }
+    },
+    "findingAudit": {
+      "type": "object",
+      "required": [
+        "id",
+        "status",
+        "score",
+        "scoreDisplayMode",
+        "actionLevel",
+        "coverage",
+        "relatedNativeAudits",
+        "findings"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "seo-title-details",
+            "seo-description-details",
+            "seo-canonical-details",
+            "seo-indexability-details",
+            "seo-heading-structure",
+            "seo-hreflang-details",
+            "seo-jsonld-syntax",
+            "seo-structured-data-profile",
+            "seo-robots-conflicts",
+            "seo-robots-parameters",
+            "seo-canonical-http-consistency",
+            "seo-canonical-placement",
+            "seo-hreflang-self-reference",
+            "seo-jsonld-context",
+            "seo-product-required-fields",
+            "seo-product-offer-prices",
+            "seo-breadcrumb-required-fields",
+            "seo-article-recommendations",
+            "geo-snippet-eligibility",
+            "geo-snippet-controls",
+            "geo-identity-signals",
+            "geo-entity-linking",
+            "geo-author-publisher-consistency",
+            "geo-date-signals",
+            "geo-multimodal-readiness",
+            "geo-main-content-readiness",
+            "geo-bing-grounding-controls",
+            "geo-content-review",
+            "seo-rendered-metadata-drift",
+            "seo-robots-file",
+            "seo-sitemap-files",
+            "geo-field-timeline",
+            "geo-robots-access",
+            "geo-rendered-content",
+            "geo-google-access-summary",
+            "geo-llms-file",
+            "perf-lcp-scroll-snap",
+            "aeo-question-sections",
+            "aeo-faq-consistency",
+            "aeo-qa-consistency"
+          ]
+        },
+        "status": {
+          "enum": [
+            "erreur-execution",
+            "non-applicable",
+            "manuel",
+            "partiel",
+            "informatif",
+            "conforme-au-controle",
+            "anomalie"
+          ]
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "scoreDisplayMode": {
+          "type": "string"
+        },
+        "actionLevel": {
+          "$ref": "#/$defs/action"
+        },
+        "coverage": {
+          "$ref": "#/$defs/auditCoverage"
+        },
+        "relatedNativeAudits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "available",
+              "score",
+              "mode"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "mode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/row"
+          }
+        }
+      }
+    }
+  }
+}

@@ -67,3 +67,7 @@ const html = generateReport(result.lhr, 'html');
 ```
 
 This explicit, in-place, idempotent postprocessor does not launch Chrome or make additional network requests. Direct Lighthouse usage without calling it still does not inject top-level seoGeo metadata automatically. Previously serialized reports must be regenerated from the enriched LHR. The CLI-specific visual appendices and additional collection remain separate. Existing schema 3.2.0 is unchanged.
+
+## Findings JSON Schema
+
+The [Findings 1 schema](schemas/findings-1.schema.json) validates enriched CLI exports produced with LHR schema 3.2.0. It is intentionally not a validator for historical unversioned Findings files. Shared definitions are checked against the LHR schema in CI; both contracts allow additional fields. The existing Python validation script checks each real LHR/Findings pair for identical metadata, audit membership, absence of duplicate IDs, status counts, structured evidence, action levels, coverage, display modes and native reference availability/scores. Invalid action levels and missing metadata are rejected. The independent numeric Findings schemaVersion remains 1; consumers must inspect seoGeo.schemaVersion for the enrichment contract. No runtime dependency or release version change.
