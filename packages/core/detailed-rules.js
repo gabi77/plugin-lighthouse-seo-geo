@@ -63,19 +63,30 @@ export function httpLinks(headers = []) {
 function records(model, names) {
   return model.entityRecords.filter(r => types(r.value).some(t => names.includes(t)));
 }
+// Preserve the existing display path; expose the owning entity independently.
+function jsonLdEvidence(record) {
+  return {...elementEvidence(record.node), jsonLdEntityPath:record.path,
+    entityTypes:types(record.value), schemaContextSupported:record.schemaContext};
+}
 function schemaCheck(model, names, check, scored = true) {
   const matches = records(model, names);
   if (!matches.length) return noMatch();
   const items = [];
   let unsupported = false;
   for (const record of matches) {
+    const start=items.length;
     if (!record.schemaContext) {
       unsupported = true;
       items.push(finding(record.path, record.value['@type'], 'Contexte Schema.org simple pris en charge',
         'Valider ce contexte avec Rich Results Test ; les alias et contextes externes ne sont pas développés ici.', 'Non vérifié', 'Limite de couverture'));
-      continue;
+    } else {
+      check(record.value, `${location(record.node)} · ${record.path}`, items);
     }
-    check(record.value, `${location(record.node)} · ${record.path}`, items);
+    for (let i=start;i<items.length;i++) {
+      const row=items[i];
+      // A dereferenced Offer can provide its own source evidence.
+      items[i]={...jsonLdEvidence(record),...row};
+    }
   }
   // Mixed supported/unsupported entities must not be advertised as wholly validated.
   if (!items.length) return noMatch();
@@ -175,10 +186,10 @@ export const detailedSeoRules = [
 
   rule('seo-jsonld-context', 'JSON-LD : portée de la validation Schema.org', references.schema, m => {
     if (!m.json.length) return noMatch();
-    return output(m.entityRecords.map(r => finding(`${location(r.node)} · ${r.path}`, r.value['@type'],
+    return output(m.entityRecords.map(r => ({...jsonLdEvidence(r),...finding(`${location(r.node)} · ${r.path}`, r.value['@type'],
       'Contexte Schema.org simple, sans expansion distante ni alias', r.schemaContext ?
         'Les contrôles par profil peuvent analyser cet objet ; compléter avec Rich Results Test.' :
-        'Contexte absent ou non pris en charge : aucun verdict complet sur cet objet.', r.schemaContext ? 'Information' : 'Non vérifié', 'Limite de couverture')));
+        'Contexte absent ou non pris en charge : aucun verdict complet sur cet objet.', r.schemaContext ? 'Information' : 'Non vérifié', 'Limite de couverture')})));
   }),
 
   rule('seo-product-required-fields', 'Product : propriétés de base des extraits produit', references.product, m => schemaCheck(m, ['Product'], (e, path, items) => {
