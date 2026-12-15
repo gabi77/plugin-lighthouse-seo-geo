@@ -43,3 +43,18 @@ test('published schema is synchronized with the current report version and regis
   assert.equal(schema.properties.seoGeo.properties.schemaVersion.const,schemaVersion);
   assert.deepEqual(Object.keys(schema.properties.audits.properties).sort(),Object.keys(coverageRegistry).sort());
 });
+
+test('external package imports expose the same enrichment as the CLI', async () => {
+  const core=await import('lighthouse-seo-geo-core');
+  const publicModule=await import('lighthouse-seo-geo-core/report-metadata.js');
+  assert.equal(core.attachReportMetadata,attachReportMetadata);
+  assert.equal(publicModule.attachReportMetadata,attachReportMetadata);
+  const manifest=JSON.parse(readFileSync(new URL('../packages/core/package.json',import.meta.url),'utf8'));
+  assert.equal(core.pluginVersion,manifest.version);
+  const result={audits:{'seo-title-details':{id:'seo-title-details',score:1,scoreDisplayMode:'binary',details:{items:[{priorityCode:'pass'}]}}}};
+  core.attachReportMetadata(result,'basic');
+  const snapshot=structuredClone(result);
+  core.attachReportMetadata(result,'basic');
+  assert.deepEqual(result,snapshot);
+  assert.equal(result.audits['seo-title-details'].actionLevel,'pass');
+});
