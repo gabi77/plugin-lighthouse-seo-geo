@@ -207,19 +207,21 @@ export const detailedSeoRules = [
         ? m.entityRecords.find(r => r.value['@id'] && m.resolve(r.value['@id']) === m.resolve(raw['@id'])) : null;
       const p = definition ? `${location(definition.node)} · ${definition.path}` :
         Array.isArray(e.offers) ? `${path}.offers[${i}]` : `${path}.offers`;
+      const source = definition ? jsonLdEvidence(definition) : {};
+      const add = (...args) => items.push({...finding(...args),...source});
       if (!isObject(offer) || !types(offer).some(t => ['Offer', 'AggregateOffer'].includes(t))) {
-        items.push(finding(p, raw, 'Offer ou AggregateOffer résoluble', 'Compléter le type ou résoudre la référence @id.', 'Non vérifié', 'Limite de couverture')); return;
+        add(p, raw, 'Offer ou AggregateOffer résoluble', 'Compléter le type ou résoudre la référence @id.', 'Non vérifié', 'Limite de couverture'); return;
       }
       const aggregate = types(offer).includes('AggregateOffer');
       const spec = m.dereference(offer.priceSpecification);
       const price = aggregate ? offer.lowPrice : offer.price ?? spec?.price;
       const valid = (typeof price === 'number' && Number.isFinite(price) || typeof price === 'string' && /^\d+(?:\.\d+)?$/.test(price)) && Number(price) >= 0;
-      items.push(finding(`${p}.${aggregate ? 'lowPrice' : offer.price != null || !spec ? 'price' : 'priceSpecification.price'}`, price,
-        'Nombre positif ou nul, séparateur décimal point', 'Déclarer le prix réel ; 0 est accepté pour un produit gratuit.', valid ? 'Conforme' : 'Erreur'));
+      add(`${p}.${aggregate ? 'lowPrice' : offer.price != null || !spec ? 'price' : 'priceSpecification.price'}`, price,
+        'Nombre positif ou nul, séparateur décimal point', 'Déclarer le prix réel ; 0 est accepté pour un produit gratuit.', valid ? 'Conforme' : 'Erreur');
       const currency = offer.priceCurrency ?? spec?.priceCurrency;
-      items.push(finding(`${p}.${offer.priceCurrency != null || !spec ? 'priceCurrency' : 'priceSpecification.priceCurrency'}`, currency, 'Code de devise sur 3 lettres (syntaxe uniquement)',
+      add(`${p}.${offer.priceCurrency != null || !spec ? 'priceCurrency' : 'priceSpecification.priceCurrency'}`, currency, 'Code de devise sur 3 lettres (syntaxe uniquement)',
         'Utiliser le code ISO 4217 correspondant, par exemple EUR.', /^[A-Z]{3}$/.test(currency || '') ? 'Conforme' : aggregate ? 'Erreur' : 'Avertissement',
-        aggregate ? 'Exigence Google' : 'Recommandation Google pour Product snippets'));
+        aggregate ? 'Exigence Google' : 'Recommandation Google pour Product snippets');
     });
   }), {weight: 2, limitation: 'Profil Product snippets. Offer : devise recommandée ; AggregateOffer : devise exigée. Références @id locales simples. Pas de vérification du prix visible ni des stocks.'}),
 
