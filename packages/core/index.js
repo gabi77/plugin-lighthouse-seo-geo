@@ -8,3 +8,5 @@ export function makeAudit(rule) {
   if (!english) throw new Error(`Missing English rule: ${rule.id}`);
   return bilingualAudit(makeFr(rule), makeEn(english));
 }
+
+export {attachReportMetadata, pluginVersion, schemaVersion} from './report-metadata.js';
