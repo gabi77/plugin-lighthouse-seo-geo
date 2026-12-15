@@ -218,6 +218,24 @@
         },
         "relatedNativeAudit": {
           "type": "string"
+        },
+        "jsonLdEntityPath": {
+          "type": "string"
+        },
+        "jsonLdPropertyPath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entityTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "schemaContextSupported": {
+          "type": "boolean"
         }
       }
     },
