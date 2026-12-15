@@ -1,3 +1,4 @@
+import {coverageRegistry} from '../packages/core/coverage-registry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {defaultConfig} from 'lighthouse';
@@ -44,4 +45,23 @@ test('reviewed complementary audit boundaries have native references and no cust
     assert.ok(refs.filter(a=>a.id===id).every(a=>a.weight===0), id);
   }
   assert.equal(seoRules.find(r=>r.id==='seo-indexability-details').weight, 0);
+});
+
+test('native-related diagnostics remain unweighted except explicitly distinct multiplicity checks',()=>{
+  const exceptions=new Set(['seo-title-details','seo-description-details']);
+  for(const [id,policy] of Object.entries(coverageRegistry)){
+    if(!policy.native.length) continue;
+    if(exceptions.has(id)){
+      assert.ok(policy.weight>0,id);
+      assert.match(policy.concept,/multiplicity$/,id);
+    }else assert.equal(policy.weight,0,id);
+  }
+  for(const config of [basic,advanced]){
+    for(const category of Object.values(config.categories)){
+      for(const ref of category.auditRefs){
+        const policy=coverageRegistry[ref.id];
+        if(policy?.native.length&&!exceptions.has(ref.id)) assert.equal(ref.weight,0,ref.id);
+      }
+    }
+  }
 });
