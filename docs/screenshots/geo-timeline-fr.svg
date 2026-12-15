@@ -89,23 +89,23 @@
         <text x="119" y="38" class="summary">https://schema.org/InStock</text>
         <text x="119" y="38" class="proof">JSON-LD[0]$.offers.availability</text></g>
       </g></a>
-<a id="geo-step-8" href="#geo-step-8" role="link" aria-label="35 ms, Titre · Texte visible, h1 · Lampe de lecture">
+<a id="geo-step-8" href="#geo-step-8" role="link" aria-label="36 ms, Titre · Texte visible, h1 · Lampe de lecture">
       <title>Titre · Texte visible · h1 · Lampe de lecture</title>
       <g transform="translate(0 569)">
         <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#f6f8fb"/>
         <path d="M97 -2v50" stroke="#bcc9d5"/>
-        <text class="time" x="81" y="27" text-anchor="end">35 ms</text>
+        <text class="time" x="81" y="27" text-anchor="end">36 ms</text>
         <g transform="translate(0 22)" fill="#146449" stroke="#dcf3ec" stroke-width="2"><circle cx="97" cy="0" r="5"/></g>
         <g clip-path="url(#geo-clip)"><text x="119" y="19" fill="#146449" font-weight="650">Titre · Texte visible</text>
         <text x="119" y="38" class="summary">Lampe de lecture</text>
         <text x="119" y="38" class="proof">h1</text></g>
       </g></a>
-<a id="geo-step-9" href="#geo-step-9" role="link" aria-label="52 ms, Candidat LCP du diagnostic, largest-contentful-paint · startTime">
+<a id="geo-step-9" href="#geo-step-9" role="link" aria-label="56 ms, Candidat LCP du diagnostic, largest-contentful-paint · startTime">
       <title>Candidat LCP du diagnostic · largest-contentful-paint · startTime</title>
       <g transform="translate(0 623)">
         <rect class="row" x="8" y="-2" width="504" height="50" rx="8" fill="#fff"/>
         <path d="M97 -2v50" stroke="#bcc9d5"/>
-        <text class="time" x="81" y="27" text-anchor="end">52 ms</text>
+        <text class="time" x="81" y="27" text-anchor="end">56 ms</text>
         <g transform="translate(0 22)" fill="#775100" stroke="#fff0cf" stroke-width="2"><path d="M97 -7l7 7-7 7-7-7z"/></g>
         <g clip-path="url(#geo-clip)"><text x="119" y="24" fill="#775100" font-weight="650">Candidat LCP du diagnostic</text>
         <text x="119" y="38" class="summary"></text>
