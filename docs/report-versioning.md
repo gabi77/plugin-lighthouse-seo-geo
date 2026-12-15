@@ -51,3 +51,19 @@ Node-based SEO and GEO rule rows now carry tagName, selector and line where a pa
 ## Translation quality gate
 
 CI runs node scripts/build-translations.js --strict before the normal build. The check inventories untranslated French-looking string literals and template fragments in generated core and gatherer sources, reporting file and line numbers. It does not inspect arbitrary page content, and is a heuristic rather than proof of complete translation: unaccented French and messages outside the generator require separate review. The remaining detected Entity label has been translated. Existing French/English regression tests and generated-source consistency checks remain in place.
+
+## Public enrichment API for direct Lighthouse consumers
+
+The installed lighthouse-seo-geo-core package exports attachReportMetadata, pluginVersion and schemaVersion from its public entry point and report-metadata.js. CLI scripts re-export the same implementation. The installed Core package manifest supplies pluginVersion; workspace release versions must remain synchronized. Consumers explicitly supply basic or advanced mode rather than inferring it from the audit list.
+
+```js
+import lighthouse, {generateReport} from 'lighthouse';
+import {attachReportMetadata} from 'lighthouse-seo-geo-core';
+const result = await lighthouse(url, flags, config);
+if (!result || result.lhr.runtimeError) throw new Error('Lighthouse audit failed');
+attachReportMetadata(result.lhr, 'advanced');
+const json = JSON.stringify(result.lhr, null, 2);
+const html = generateReport(result.lhr, 'html');
+```
+
+This explicit, in-place, idempotent postprocessor does not launch Chrome or make additional network requests. Direct Lighthouse usage without calling it still does not inject top-level seoGeo metadata automatically. Previously serialized reports must be regenerated from the enriched LHR. The CLI-specific visual appendices and additional collection remain separate. Existing schema 3.2.0 is unchanged.
