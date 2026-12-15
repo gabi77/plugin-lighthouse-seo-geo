@@ -64,19 +64,38 @@ export function httpLinks(headers = []) {
 function records(model, names) {
   return model.entityRecords.filter(r => types(r.value).some(t => names.includes(t)));
 }
+// Preserve the existing display path; expose the owning entity independently.
+function jsonLdEvidence(record) {
+  return {...elementEvidence(record.node), jsonLdEntityPath:record.path,
+    entityTypes:types(record.value), schemaContextSupported:record.schemaContext};
+}
 function schemaCheck(model, names, check, scored = true) {
   const matches = records(model, names);
   if (!matches.length) return noMatch();
   const items = [];
   let unsupported = false;
   for (const record of matches) {
+    const start=items.length;
     if (!record.schemaContext) {
       unsupported = true;
       items.push(finding(record.path, record.value['@type'], "Supported simple Schema.org context",
         "Validate this context with Rich Results Test; aliases and external contexts are not expanded here.", "Unverified", "Coverage limitation"));
-      continue;
+    } else {
+      check(record.value, `${location(record.node)} · ${record.path}`, items);
     }
-    check(record.value, `${location(record.node)} · ${record.path}`, items);
+    for (let i=start;i<items.length;i++) {
+      const row=items[i];
+      // A dereferenced Offer can provide its own source evidence.
+      const evidence = {...jsonLdEvidence(record),...row};
+      const prefix = evidence.jsonLdEntityPath;
+      const label = row.element;
+      // The internal label is constructed by these rules, not user-provided text.
+      const displayPrefix = `${location(record.node)} · ${prefix}`;
+      const sourcePrefix = row.jsonLdEntityPath ? row.jsonLdDisplayPrefix : displayPrefix;
+      const propertyPath = label === prefix ? prefix : sourcePrefix && label.startsWith(sourcePrefix) ? prefix + label.slice(sourcePrefix.length) : null;
+      delete evidence.jsonLdDisplayPrefix;
+      items[i]={...evidence,jsonLdPropertyPath:propertyPath};
+    }
   }
   // Mixed supported/unsupported entities must not be advertised as wholly validated.
   if (!items.length) return noMatch();
@@ -176,10 +195,10 @@ export const detailedSeoRules = [
 
   rule('seo-jsonld-context', "JSON-LD: scope of Schema.org validation", references.schema, m => {
     if (!m.json.length) return noMatch();
-    return output(m.entityRecords.map(r => finding(`${location(r.node)} · ${r.path}`, r.value['@type'],
+    return output(m.entityRecords.map(r => ({...jsonLdEvidence(r),...finding(`${location(r.node)} · ${r.path}`, r.value['@type'],
       "Simple Schema.org context, without remote expansion or aliases", r.schemaContext ?
         "Profile checks can analyze this object; supplement with Rich Results Test." :
-        "Missing or unsupported context: no complete verdict on this object.", r.schemaContext ? "Information" : "Unverified", "Coverage limitation")));
+        "Missing or unsupported context: no complete verdict on this object.", r.schemaContext ? "Information" : "Unverified", "Coverage limitation")})));
   }),
 
   rule('seo-product-required-fields', "Product: basic product snippet properties", references.product, m => schemaCheck(m, ['Product'], (e, path, items) => {
@@ -197,19 +216,21 @@ export const detailedSeoRules = [
         ? m.entityRecords.find(r => r.value['@id'] && m.resolve(r.value['@id']) === m.resolve(raw['@id'])) : null;
       const p = definition ? `${location(definition.node)} · ${definition.path}` :
         Array.isArray(e.offers) ? `${path}.offers[${i}]` : `${path}.offers`;
+      const source = definition ? {...jsonLdEvidence(definition),jsonLdDisplayPrefix:p} : {};
+      const add = (...args) => items.push({...finding(...args),...source});
       if (!isObject(offer) || !types(offer).some(t => ['Offer', 'AggregateOffer'].includes(t))) {
-        items.push(finding(p, raw, "Resolvable Offer or AggregateOffer", "Complete the type or resolve the @id reference.", "Unverified", "Coverage limitation")); return;
+        add(p, raw, "Resolvable Offer or AggregateOffer", "Complete the type or resolve the @id reference.", "Unverified", "Coverage limitation"); return;
       }
       const aggregate = types(offer).includes('AggregateOffer');
       const spec = m.dereference(offer.priceSpecification);
       const price = aggregate ? offer.lowPrice : offer.price ?? spec?.price;
       const valid = (typeof price === 'number' && Number.isFinite(price) || typeof price === 'string' && /^\d+(?:\.\d+)?$/.test(price)) && Number(price) >= 0;
-      items.push(finding(`${p}.${aggregate ? 'lowPrice' : offer.price != null || !spec ? 'price' : 'priceSpecification.price'}`, price,
-        "Non-negative number with a dot decimal separator", "Declare the actual price; 0 is accepted for a free product.", valid ? "Pass" : "Error"));
+      add(`${p}.${aggregate ? 'lowPrice' : offer.price != null || !spec ? 'price' : 'priceSpecification.price'}`, price,
+        "Non-negative number with a dot decimal separator", "Declare the actual price; 0 is accepted for a free product.", valid ? "Pass" : "Error");
       const currency = offer.priceCurrency ?? spec?.priceCurrency;
-      items.push(finding(`${p}.${offer.priceCurrency != null || !spec ? 'priceCurrency' : 'priceSpecification.priceCurrency'}`, currency, "Three-letter currency code (syntax only)",
+      add(`${p}.${offer.priceCurrency != null || !spec ? 'priceCurrency' : 'priceSpecification.priceCurrency'}`, currency, "Three-letter currency code (syntax only)",
         "Use the corresponding ISO 4217 code, for example EUR.", /^[A-Z]{3}$/.test(currency || '') ? "Pass" : aggregate ? "Error" : "Warning",
-        aggregate ? "Google requirement" : "Google recommendation for Product snippets"));
+        aggregate ? "Google requirement" : "Google recommendation for Product snippets");
     });
   }), {weight: 2, limitation: "Product snippets profile. Offer: currency recommended; AggregateOffer: currency required. Simple local @id references. Does not check visible prices or stock."}),
 

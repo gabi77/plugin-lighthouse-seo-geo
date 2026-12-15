@@ -63,19 +63,38 @@ export function httpLinks(headers = []) {
 function records(model, names) {
   return model.entityRecords.filter(r => types(r.value).some(t => names.includes(t)));
 }
+// Preserve the existing display path; expose the owning entity independently.
+function jsonLdEvidence(record) {
+  return {...elementEvidence(record.node), jsonLdEntityPath:record.path,
+    entityTypes:types(record.value), schemaContextSupported:record.schemaContext};
+}
 function schemaCheck(model, names, check, scored = true) {
   const matches = records(model, names);
   if (!matches.length) return noMatch();
   const items = [];
   let unsupported = false;
   for (const record of matches) {
+    const start=items.length;
     if (!record.schemaContext) {
       unsupported = true;
       items.push(finding(record.path, record.value['@type'], 'Contexte Schema.org simple pris en charge',
         'Valider ce contexte avec Rich Results Test ; les alias et contextes externes ne sont pas développés ici.', 'Non vérifié', 'Limite de couverture'));
-      continue;
+    } else {
+      check(record.value, `${location(record.node)} · ${record.path}`, items);
     }
-    check(record.value, `${location(record.node)} · ${record.path}`, items);
+    for (let i=start;i<items.length;i++) {
+      const row=items[i];
+      // A dereferenced Offer can provide its own source evidence.
+      const evidence = {...jsonLdEvidence(record),...row};
+      const prefix = evidence.jsonLdEntityPath;
+      const label = row.element;
+      // The internal label is constructed by these rules, not user-provided text.
+      const displayPrefix = `${location(record.node)} · ${prefix}`;
+      const sourcePrefix = row.jsonLdEntityPath ? row.jsonLdDisplayPrefix : displayPrefix;
+      const propertyPath = label === prefix ? prefix : sourcePrefix && label.startsWith(sourcePrefix) ? prefix + label.slice(sourcePrefix.length) : null;
+      delete evidence.jsonLdDisplayPrefix;
+      items[i]={...evidence,jsonLdPropertyPath:propertyPath};
+    }
   }
   // Mixed supported/unsupported entities must not be advertised as wholly validated.
   if (!items.length) return noMatch();
@@ -175,10 +194,10 @@ export const detailedSeoRules = [
 
   rule('seo-jsonld-context', 'JSON-LD : portée de la validation Schema.org', references.schema, m => {
     if (!m.json.length) return noMatch();
-    return output(m.entityRecords.map(r => finding(`${location(r.node)} · ${r.path}`, r.value['@type'],
+    return output(m.entityRecords.map(r => ({...jsonLdEvidence(r),...finding(`${location(r.node)} · ${r.path}`, r.value['@type'],
       'Contexte Schema.org simple, sans expansion distante ni alias', r.schemaContext ?
         'Les contrôles par profil peuvent analyser cet objet ; compléter avec Rich Results Test.' :
-        'Contexte absent ou non pris en charge : aucun verdict complet sur cet objet.', r.schemaContext ? 'Information' : 'Non vérifié', 'Limite de couverture')));
+        'Contexte absent ou non pris en charge : aucun verdict complet sur cet objet.', r.schemaContext ? 'Information' : 'Non vérifié', 'Limite de couverture')})));
   }),
 
   rule('seo-product-required-fields', 'Product : propriétés de base des extraits produit', references.product, m => schemaCheck(m, ['Product'], (e, path, items) => {
@@ -196,19 +215,21 @@ export const detailedSeoRules = [
         ? m.entityRecords.find(r => r.value['@id'] && m.resolve(r.value['@id']) === m.resolve(raw['@id'])) : null;
       const p = definition ? `${location(definition.node)} · ${definition.path}` :
         Array.isArray(e.offers) ? `${path}.offers[${i}]` : `${path}.offers`;
+      const source = definition ? {...jsonLdEvidence(definition),jsonLdDisplayPrefix:p} : {};
+      const add = (...args) => items.push({...finding(...args),...source});
       if (!isObject(offer) || !types(offer).some(t => ['Offer', 'AggregateOffer'].includes(t))) {
-        items.push(finding(p, raw, 'Offer ou AggregateOffer résoluble', 'Compléter le type ou résoudre la référence @id.', 'Non vérifié', 'Limite de couverture')); return;
+        add(p, raw, 'Offer ou AggregateOffer résoluble', 'Compléter le type ou résoudre la référence @id.', 'Non vérifié', 'Limite de couverture'); return;
       }
       const aggregate = types(offer).includes('AggregateOffer');
       const spec = m.dereference(offer.priceSpecification);
       const price = aggregate ? offer.lowPrice : offer.price ?? spec?.price;
       const valid = (typeof price === 'number' && Number.isFinite(price) || typeof price === 'string' && /^\d+(?:\.\d+)?$/.test(price)) && Number(price) >= 0;
-      items.push(finding(`${p}.${aggregate ? 'lowPrice' : offer.price != null || !spec ? 'price' : 'priceSpecification.price'}`, price,
-        'Nombre positif ou nul, séparateur décimal point', 'Déclarer le prix réel ; 0 est accepté pour un produit gratuit.', valid ? 'Conforme' : 'Erreur'));
+      add(`${p}.${aggregate ? 'lowPrice' : offer.price != null || !spec ? 'price' : 'priceSpecification.price'}`, price,
+        'Nombre positif ou nul, séparateur décimal point', 'Déclarer le prix réel ; 0 est accepté pour un produit gratuit.', valid ? 'Conforme' : 'Erreur');
       const currency = offer.priceCurrency ?? spec?.priceCurrency;
-      items.push(finding(`${p}.${offer.priceCurrency != null || !spec ? 'priceCurrency' : 'priceSpecification.priceCurrency'}`, currency, 'Code de devise sur 3 lettres (syntaxe uniquement)',
+      add(`${p}.${offer.priceCurrency != null || !spec ? 'priceCurrency' : 'priceSpecification.priceCurrency'}`, currency, 'Code de devise sur 3 lettres (syntaxe uniquement)',
         'Utiliser le code ISO 4217 correspondant, par exemple EUR.', /^[A-Z]{3}$/.test(currency || '') ? 'Conforme' : aggregate ? 'Erreur' : 'Avertissement',
-        aggregate ? 'Exigence Google' : 'Recommandation Google pour Product snippets'));
+        aggregate ? 'Exigence Google' : 'Recommandation Google pour Product snippets');
     });
   }), {weight: 2, limitation: 'Profil Product snippets. Offer : devise recommandée ; AggregateOffer : devise exigée. Références @id locales simples. Pas de vérification du prix visible ni des stocks.'}),
 
