@@ -7,12 +7,30 @@ export const text = node => node.nodeName === '#text' ? node.value :
     .map(text).join(' ');
 export const clean = value => String(value ?? '').replace(/\s+/gu, ' ').trim();
 
+// Cache sibling positions for immutable parsed documents, without retaining nodes.
+const siblingPositions = new WeakMap();
+function siblingPosition(node) {
+  const parent = node.parentNode;
+  if (!parent) return 0;
+  if (!siblingPositions.has(parent)) {
+    const positions = new WeakMap();
+    const counts = new Map();
+    for (const child of parent.childNodes || []) {
+      if (!child.tagName) continue;
+      const count = (counts.get(child.tagName) || 0) + 1;
+      counts.set(child.tagName, count);
+      positions.set(child, count);
+    }
+    siblingPositions.set(parent, positions);
+  }
+  return siblingPositions.get(parent).get(node) || 0;
+}
+
 // Shared structural evidence from the parsed initial document.
 export function elementEvidence(node) {
   const parts=[];
   for(let n=node;n?.tagName;n=n.parentNode){
-    const siblings=(n.parentNode?.childNodes || []).filter(s=>s.tagName===n.tagName);
-    const index=siblings.indexOf(n)+1;
+    const index=siblingPosition(n);
     parts.unshift(n.tagName+(index>0?':nth-of-type('+index+')':''));
   }
   return {tagName:node?.tagName ?? null, selector:parts.join(' > ') || null, line:node?.sourceCodeLocation?.startLine??null};
@@ -29,12 +47,17 @@ export function snippetEvidence(node) {
 export function documentModel(html, url) {
   const root = parse(html, {sourceCodeLocationInfo: true});
   const nodes = [];
+  const tags = new Map();
   const walk = node => {
-    if (node.tagName) nodes.push(node);
+    if (node.tagName) {
+      nodes.push(node);
+      if (!tags.has(node.tagName)) tags.set(node.tagName, []);
+      tags.get(node.tagName).push(node);
+    }
     for (const child of node.childNodes || []) walk(child);
   };
   walk(root);
-  const all = tag => nodes.filter(n => n.tagName === tag);
+  const all = tag => (tags.get(tag) || []).slice();
   const base = all('base').find(n => attr(n, 'href') !== undefined);
   const resolve = (value, against = url) => {
     try { return new URL(value, against).href; } catch { return null; }
@@ -52,7 +75,7 @@ export function documentModel(html, url) {
     });
   const entities = [];
   const entityRecords = [];
-  const objects = [];
+  const definitions = new Map();
   const supportedContext = c => typeof c === 'string' && /^https?:\/\/schema\.org\/?$/.test(c) ||
     !!c && typeof c === 'object' && !Array.isArray(c) && Object.keys(c).length === 1 &&
     typeof c['@vocab'] === 'string' && /^https?:\/\/schema\.org\/?$/.test(c['@vocab']);
@@ -61,7 +84,11 @@ export function documentModel(html, url) {
     if (Array.isArray(value)) return value.forEach((v, i) => visit(v, `${path}[${i}]`, node, schemaContext));
     if (Object.hasOwn(value, '@context')) schemaContext = supportedContext(value['@context']);
     const record = {value, path, node, schemaContext};
-    objects.push(record);
+    if (value['@id'] && Object.keys(value).some(k => k !== '@id' && k !== '@context')) {
+      const id = resolve(value['@id'], baseUrl);
+      const existing = definitions.get(id);
+      definitions.set(id, existing === undefined ? record : null);
+    }
     if (value['@type']) { entities.push(value); entityRecords.push(record); }
     for (const [key, child] of Object.entries(value)) if (key !== '@context') visit(child, `${path}.${key}`, node, schemaContext);
   };
@@ -69,9 +96,8 @@ export function documentModel(html, url) {
   const dereference = value => {
     if (!value || typeof value !== 'object' || !value['@id']) return value;
     const id = resolve(value['@id'], baseUrl);
-    const candidates = objects.filter(r => r.value['@id'] && resolve(r.value['@id'], baseUrl) === id &&
-      Object.keys(r.value).some(k => k !== '@id' && k !== '@context'));
-    return candidates.length === 1 ? {...candidates[0].value, ...value} : value;
+    const definition = definitions.get(id);
+    return definition ? {...definition.value, ...value} : value;
   };
   const head = all('head')[0];
   const titles = all('title').filter(node => node.parentNode === head && node.namespaceURI === 'http://www.w3.org/1999/xhtml');
