@@ -208,19 +208,21 @@ export const detailedSeoRules = [
         ? m.entityRecords.find(r => r.value['@id'] && m.resolve(r.value['@id']) === m.resolve(raw['@id'])) : null;
       const p = definition ? `${location(definition.node)} · ${definition.path}` :
         Array.isArray(e.offers) ? `${path}.offers[${i}]` : `${path}.offers`;
+      const source = definition ? jsonLdEvidence(definition) : {};
+      const add = (...args) => items.push({...finding(...args),...source});
       if (!isObject(offer) || !types(offer).some(t => ['Offer', 'AggregateOffer'].includes(t))) {
-        items.push(finding(p, raw, "Resolvable Offer or AggregateOffer", "Complete the type or resolve the @id reference.", "Unverified", "Coverage limitation")); return;
+        add(p, raw, "Resolvable Offer or AggregateOffer", "Complete the type or resolve the @id reference.", "Unverified", "Coverage limitation"); return;
       }
       const aggregate = types(offer).includes('AggregateOffer');
       const spec = m.dereference(offer.priceSpecification);
       const price = aggregate ? offer.lowPrice : offer.price ?? spec?.price;
       const valid = (typeof price === 'number' && Number.isFinite(price) || typeof price === 'string' && /^\d+(?:\.\d+)?$/.test(price)) && Number(price) >= 0;
-      items.push(finding(`${p}.${aggregate ? 'lowPrice' : offer.price != null || !spec ? 'price' : 'priceSpecification.price'}`, price,
-        "Non-negative number with a dot decimal separator", "Declare the actual price; 0 is accepted for a free product.", valid ? "Pass" : "Error"));
+      add(`${p}.${aggregate ? 'lowPrice' : offer.price != null || !spec ? 'price' : 'priceSpecification.price'}`, price,
+        "Non-negative number with a dot decimal separator", "Declare the actual price; 0 is accepted for a free product.", valid ? "Pass" : "Error");
       const currency = offer.priceCurrency ?? spec?.priceCurrency;
-      items.push(finding(`${p}.${offer.priceCurrency != null || !spec ? 'priceCurrency' : 'priceSpecification.priceCurrency'}`, currency, "Three-letter currency code (syntax only)",
+      add(`${p}.${offer.priceCurrency != null || !spec ? 'priceCurrency' : 'priceSpecification.priceCurrency'}`, currency, "Three-letter currency code (syntax only)",
         "Use the corresponding ISO 4217 code, for example EUR.", /^[A-Z]{3}$/.test(currency || '') ? "Pass" : aggregate ? "Error" : "Warning",
-        aggregate ? "Google requirement" : "Google recommendation for Product snippets"));
+        aggregate ? "Google requirement" : "Google recommendation for Product snippets");
     });
   }), {weight: 2, limitation: "Product snippets profile. Offer: currency recommended; AggregateOffer: currency required. Simple local @id references. Does not check visible prices or stock."}),
 
