@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {documentModel} from '../packages/core/document.js';
-import {questionSections,questionMarkup} from '../packages/core/aeo.js';
+import {questionSections,questionMarkup,sharedQuestionSections} from '../packages/core/aeo.js';
 import {makeAeoAudit} from '../packages/core/aeo-audits.js';
 
 const url='https://example.com/';
@@ -71,4 +71,50 @@ test('FAQ reports matching pairs as a count and only details unmatched pairs',as
  assert.equal(result.details.items[0].matchedCount,1);
  assert.equal(result.details.items[1].question,'Où ?');
  assert.equal(result.details.items[1].matchType,'unmatched');
+});
+
+test('shared AEO sections are extracted once per immutable model and isolated from callers',()=>{
+  const m=model(body);
+  const originalAll=m.all;
+  let calls=0;
+  m.all=tag=>{calls++;return originalAll(tag);};
+  const first=sharedQuestionSections(m);
+  const afterFirst=calls;
+  assert.ok(afterFirst>0);
+  first.sections[0].answer='mutated';
+  const second=sharedQuestionSections(m);
+  assert.equal(calls,afterFirst);
+  assert.equal(second.sections[0].answer,'Le prix est de 20 euros.');
+  assert.deepEqual(second,questionSections(m));
+  const other=model('<main><h2>Other?</h2><p>Different.</p></main>');
+  assert.equal(sharedQuestionSections(other).sections[0].question,'Other?');
+});
+
+test('indexed matching preserves normalized ambiguity and explicit section overrides',()=>{
+  const m=model(markup('FAQPage',question('Quel prix ?','20 euros'))+body);
+  const sections=questionSections(m);
+  assert.deepEqual(questionMarkup(m,'FAQPage'),questionMarkup(m,'FAQPage',sections));
+  const override={...sections,sections:[...sections.sections,{...sections.sections[0],question:'QUEL PRIX ?'}]};
+  const result=questionMarkup(m,'FAQPage',override);
+  assert.equal(result.items[0].ambiguous,true);
+  assert.equal(result.items[0].matched,false);
+  assert.equal(questionMarkup(m,'FAQPage').items[0].matched,true);
+});
+
+test('three localized AEO audits share extraction without cross-navigation stale results',async()=>{
+  const html=markup('FAQPage',question('Quel prix ?','20 euros'))+markup('QAPage',question('Où ?','Paris'))+body;
+  const URL={finalDisplayedUrl:url};
+  const ids=['aeo-question-sections','aeo-faq-consistency','aeo-qa-consistency'];
+  for(const locale of ['fr','en-US']){
+    const artifacts={MainDocumentContent:html,URL,settings:{locale}};
+    for(const id of ids){
+      const audit=makeAeoAudit(id);
+      const shared=await audit.audit(artifacts,{settings:{locale}});
+      const fresh=await audit.audit({...artifacts,URL:{...URL}},{settings:{locale}});
+      assert.deepEqual(shared,fresh,id);
+    }
+  }
+  const audit=makeAeoAudit(ids[0]);
+  const changed=await audit.audit({MainDocumentContent:'<main><h2>Other?</h2><p>Different.</p></main>',URL,settings:{locale:'en-US'}},{settings:{locale:'en-US'}});
+  assert.equal(changed.details.items[0].question,'Other?');
 });
