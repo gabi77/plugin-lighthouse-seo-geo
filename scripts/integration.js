@@ -6,6 +6,10 @@ import {auditUrl} from './audit.js';
 import {pluginVersion, schemaVersion} from './report-metadata.js';
 import {defaultConfig} from 'lighthouse';
 import {coverageRegistry,categoryOwners} from '../packages/core/coverage-registry.js';
+import basicConfig from '../config/basic.js';
+import advancedConfig from '../config/advanced.js';
+// Lighthouse 13.8 ReportScoring excludes these modes from the category average.
+const effectiveWeight=(audit,weight)=>['notApplicable','informative','manual'].includes(audit.scoreDisplayMode)?0:weight;
 
 const good = (await readFile(new URL('../test/fixtures/good.html', import.meta.url),'utf8')).replace('</main>', '<span data-nosnippet>Snippet evidence fixture</span></main>');
 const bad = await readFile(new URL('../test/fixtures/bad.html', import.meta.url));
@@ -88,11 +92,13 @@ try {
       const owners=Object.entries(lhr.categories).filter(([,cat])=>cat.auditRefs.some(ref=>ref.id===id));
       assert.equal(owners.length,1,id);
       assert.equal(owners[0][0],categoryOwners[policy.owner],id);
-      assert.equal(owners[0][1].auditRefs.find(ref=>ref.id===id).weight,policy.weight,id);
+      const configured=(basicMode?basicConfig:advancedConfig).categories[categoryOwners[policy.owner]].auditRefs.find(ref=>ref.id===id);
+      assert.equal(configured.weight,policy.weight,id);
+      assert.equal(owners[0][1].auditRefs.find(ref=>ref.id===id).weight,effectiveWeight(lhr.audits[id],policy.weight),id);
     }
     for(const [id,category] of Object.entries(defaultConfig.categories)){
       if(!lhr.categories[id])continue;
-      const nativeRefs=category.auditRefs.map(({id,weight})=>[id,weight]);
+      const nativeRefs=category.auditRefs.map(({id,weight})=>[id,effectiveWeight(lhr.audits[id],weight)]);
       const actualRefs=lhr.categories[id].auditRefs.filter(ref=>!Object.hasOwn(coverageRegistry,ref.id)).map(({id,weight})=>[id,weight]);
       assert.deepEqual(actualRefs,nativeRefs,id);
     }
