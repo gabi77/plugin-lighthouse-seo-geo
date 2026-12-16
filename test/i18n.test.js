@@ -49,3 +49,24 @@ test('generated English rules translate the entity fallback label',()=>{
   const dictionary=JSON.parse(readFileSync(new URL('../packages/core/i18n/en.json',import.meta.url),'utf8'));
   assert.equal(dictionary['Entité'],'Entity');
 });
+
+test('collector reason translation ignores inherited dictionary properties and preserves evidence',async()=>{
+  const {bilingualAudit}=await import('../packages/core/i18n.js');
+  const implementation={meta:{id:'test-localization',title:'Test',description:'Test',requiredArtifacts:[]},audit:artifacts=>artifacts.SeoGeoPage};
+  const Wrapped=bilingualAudit(implementation,implementation);
+  for(const reason of ['constructor','toString','__proto__','Unknown reason']){
+    const page={robots:{reason},rendered:{text:'Été — texte original'}};
+    const result=await Wrapped.audit({SeoGeoPage:page,settings:{locale:'en-US'}},{});
+    assert.equal(result.robots.reason,reason);
+    assert.deepEqual(result.rendered,page.rendered);
+    assert.equal(page.robots.reason,reason);
+  }
+});
+test('translation dictionary contains only nonempty strings',()=>{
+  const dictionary=JSON.parse(readFileSync(new URL('../packages/core/i18n/en.json',import.meta.url),'utf8'));
+  for(const [key,value] of Object.entries(dictionary)){
+    assert.ok(key.trim(), 'empty source');
+    assert.equal(typeof value,'string',key);
+    assert.ok(value.trim(),key);
+  }
+});
