@@ -79,3 +79,7 @@ The initial parsed document indexes tag names and unique JSON-LD definitions dur
 ## AEO extraction reuse
 
 The three AEO audits share question section extraction through a WeakMap keyed by the immutable document model. The cache returns independent copies so callers cannot mutate shared evidence. The model cache already invalidates on changed HTML or final URL. FAQPage and QAPage comparisons index normalized question text while preserving ambiguous matches and explicit section overrides. The existing collection limits and report fields are unchanged. This reduces repeated extraction work; end-to-end time and memory gains still require measurement.
+
+## Single HTML rendering
+
+The CLI requests only JSON output from Lighthouse 13.8.0 and generates HTML once after attaching the public enrichment metadata. The return value of auditUrl still exposes report as [HTML, JSON]; both strings match the written files, including custom HTML panels. Lighthouse still serializes its initial JSON output, which is replaced with the enriched JSON: this change does not claim to eliminate that serialization. No private Lighthouse API is used. Integration tests assert returned reports equal the disk exports and the JSON equals the serialized enriched LHR in both modes and locales. Wall-clock and peak RSS improvements require comparative measurements.
