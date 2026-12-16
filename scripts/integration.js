@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import {auditUrl} from './audit.js';
 import {pluginVersion, schemaVersion} from './report-metadata.js';
 import {defaultConfig} from 'lighthouse';
+import {coverageRegistry,categoryOwners} from '../packages/core/coverage-registry.js';
 
-const good = await readFile(new URL('../test/fixtures/good.html', import.meta.url));
+const good = (await readFile(new URL('../test/fixtures/good.html', import.meta.url),'utf8')).replace('</main>', '<span data-nosnippet>Snippet evidence fixture</span></main>');
 const bad = await readFile(new URL('../test/fixtures/bad.html', import.meta.url));
 const scrollFixture = await readFile(new URL('../test/fixtures/early-scroll.html',import.meta.url));
 const timelineFixtures = new Map();
@@ -80,6 +81,30 @@ try {
     assert.equal(lhr.categories['lighthouse-plugin-geo-audit'].score, 1);
     const custom = Object.values(lhr.audits).filter(a => /^(seo-|geo-|aeo-|perf-)/.test(a.id));
     assert.equal(custom.length, basicMode ? 35 : 40);
+    const expectedIds=Object.entries(coverageRegistry).filter(([,policy])=>!basicMode||policy.mode==='basic').map(([id])=>id).sort();
+    assert.deepEqual(custom.map(a=>a.id).sort(),expectedIds);
+    for(const id of expectedIds){
+      const policy=coverageRegistry[id];
+      const owners=Object.entries(lhr.categories).filter(([,cat])=>cat.auditRefs.some(ref=>ref.id===id));
+      assert.equal(owners.length,1,id);
+      assert.equal(owners[0][0],categoryOwners[policy.owner],id);
+      assert.equal(owners[0][1].auditRefs.find(ref=>ref.id===id).weight,policy.weight,id);
+    }
+    for(const [id,category] of Object.entries(defaultConfig.categories)){
+      if(!lhr.categories[id])continue;
+      const nativeRefs=category.auditRefs.map(({id,weight})=>[id,weight]);
+      const actualRefs=lhr.categories[id].auditRefs.filter(ref=>!Object.hasOwn(coverageRegistry,ref.id)).map(({id,weight})=>[id,weight]);
+      assert.deepEqual(actualRefs,nativeRefs,id);
+    }
+    if(page==='good'){
+      const source=lhr.audits['geo-snippet-controls'].details.items.find(row=>row.directive==='data-nosnippet');
+      const reference=lhr.audits['geo-bing-grounding-controls'].details.items.find(row=>row.relatedAuditId==='geo-snippet-controls');
+      assert.equal(source.textExcerpt,'Snippet evidence fixture');
+      assert.equal(reference.elementCount,1);
+      assert.deepEqual(reference.evidenceReference,{auditId:'geo-snippet-controls',available:true,evidenceAvailable:true});
+      assert.match(reference.correction,/geo-snippet-controls/);
+      assert.equal(reference.textExcerpt,undefined);
+    }
     assert.ok(lhr.categories['agentic-browsing']);
     assert.ok(lhr.categories.accessibility);
     for (const id of ['webmcp-registered-tools', 'webmcp-form-coverage', 'webmcp-schema-validity', 'llms-txt', 'ard-schema']) assert.ok(lhr.audits[id], id);
