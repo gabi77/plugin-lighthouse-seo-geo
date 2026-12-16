@@ -95,3 +95,7 @@ Rows with an explicit relatedAuditId now expose evidenceReference with auditId, 
 ## Observed document benchmark (PR 56)
 
 GitHub Actions run 49744711255, reference 216a0caa7454a0ca6a98aaaed89d01ce424a6167, candidate 7feedc8ad06a7db3cc561673cf025c7a8147d1e3. Median milliseconds (reference/candidate): 100 blocks 25.28/10.00; 1000 blocks 755.23/79.13; 5000 blocks 16898.89/186.36. All three lookup output digests matched. Node peak RSS KiB reference/candidate: 63844/62328, 95252/77856, 117580/116384. Synthetic document processing only, not full audit latency or Chrome memory.
+
+## Full browser comparative validation
+
+Benchmark-related pull requests now run the full Chrome comparison in addition to the document microbenchmark. The six fixture/mode combinations alternate candidate/reference order to reduce systematic first-run bias. Both revisions must finish without audit execution or runtime errors, use the same Lighthouse version and expose the same custom audit count. Candidate-specific functional assertions remain. Manual dispatch retains the option to skip Chrome. Results are one cold Node process per revision and scenario, not statistically robust estimates of small differences. Peak RSS excludes Chrome. Native performance measurements are not asserted equal because browser timing varies. No timing threshold is imposed on shared runners.

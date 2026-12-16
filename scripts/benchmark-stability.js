@@ -49,9 +49,14 @@ if(args[0]==='--worker'){
   try{
     const origin='http://127.0.0.1:'+server.address().port;
     for(const route of routes.keys())for(const mode of ['basic','advanced']){
-      const candidate=await run(root,origin+route,mode,'candidate-'+route.slice(1)+'-'+mode);
-      const baseline=reference?await run(reference,origin+route,mode,'reference-'+route.slice(1)+'-'+mode):null;
-      result.rows.push({fixture:route.slice(1),mode,candidate,baseline,
+      // Alternate execution order to reduce systematic first-run bias.
+      const candidateRun=()=>run(root,origin+route,mode,'candidate-'+route.slice(1)+'-'+mode);
+      const baselineRun=()=>reference?run(reference,origin+route,mode,'reference-'+route.slice(1)+'-'+mode):null;
+      const baselineFirst=!!reference && result.rows.length%2===1;
+      let candidate,baseline;
+      if(baselineFirst){baseline=await baselineRun();candidate=await candidateRun();}
+      else{candidate=await candidateRun();baseline=await baselineRun();}
+      result.rows.push({fixture:route.slice(1),mode,candidate,baseline,baselineFirst,
         elapsedDeltaMs:candidate.status==='completed'&&baseline?.status==='completed'?candidate.elapsedMs-baseline.elapsedMs:null,
         nodeRssDeltaKiB:candidate.status==='completed'&&baseline?.status==='completed'?candidate.nodeMaxRssKiB-baseline.nodeMaxRssKiB:null});
       console.log(JSON.stringify(result.rows.at(-1)));
@@ -67,6 +72,13 @@ if(args[0]==='--worker'){
     // Real-world access variability is evidence, not a deterministic CI assertion.
     for(const row of result.rows){
       assert.equal(row.candidate.status,'completed',JSON.stringify(row));
+      if(reference){
+        assert.equal(row.baseline.status,'completed',JSON.stringify(row));
+        assert.deepEqual(row.baseline.errors,[],JSON.stringify(row));
+        assert.equal(row.baseline.runtimeError,null,JSON.stringify(row));
+        assert.equal(row.candidate.customAudits,row.baseline.customAudits);
+        assert.equal(row.candidate.lighthouseVersion,row.baseline.lighthouseVersion);
+      }
       assert.deepEqual(row.candidate.errors,[],JSON.stringify(row));
       assert.equal(row.candidate.runtimeError,null,JSON.stringify(row));
       assert.equal(row.candidate.customAudits,row.mode==='basic'?35:40);
