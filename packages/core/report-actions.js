@@ -34,6 +34,19 @@ export function enrichReportActions(lhr) {
       const evidenceAvailable = available && (target.details?.items || []).some(item =>
         item.directive === row.directive && typeof row.directive === 'string' && !item.relatedAuditId);
       row.evidenceReference = {auditId:row.relatedAuditId, available, evidenceAvailable};
+      // Native Lighthouse tables display observation/correction, not arbitrary
+      // structured fields. Keep the reference useful without copying evidence.
+      if (audit.id === 'geo-bing-grounding-controls' && row.relatedAuditId === 'geo-snippet-controls' &&
+          row.directive === 'data-nosnippet' && Number.isSafeInteger(row.elementCount) && row.elementCount >= 0) {
+        const fr = String(lhr.configSettings?.locale || 'fr').startsWith('fr');
+        row.observation = fr ? `data-nosnippet — éléments détectés : ${row.elementCount}` :
+          `data-nosnippet — elements detected: ${row.elementCount}`;
+        row.correction = evidenceAvailable ?
+          (fr ? 'Consulter les preuves dans geo-snippet-controls ; les extraits ne sont pas répétés ici.' :
+            'See evidence in geo-snippet-controls; excerpts are not repeated here.') :
+          (fr ? 'Preuves détaillées non disponibles dans ce rapport ; ne pas conclure à leur absence sur la page.' :
+            'Detailed evidence unavailable in this report; do not infer absence on the page.');
+      }
     }
   }
   return lhr;

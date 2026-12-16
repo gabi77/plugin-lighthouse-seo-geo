@@ -137,3 +137,7 @@ Sitemap scheduling uses fragment-free HTTP request keys, preserving query string
 ## Bilingual dictionary hardening
 
 The English dictionary is checked for nonempty source and target strings. Collector-owned reason translation uses own dictionary properties only; unknown reasons are preserved and page evidence is not translated. ICU regression coverage includes larger plural counts in both languages. These checks complement the strict generated-source translation gate; they do not establish that every runtime message or translation is linguistically correct. No scoring or schema changes.
+
+## Evidence reference presentation
+
+The Bing data-nosnippet reference row now exposes its element count and localized source guidance in the existing observation and correction table columns during LHR enrichment. Detailed excerpts remain owned by geo-snippet-controls. Missing source evidence is explicitly described as unavailable, not absent from the page. This preserves the JSON/HTML contract, audit membership, scores and structured reference fields. It is an explicit single-concept presentation improvement, not a heuristic filter of native audit results.

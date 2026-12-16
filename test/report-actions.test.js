@@ -53,3 +53,22 @@ test('explicit evidence references distinguish missing, truncated and available 
   enrichReportActions(lhr);
   assert.deepEqual(lhr,snapshot);
 });
+
+test('Bing reference rows display count and localized source guidance without copying excerpts',()=>{
+  for(const locale of ['fr','en-US']){
+    const row={priorityCode:'info',relatedAuditId:'geo-snippet-controls',directive:'data-nosnippet',elementCount:2};
+    const source={id:'geo-snippet-controls',score:null,scoreDisplayMode:'informative',details:{items:[{directive:'data-nosnippet',textExcerpt:'Private example',priorityCode:'info'}]}};
+    const consumer={id:'geo-bing-grounding-controls',score:null,scoreDisplayMode:'informative',details:{items:[row]}};
+    const lhr={configSettings:{locale},audits:{[consumer.id]:consumer,[source.id]:source}};
+    enrichReportActions(lhr);
+    assert.equal(row.observation,locale==='fr'?'data-nosnippet — éléments détectés : 2':'data-nosnippet — elements detected: 2');
+    assert.match(row.correction,/geo-snippet-controls/);
+    assert.ok(!JSON.stringify(row).includes('Private example'));
+    assert.equal(source.details.items[0].textExcerpt,'Private example');
+    delete lhr.audits[source.id];
+    enrichReportActions(lhr);
+    assert.match(row.correction,locale==='fr'?/non disponibles/:/unavailable/);
+    assert.equal(row.evidenceReference.available,false);
+    assert.equal(row.actionLevel,'info');
+  }
+});
