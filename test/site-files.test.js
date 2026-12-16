@@ -358,3 +358,26 @@ test('native llms artifact accepts mislabeled Markdown but rejects observed HTML
   assert.equal(nativeLlmsFile(page,undefined).state,'unknown');
   assert.equal(nativeLlmsFile(page,{errorMessage:'Timed out'}).state,'unknown');
 });
+
+test('sitemap scheduling deduplicates fragments without merging query variants',async()=>{
+  const urls=[];
+  const robots={state:'ok',body:['Sitemap: https://example.com/sitemap.xml#a','Sitemap: https://example.com/sitemap.xml#b','Sitemap: https://example.com/sitemap.xml?v=2'].join('\n')};
+  const result=await collectSiteFiles(page,robots,async url=>{
+    urls.push(url);
+    return url.includes('/sitemap.xml')?new Response(xml(entry(page))):new Response('',{status:404});
+  },{includeLlms:false});
+  assert.equal(urls.filter(u=>u==='https://example.com/sitemap.xml').length,1);
+  assert.equal(urls.filter(u=>u==='https://example.com/sitemap.xml?v=2').length,1);
+  assert.equal(result.robots.declarationCount,3);
+  assert.equal(result.robots.declarations[0].url,'https://example.com/sitemap.xml#a');
+  assert.equal(result.requests,3);
+});
+test('redirect cycles stop before issuing repeated requests',async()=>{
+  const urls=[];
+  const result=await fetchSiteFile(page,'https://example.com',async url=>{
+    urls.push(url);
+    return new Response(null,{status:302,headers:{location:url===page?'/other':'/page#loop'}});
+  });
+  assert.equal(result.reason,'REDIRECT_LIMIT');
+  assert.deepEqual(urls,[page,'https://example.com/other']);
+});
