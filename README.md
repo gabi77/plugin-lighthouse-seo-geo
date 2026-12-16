@@ -14,7 +14,7 @@
 
 Le plugin complète Lighthouse par des diagnostics de référencement technique, d’accès des moteurs et assistants IA (GEO), et de mesure du Largest Contentful Paint (LCP). Il permet par exemple de suivre une URL déclarée dans un sitemap jusqu’à sa destination finale et de retrouver l’en-tête HTTP qui y impose un `noindex`.
 
-**Migration 2.0.0 (en préparation)** : [guide pour les intégrateurs et CWV](docs/migration-2.0.md).
+**Migration 2.0.0 (en préparation)** : [guide pour les intégrateurs](docs/migration-2.0.md).
 
 ## Installer et lancer le premier audit
 
