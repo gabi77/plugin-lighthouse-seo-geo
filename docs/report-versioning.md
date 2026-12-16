@@ -111,3 +111,11 @@ GitHub Actions run 49748248586: all twelve audits completed with no execution er
 ## Optional phase timing
 
 Call auditUrl(url, {measurePhases:true}) to obtain result.phaseTiming (schemaVersion 1, totalMs, ordered phases with name and elapsedMs). Timing is disabled by default and is returned separately from the LHR and Findings files. Measurements use a monotonic wall clock, including Chrome launch/shutdown and report writes. The lighthouse phase includes native audits, plugin audits and integrated collection; this instrumentation does not isolate individual SEO/GEO/AEO audits or CPU time. The browser benchmark records phaseTiming where supported; older reference checkouts return null. Some HTML panel generation is included in adjacent export phases. No scoring or report schema changes.
+
+## Lighthouse internal timings
+
+The comparative benchmark now preserves valid entries from the native LHR timing.entries array for both revisions and labels recognized lh:audit:<id> entries with their registered SEO, GEO, AEO or performance owner. Missing timing entries are explicitly unavailable. Entries can be nested or overlap: durations must not be summed as an exclusive wall-clock breakdown. Classification depends on actual timing labels produced by the installed Lighthouse version; unmatched entries remain available in the raw list. No report schema, audit score or collection timeout changes.
+
+## Phase observations (PR 60)
+
+GitHub Actions run 49757219783, candidate phase measurements: generic Basic Chrome launch 5064 ms, Lighthouse 18563 ms; all other Chrome launches 529–531 ms. Lighthouse Basic 18563–19016 ms, Advanced 33943–34674 ms. Report generation 3–4 ms on these fixtures. The slow first launch plausibly explains much of the generic Basic difference, but reference phase timing is unavailable and single samples do not establish causality. Prioritize investigation of Lighthouse integrated collection and repeat measurements before changing collection budgets or audit behavior.
