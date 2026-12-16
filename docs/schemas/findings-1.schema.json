@@ -236,6 +236,25 @@
         },
         "schemaContextSupported": {
           "type": "boolean"
+        },
+        "evidenceReference": {
+          "type": "object",
+          "required": [
+            "auditId",
+            "available",
+            "evidenceAvailable"
+          ],
+          "properties": {
+            "auditId": {
+              "type": "string"
+            },
+            "available": {
+              "type": "boolean"
+            },
+            "evidenceAvailable": {
+              "type": "boolean"
+            }
+          }
         }
       }
     },
