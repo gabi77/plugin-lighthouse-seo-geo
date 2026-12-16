@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased — target 2.0.0
+
+- Explicit LHR metadata, public enrichment API, synchronized CLI HTML/JSON, versioned LHR and Findings schemas.
+- Stable action and coverage fields; structured AEO, JSON-LD, indexability and snippet evidence; FAQ summary cardinality change and cross-audit references.
+- Null AEO category score; no active audit ID or weight changes relative to v1.0.0; six previously retired IDs are now exposed in migration metadata only.
+- Pin reviewed Lighthouse 13.8.0 peer compatibility; preserve native score ownership and isolated LCP observation.
+- Index document lookups, share AEO extraction, render HTML once, bound excerpts, reuse DOM snapshots and avoid redundant network requests.
+- Comparative benchmarks and optional phase timing. Core gains are measured on synthetic documents; full browser speedup is not established.
+- Migration guides: [FR](docs/migration-2.0.md) / [EN](docs/migration-2.0.en.md). Release validation remains pending.
+
 ## 1.0.0 — 2026-12-10
 
 - Target reviewed Lighthouse 13.8.0 with a regenerated npm lockfile and preserved native audit weights.
