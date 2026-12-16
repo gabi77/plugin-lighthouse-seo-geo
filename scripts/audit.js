@@ -1,3 +1,4 @@
+import {createPhaseTiming} from './phase-timing.js';
 import {attachReportMetadata} from './report-metadata.js';
 import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -21,7 +22,8 @@ import {correlatePageDates,contentResourceEvidence} from '../packages/core/page-
 import {inspectAgentProfiles} from '../packages/core/agent-profile-probes.js';
 import {embedAdvancedEvidence} from './advanced-evidence-report.js';
 
-export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr', crawlPages = 0, crawlDepth = 1, profile, baseline, agentProbes = false} = {}) {
+export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr', crawlPages = 0, crawlDepth = 1, profile, baseline, agentProbes = false, measurePhases = false} = {}) {
+  const timing = createPhaseTiming(measurePhases);
   if (!['fr', 'en'].includes(language)) throw new Error('Unsupported language: use fr or en.');
   if (basicMode && agentProbes) throw new Error('--agent-probes requires Advanced mode');
   const target = new URL(url);
@@ -30,14 +32,20 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
   }
   const rules = profile ? validateProfile(JSON.parse(await readFile(profile,'utf8'))) : [];
   const previous = baseline ? JSON.parse(await readFile(baseline,'utf8')) : null;
+  timing.mark('setup');
   const chrome = await launch({chromeFlags: ['--headless=new', ...chromeFlags]});
+  timing.mark('chromeLaunch');
+  let result;
   try {
-    const result = await lighthouse(target.href, {port: chrome.port, locale: language === 'fr' ? 'fr' : 'en-US', output: 'json', logLevel: 'error'}, basicMode ? basic : advanced);
+    result = await lighthouse(target.href, {port: chrome.port, locale: language === 'fr' ? 'fr' : 'en-US', output: 'json', logLevel: 'error'}, basicMode ? basic : advanced);
     if (!result || (result.lhr.runtimeError && (basicMode || result.lhr.runtimeError.code !== 'NO_LCP'))) throw new Error(result?.lhr.runtimeError?.message || (language === 'fr' ? 'Rapport absent' : 'Missing report'));
+    timing.mark('lighthouse');
     attachReportMetadata(result.lhr, basicMode ? 'basic' : 'advanced');
+    timing.mark('lhrEnrichment');
     // Request JSON only from Lighthouse; avoid rendering HTML before enrichment.
     // Preserve the public [HTML, JSON] return shape and serialize the enriched LHR.
     result.report = [generateReport(result.lhr, 'html'), JSON.stringify(result.lhr, null, 2)];
+    timing.mark('reportGeneration');
     const directory = resolve(output);
     await mkdir(directory, {recursive: true});
     const timeline = result.lhr.audits['geo-field-timeline'];
@@ -49,14 +57,17 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     } else {
       await rm(svgPath, {force: true});
     }
+    timing.mark('timelineExport');
     const findings = findingsReport(result.lhr, result.artifacts || {});
     findings.mode=basicMode?'basic':'advanced';
     findings.robotsEvidenceSource=basicMode?'lighthouse-native':'public-plugin-collection';
     result.report[0] = embedWebMcpObservation(result.report[0], findings.webMcpObservation, language);
+    timing.mark('findingsAndWebMcp');
     if (!basicMode) {
       const collection=result.artifacts?.SeoGeoPage;
       const pageUrl=result.lhr.finalDisplayedUrl;
       findings.feedInspection = await inspectDeclaredFeeds(findings.feedDiscovery, pageUrl);
+      timing.mark('feedInspection');
       try {
         findings.advancedEvidence=analyzeAdvancedEvidence(result.artifacts?.MainDocumentContent,pageUrl,collection?.rendered);
       } catch {
@@ -64,12 +75,17 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
       }
       findings.advancedEvidence.pageDates=correlatePageDates(pageUrl,findings.advancedEvidence,findings.feedInspection,collection?.files);
       findings.advancedEvidence.resources=contentResourceEvidence(result.lhr,findings.advancedEvidence);
-      if(agentProbes)findings.advancedEvidence.agentProfiles=await inspectAgentProfiles(pageUrl,collection?.robots);
+      timing.mark('advancedEvidence');
+      if(agentProbes){
+        findings.advancedEvidence.agentProfiles=await inspectAgentProfiles(pageUrl,collection?.robots);
+        timing.mark('agentProbes');
+      }
       result.report[0]=embedAdvancedEvidence(result.report[0],findings.advancedEvidence,language);
     }
     result.report[0] = embedFeedReport(result.report[0], findings.feedDiscovery, findings.feedInspection, language);
     await writeFile(resolve(directory, 'audit.report.html'), result.report[0]);
     await writeFile(resolve(directory, 'audit.report.json'), result.report[1]);
+    timing.mark('reportExport');
     let siteAudit;
     if (crawlPages > 0 || profile || baseline) {
       const collection = result.artifacts?.SeoGeoPage;
@@ -83,11 +99,16 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
       await writeFile(resolve(directory, 'audit.site.html'), siteSummary(siteAudit, language));
       await writeFile(resolve(directory, 'audit.site.json'), JSON.stringify(siteAudit, null, 2));
     }
+    if(siteAudit)timing.mark('siteAudit');
     await writeFile(resolve(directory, 'audit.findings.json'), JSON.stringify(findings, null, 2));
-    return siteAudit ? {...result, siteAudit} : result;
+    timing.mark('findingsExport');
+    if(siteAudit)result={...result,siteAudit};
   } finally {
     await chrome.kill();
+    timing.mark('chromeShutdown');
   }
+  if(measurePhases)result.phaseTiming=timing.snapshot();
+  return result;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
