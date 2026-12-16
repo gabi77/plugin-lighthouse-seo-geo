@@ -7,9 +7,9 @@ import {geoRules as en} from '../packages/core/en/rules.js';
 for (const [locale,rules] of [['fr',fr],['en',en]]) {
   test('ICU counts in '+locale,()=>{
     const run=(id,html)=>rules.find(r=>r.id===id).run(documentModel(html,'https://example.com/'),{}).items;
-    for(const count of [1,2]){
+    for(const count of [1,2,100]){
       const media=run('geo-multimodal-readiness','<img src="/a.png">'.repeat(count)+'<video src="/a.mp4"></video>'.repeat(count));
-      assert.match(media[0].observation,count===1?/^1 image —/:/^2 images —/);
+      assert.ok(media[0].observation.startsWith(count+' image'+(count===1?'':'s')+' —'));
       const video=locale==='fr'?'vidéo':'video';
       assert.ok(media[1].observation.startsWith(count+' '+video+(count===1?'':'s')+' —'));
       const main=run('geo-main-content-readiness','<main><h1>Title</h1></main>'.repeat(count));
