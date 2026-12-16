@@ -32,12 +32,12 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
   const previous = baseline ? JSON.parse(await readFile(baseline,'utf8')) : null;
   const chrome = await launch({chromeFlags: ['--headless=new', ...chromeFlags]});
   try {
-    const result = await lighthouse(target.href, {port: chrome.port, locale: language === 'fr' ? 'fr' : 'en-US', output: ['html', 'json'], logLevel: 'error'}, basicMode ? basic : advanced);
+    const result = await lighthouse(target.href, {port: chrome.port, locale: language === 'fr' ? 'fr' : 'en-US', output: 'json', logLevel: 'error'}, basicMode ? basic : advanced);
     if (!result || (result.lhr.runtimeError && (basicMode || result.lhr.runtimeError.code !== 'NO_LCP'))) throw new Error(result?.lhr.runtimeError?.message || (language === 'fr' ? 'Rapport absent' : 'Missing report'));
     attachReportMetadata(result.lhr, basicMode ? 'basic' : 'advanced');
-    // Lighthouse serializes before returning; keep JSON output synchronized with the enriched LHR.
-    result.report[1] = JSON.stringify(result.lhr, null, 2);
-    result.report[0] = generateReport(result.lhr, 'html');
+    // Request JSON only from Lighthouse; avoid rendering HTML before enrichment.
+    // Preserve the public [HTML, JSON] return shape and serialize the enriched LHR.
+    result.report = [generateReport(result.lhr, 'html'), JSON.stringify(result.lhr, null, 2)];
     const directory = resolve(output);
     await mkdir(directory, {recursive: true});
     const timeline = result.lhr.audits['geo-field-timeline'];
