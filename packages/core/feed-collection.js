@@ -29,7 +29,10 @@ export async function inspectDeclaredFeeds(discovery,pageUrl,{fetcher=fetch,limi
   let selected=0;
   async function retrieve(url){
     let current=url;
+    const visited=new Set();
     for(let hop=0;hop<=limits.redirects;hop++){
+      if(visited.has(current.href))return {status:'unverified',reason:'redirect-limit'};
+      visited.add(current.href);
       if(budget.aborted)return {status:'unverified',reason:'time-budget'};
       if(report.requests>=limits.requests)return {status:'unverified',reason:'request-limit'};
       const signal=AbortSignal.any([budget,AbortSignal.timeout(limits.requestMs)]);

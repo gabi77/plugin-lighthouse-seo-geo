@@ -75,3 +75,15 @@ test('HTML report escapes untrusted evidence, is bilingual and distinguishes Bas
   assert.ok(en.includes('GEO — RSS and Atom feeds'));assert.ok(en.includes('Native report'));
   assert.equal(embedFeedReport(fr,discovery,undefined,'fr'),fr);
 });
+
+test('feed redirect cycles stop without issuing a duplicate HTTP request',async()=>{
+ const calls=[];
+ const r=await inspectDeclaredFeeds(declared(feed('https://example.com/a')),page,{now,fetcher:async url=>{
+   calls.push(url);
+   return new Response(null,{status:302,headers:{location:url.endsWith('/a')?'/b':'/a#fragment'}});
+ }});
+ assert.deepEqual(calls,['https://example.com/a','https://example.com/b']);
+ assert.equal(r.requests,2);
+ assert.equal(r.results[0].reason,'redirect-limit');
+ assert.equal(r.status,'partial');
+});

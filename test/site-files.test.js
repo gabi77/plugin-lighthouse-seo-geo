@@ -358,3 +358,43 @@ test('native llms artifact accepts mislabeled Markdown but rejects observed HTML
   assert.equal(nativeLlmsFile(page,undefined).state,'unknown');
   assert.equal(nativeLlmsFile(page,{errorMessage:'Timed out'}).state,'unknown');
 });
+
+test('robots sitemap scheduling deduplicates declarations with comments without merging query variants',async()=>{
+  const urls=[];
+  const robots={state:'ok',body:['Sitemap: https://example.com/sitemap.xml#a','Sitemap: https://example.com/sitemap.xml#b','Sitemap: https://example.com/sitemap.xml?v=2'].join('\n')};
+  const result=await collectSiteFiles(page,robots,async url=>{
+    urls.push(url);
+    return url.includes('/sitemap.xml')?new Response(xml(entry(page))):new Response('',{status:404});
+  },{includeLlms:false});
+  assert.equal(urls.filter(u=>u==='https://example.com/sitemap.xml').length,1);
+  assert.equal(urls.filter(u=>u==='https://example.com/sitemap.xml?v=2').length,1);
+  assert.equal(result.robots.declarationCount,3);
+  assert.equal(result.robots.declarations[0].url,'https://example.com/sitemap.xml'); // # begins a robots.txt comment
+  assert.equal(result.requests,3);
+});
+test('redirect cycles stop before issuing repeated requests',async()=>{
+  const urls=[];
+  const result=await fetchSiteFile(page,'https://example.com',async url=>{
+    urls.push(url);
+    return new Response(null,{status:302,headers:{location:url===page?'/other':'/page#loop'}});
+  });
+  assert.equal(result.reason,'REDIRECT_LIMIT');
+  assert.deepEqual(urls,[page,'https://example.com/other']);
+});
+
+test('sitemap index children with fragments share one HTTP request but preserve fragment diagnostics',async()=>{
+  const urls=[];
+  const child='https://example.com/child.xml';
+  const index='<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[child+'#a',child+'#b',child+'?v=2'].map(url=>'<sitemap><loc>'+url+'</loc></sitemap>').join('')+'</sitemapindex>';
+  const result=await collectSiteFiles(page,{state:'absent'},async url=>{
+    urls.push(url);
+    if(url.endsWith('/sitemap.xml'))return new Response(index);
+    if(url.startsWith(child))return new Response(xml(entry(page)));
+    return new Response('',{status:404});
+  },{includeLlms:false});
+  assert.equal(urls.filter(u=>u===child).length,1);
+  assert.equal(urls.filter(u=>u===child+'?v=2').length,1);
+  assert.equal(urls.some(u=>u.includes('#')),false);
+  assert.equal(result.sitemaps.find(s=>s.url.endsWith('/sitemap.xml')).inspection.issueCounts.LOC_HAS_FRAGMENT,2);
+  assert.equal(result.requests,4);
+});

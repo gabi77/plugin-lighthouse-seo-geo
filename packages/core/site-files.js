@@ -41,6 +41,9 @@ const absoluteHttp = value => {
   try { const u = new URL(value); return /^https?:$/.test(u.protocol) && !u.username && !u.password ? u.href : null; }
   catch { return null; }
 };
+// HTTP requests do not transmit fragments. Keep declaration URLs unchanged
+// in reports; use a fragment-free key only for request scheduling.
+const requestKey = value => { const url=new URL(value); url.hash=''; return url.href; };
 const looksLikeHtml = (text, contentType) => /text\/html/i.test(contentType || '') || /^\s*<(?:!doctype\s+html|html)\b/i.test(text);
 
 // Suit au plus `redirects` redirections, sur la même origine et sans identifiants.
@@ -50,7 +53,11 @@ const looksLikeHtml = (text, contentType) => /text\/html/i.test(contentType || '
 async function openFile(requestedUrl, origin, fetcher, limits, signal, accept, onResponse = () => {}, requests) {
   let url = absoluteHttp(requestedUrl);
   if (!url || new URL(url).origin !== origin) return {url: requestedUrl, state: 'unknown', reason: 'OUTSIDE_ORIGIN'};
+  url = requestKey(url);
+  const visited = new Set();
   for (let hop = 0; hop <= limits.redirects; hop++) {
+    if (visited.has(url)) return {url, state: 'unknown', reason: 'REDIRECT_LIMIT'};
+    visited.add(url);
     if (requests) { if (requests.used >= requests.max) return {url, state: 'unknown', reason: 'REQUEST_LIMIT'}; requests.used++; }
     const response = await untilAbort(fetcher(url, {redirect: 'manual', signal, headers: {'User-Agent': userAgent('site-files'), Accept: accept}}), signal);
     onResponse();
@@ -60,7 +67,7 @@ async function openFile(requestedUrl, origin, fetcher, limits, signal, accept, o
       if (!location) return {url, state: 'unknown', reason: 'REDIRECT_WITHOUT_LOCATION'};
       const next = new URL(location, url);
       if (next.origin !== origin || next.username || next.password) return {url, state: 'unknown', reason: 'OUTSIDE_ORIGIN'};
-      url = next.href; continue;
+      url = requestKey(next.href); continue;
     }
     if ([404, 410].includes(response.status)) { await response.body?.cancel(); return {url, state: 'absent', status: response.status}; }
     if (response.status !== 200) { await response.body?.cancel(); return {url, state: 'unknown', status: response.status, reason: `HTTP_${response.status}`}; }
@@ -526,20 +533,20 @@ export async function collectSiteFiles(pageUrl, robots, fetcher = fetch, {includ
   // Google accepte un sitemap d'un autre hôte déclaré dans robots.txt (soumission
   // entre sites). Il n'est jamais téléchargé : la restriction de même origine
   // protège contre les requêtes vers des hôtes tiers ou internes (SSRF).
-  for (const item of declared) if (new URL(item.url).origin !== origin && !seen.has(item.url)) {
-    seen.add(item.url); skipped.push({...item, reason: 'CROSS_SITE_ROBOTS_SITEMAP'});
+  for (const item of declared) if (new URL(item.url).origin !== origin && !seen.has(requestKey(item.url))) {
+    seen.add(requestKey(item.url)); skipped.push({...item, reason: 'CROSS_SITE_ROBOTS_SITEMAP'});
   }
   const budget = AbortSignal.timeout(limits.budgetMs);
   const llmsPromise = includeLlms ? fetchSiteFile(origin + '/llms.txt', origin, fetcher, {limits, requests}) : null;
   let reserved = 0; // fichiers lus + lectures en cours
-  const skip = (item, reason) => { if (!seen.has(item.url)) { seen.add(item.url); skipped.push({...item, reason}); } };
+  const skip = (item, reason) => { if (!seen.has(requestKey(item.url))) { seen.add(requestKey(item.url)); skipped.push({...item, reason}); } };
   while (true) {
     while (active.size < limits.concurrency && queue.length && reserved < limits.files && requests.used < requests.max && !budget.aborted) {
       const item = queue.shift();
-      if (seen.has(item.url)) continue;
+      if (seen.has(requestKey(item.url))) continue;
       if (new URL(item.url).origin !== origin) { skip(item, 'OUTSIDE_ORIGIN'); continue; }
       if (item.depth > limits.depth) { skip(item, 'TOOL_CRAWL_LIMIT'); continue; }
-      seen.add(item.url);
+      seen.add(requestKey(item.url));
       reserved++;
       const slot = results.push(null) - 1; // ordre du rapport = ordre de lancement, pas d'arrivée
       const task = fetchSitemap(item.url, origin, fetcher, {pageUrl, limits, depth: item.depth, budget, now, requests}).then(file => {
