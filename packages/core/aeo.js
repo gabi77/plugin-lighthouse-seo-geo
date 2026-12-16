@@ -22,7 +22,10 @@ const schemaText = value => typeof value === 'string' ? clean(text(parseFragment
 const heading = node => /^h[1-6]$/.test(node.tagName || '');
 const blocks = new Set(['p','li','dd','blockquote','pre','td','th','div','section','article']);
 const nested = node => (node.childNodes || []).some(n=>blocks.has(n.tagName) || heading(n) || nested(n));
-const root = m => m.all('main').filter(allowed).length === 1 ? m.all('main').filter(allowed)[0] : m.all('body')[0];
+const root = m => {
+  const mains=m.all('main').filter(allowed);
+  return mains.length===1 ? mains[0] : m.all('body')[0];
+};
 const entries = value => Array.isArray(value) ? value : value == null ? [] : [value];
 const MAX_ITEMS = 200;
 const MAX_NODES = 20000;
@@ -65,9 +68,23 @@ export function questionSections(m) {
   }
   return {sections,truncated};
 }
-export function questionMarkup(m,type,sections=questionSections(m)) {
+// Cache only within the immutable document model's lifetime. Public extraction
+// remains independent; cached results are copied before exposing them to callers.
+const sectionCache = new WeakMap();
+export function sharedQuestionSections(m) {
+  if (!sectionCache.has(m)) sectionCache.set(m,questionSections(m));
+  return structuredClone(sectionCache.get(m));
+}
+
+export function questionMarkup(m,type,sections=sharedQuestionSections(m)) {
   const pages=m.entityRecords.filter(r=>types(r.value).includes(type));
   const result={declared:pages.length,items:[],truncated:sections.truncated,unverified:0};
+  const byQuestion=new Map();
+  for(const section of sections.sections){
+    const key=normalized(section.question);
+    if(!byQuestion.has(key))byQuestion.set(key,[]);
+    byQuestion.get(key).push(section);
+  }
   const add=item=>{if(result.items.length<MAX_ITEMS)result.items.push(item);else result.truncated=true;};
   let examined=0;
   pageLoop: for(const record of pages){
@@ -83,7 +100,7 @@ export function questionMarkup(m,type,sections=questionSections(m)) {
       const answers=entries(q.acceptedAnswer).map(a=>['acceptedAnswer',a]);
       if(type==='QAPage')answers.push(...entries(q.suggestedAnswer).map(a=>['suggestedAnswer',a]));
       if(!question||!answers.length){result.unverified++;continue;}
-      const matches=sections.sections.filter(s=>normalized(s.question)===normalized(question));
+      const matches=byQuestion.get(normalized(question))||[];
       for(const [kind,rawAnswer] of answers){
         if(++examined>MAX_ITEMS){result.truncated=true;break pageLoop;}
         const a=m.dereference(rawAnswer);

@@ -3,7 +3,7 @@ import {modelForAudit} from './document.js';
 import {table as frTable} from './audit-engine.js';
 import {table as enTable} from './en/audit-engine.js';
 import {bilingualAudit} from './i18n.js';
-import {questionSections, questionMarkup} from './aeo.js';
+import {sharedQuestionSections, questionMarkup} from './aeo.js';
 
 export const aeoDefinitions = [
   {id:'aeo-question-sections',type:null,fr:['Questions et passages de réponse dans le HTML initial','Repère les questions explicites et le texte de la section suivante. Heuristique limitée au HTML initial, sans exigence de FAQ, de longueur ou de visibilité réelle.'],en:['Questions and answer passages in initial HTML','Detects explicit questions and following section text. Initial HTML heuristic only, with no FAQ, length or actual visibility requirement.'],source:'https://developers.google.com/search/docs/fundamentals/ai-optimization-guide'},
@@ -28,7 +28,7 @@ function localized(def,lang){
    static get meta(){return {id:def.id,title:def[lang][0],description:def[lang][1]+' ['+s.reference+']('+def.source+').',scoreDisplayMode:'informative',requiredArtifacts:['MainDocumentContent','URL']};}
    static audit(artifacts){
      const m=modelForAudit(artifacts);
-     const sections=questionSections(m);
+     const sections=sharedQuestionSections(m);
      const row=(element,observation,priority=s.info)=>({element:element.slice(0,1200),observation:observation.slice(0,1200),priority,basis:s.basis,expected:s.scope,correction:s.check,reference:{type:'link',url:def.source,text:s.reference}});
      let items=[],partial=sections.truncated;
      if(!def.type){

@@ -75,3 +75,7 @@ The [Findings 1 schema](schemas/findings-1.schema.json) validates enriched CLI e
 ## Document lookup optimization
 
 The initial parsed document indexes tag names and unique JSON-LD definitions during model construction. Ambiguous IDs remain unresolved; local values retain precedence. Structural selectors cache sibling positions in weak maps for immutable parsed documents. all(tag) still returns a fresh array. The model assumes no mutation of the parsed tree or JSON-LD after construction. The standalone benchmark (node --expose-gc scripts/benchmark-document.js /path/to/reference-checkout) compares isolated Node processes at three document sizes and verifies equivalent lookup output via SHA-256. It measures elapsed time and process maximum RSS, not browser memory or measured Core Web Vitals. No performance gain is asserted until measurements are collected.
+
+## AEO extraction reuse
+
+The three AEO audits share question section extraction through a WeakMap keyed by the immutable document model. The cache returns independent copies so callers cannot mutate shared evidence. The model cache already invalidates on changed HTML or final URL. FAQPage and QAPage comparisons index normalized question text while preserving ambiguous matches and explicit section overrides. The existing collection limits and report fields are unchanged. This reduces repeated extraction work; end-to-end time and memory gains still require measurement.
