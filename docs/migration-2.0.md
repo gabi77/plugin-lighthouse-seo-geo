@@ -15,7 +15,7 @@ Node.js ≥ 22.19, Lighthouse 13.8.0 exactement. Le registre de couverture de v1
 | Preuves | libellés et champs historiques | champs structurés et niveaux d'action |
 | AEO FAQ | lignes par paire | résumé des paires concordantes, détails des écarts |
 
-## Intégration CWV
+## Intégration dans un outil externe
 
 Après lighthouse(), appeler explicitement attachReportMetadata(lhr, mode), exporté par lighthouse-seo-geo-core. Cet enrichissement en place est idempotent. La CLI l'effectue automatiquement et régénère HTML et JSON. L'appel direct à Lighthouse sans post-traitement ne fournit pas ce contrat.
 
