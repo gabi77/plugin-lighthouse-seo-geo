@@ -87,3 +87,11 @@ The CLI requests only JSON output from Lighthouse 13.8.0 and generates HTML once
 ## Comparative performance workflow
 
 The Comparative performance benchmarks workflow compares separate candidate and reference checkouts with Node 22 on the same runner. The default reference is commit 216a0caa7454a0ca6a98aaaed89d01ce424a6167, after structural selectors were introduced and before the indexing optimizations. This is not the original v1.0.0 tag, which may lack the evidence API required by the microbenchmark. Pull requests changing benchmark scripts or the workflow run the document microbenchmark; manual dispatch can also run the existing full Chrome audit benchmark. Artifacts retain revision/environment information and JSON measurements for 30 days. Document digests enforce equivalent lookup outputs; full browser tests validate the candidate's functional invariants. Timings and Node RSS are observations, not hard thresholds or Chrome memory measurements. The browser benchmark currently uses one cold process per fixture/mode/revision, so repeated manual runs are recommended before interpreting small differences. No numerical improvement is claimed without actual results.
+
+## Explicit cross-audit evidence references
+
+Rows with an explicit relatedAuditId now expose evidenceReference with auditId, available (the referenced audit exists) and evidenceAvailable (at least one non-reference row with the same directive is exported). This allows consumers to avoid repeating data-nosnippet excerpts and to distinguish a missing source audit from missing or truncated evidence. It does not certify complete source coverage. Original rows, counts, scores and localized labels remain unchanged. No heuristic merging of unrelated rows is performed. The field is optional in both JSON schemas.
+
+## Observed document benchmark (PR 56)
+
+GitHub Actions run 49744711255, reference 216a0caa7454a0ca6a98aaaed89d01ce424a6167, candidate 7feedc8ad06a7db3cc561673cf025c7a8147d1e3. Median milliseconds (reference/candidate): 100 blocks 25.28/10.00; 1000 blocks 755.23/79.13; 5000 blocks 16898.89/186.36. All three lookup output digests matched. Node peak RSS KiB reference/candidate: 63844/62328, 95252/77856, 117580/116384. Synthetic document processing only, not full audit latency or Chrome memory.
