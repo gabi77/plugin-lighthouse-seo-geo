@@ -1,12 +1,12 @@
-# Migration from 1.0.0 to 2.0.0 (draft)
+# Migration from 1.0.0 to 2.0.0
 
-This describes the planned 2.0.0 contract, not a published release. Keep a legacy adapter for historical reports.
+This describes the 2.0.0 contract. Keep a legacy adapter for historical reports.
 
 ## Compatibility
 
 Node.js ≥ 22.19 and exactly Lighthouse 13.8.0. The v1.0.0 and current coverage registries have the same 40 active IDs and weights: 35 custom audits in Basic, 40 in Advanced. No SEO weight change between these revisions. Native categories retain ownership of their scores. The all-zero-weight AEO category now has a null score (unscored), not zero.
 
-| Contract | 1.0.0 | Target 2.0.0 |
+| Contract | 1.0.0 | 2.0.0 |
 |---|---|---|
 | Plugin version in LHR | absent | seoGeo.pluginVersion |
 | LHR contract version | absent | seoGeo.schemaVersion = 3.2.0 |

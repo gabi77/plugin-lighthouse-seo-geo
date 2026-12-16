@@ -1,12 +1,12 @@
-# Migration 1.0.0 → 2.0.0 (préparation)
+# Migration 1.0.0 → 2.0.0
 
-Ce document décrit le contrat de la future version 2.0.0, pas une release publiée. Les rapports historiques restent lisibles avec leur adaptateur historique.
+Ce document décrit le contrat de la version 2.0.0. Les rapports historiques restent lisibles avec leur adaptateur historique.
 
 ## Compatibilité
 
 Node.js ≥ 22.19, Lighthouse 13.8.0 exactement. Le registre de couverture de v1.0.0 et celui de cette branche contiennent les mêmes 40 identifiants actifs et les mêmes poids. Basic expose 35 audits personnalisés, Advanced 40. Aucun changement de pondération SEO entre ces deux révisions. Les catégories natives restent propriétaires de leurs scores. La catégorie AEO entièrement non pondérée est désormais représentée par score=null (non notée), et non zéro.
 
-| Contrat | 1.0.0 | 2.0.0 cible |
+| Contrat | 1.0.0 | 2.0.0 |
 |---|---|---|
 | Version plugin dans le LHR | absente | seoGeo.pluginVersion |
 | Version du contrat LHR | absente | seoGeo.schemaVersion = 3.2.0 |
