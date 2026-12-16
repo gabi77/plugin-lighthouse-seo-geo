@@ -134,6 +134,11 @@ try {
     const output = 'reports/timeline-' + profile;
     const {lhr, artifacts} = await auditUrl(url + '/timeline-' + profile, {language, output,
       chromeFlags: process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
+    const rendered = artifacts.SeoGeoPage.rendered;
+    assert.equal(rendered.jsonldCount, 1);
+    assert.equal(rendered.evidence.jsonld.length, 1);
+    assert.equal(rendered.evidence.jsonldLimited, false);
+    assert.deepEqual(rendered.visibleOffers, []);
     const rows = lhr.audits['geo-field-timeline'].details.items;
     const find = (kind, field) => rows.find(row => row.kind === kind && row.field === field);
     assert.equal(rows[0].profile, profile);

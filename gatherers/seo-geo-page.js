@@ -18,11 +18,11 @@ export default class SeoGeoPage extends Gatherer {
       const allHeadings=main?main.querySelectorAll('h1,h2,h3,h4,h5,h6,summary,dt'):[];
       if(allHeadings.length>1000)questionLimited=true;
       const headings=Array.from(allHeadings).slice(0,1000);
-      for(const h of headings){if(!visible(h)||!/[?？]\s*$/.test(h.innerText||''))continue;if(questions.length>=100){questionLimited=true;break;}
+      for(const h of headings){if(!visible(h))continue;const q=h.innerText||'';if(!/[?？]\s*$/.test(q))continue;if(questions.length>=100){questionLimited=true;break;}
         const parts=[];let n=h.nextElementSibling,count=0,total=0;
         while(n&&count++<30&&!/^(H[1-6]|SUMMARY|DT)$/.test(n.tagName)){if(visible(n)){const v=n.innerText||'';if(total+v.length>4000){questionLimited=true;break;}parts.push(v);total+=v.length;}n=n.nextElementSibling;}
         if(n&&count>=30)questionLimited=true;
-        const q=h.innerText||'';if(q.length>1000){questionLimited=true;continue;}questions.push({question:q,answer:parts.join(' ')});
+        if(q.length>1000){questionLimited=true;continue;}questions.push({question:q,answer:parts.join(' ')});
       }
       const namedForms=document.querySelectorAll('form[toolname]');
       const formEvidence=Array.from(namedForms).slice(0,100).map(form=>({
@@ -36,8 +36,8 @@ export default class SeoGeoPage extends Gatherer {
         value:(node.getAttribute('datetime')||'').slice(0,100),
         itemId:node.closest('[itemscope][itemid]')?.getAttribute('itemid')?.slice(0,4096)||null
       })).filter(x=>x.properties.length);
-      const scopes=document.querySelectorAll('[itemscope][itemid][itemtype]');
-      const productScopes=Array.from(scopes).filter(n=>/(?:^|\s)https?:\/\/schema\.org\/Product(?:\s|$)/.test(n.getAttribute('itemtype')||''));
+      const scopes=Array.from(document.querySelectorAll('[itemscope][itemid][itemtype]'));
+      const productScopes=scopes.filter(n=>/(?:^|\s)https?:\/\/schema\.org\/Product(?:\s|$)/.test(n.getAttribute('itemtype')||''));
       const products=productScopes.slice(0,100).map(scope=>{
         const field=(property,owner)=>{const nodes=Array.from(owner.querySelectorAll(`[itemprop~="${property}"]`)).filter(n=>n.closest('[itemscope]')===owner&&visible(n));return nodes.length===1?(nodes[0].innerText||'').trim().slice(0,300):null;};
         const ratings=Array.from(scope.querySelectorAll('[itemprop~="aggregateRating"][itemscope]')).filter(n=>n.parentElement?.closest('[itemscope]')===scope);
@@ -52,7 +52,7 @@ export default class SeoGeoPage extends Gatherer {
       title: document.title,
       metas: [...document.querySelectorAll('meta[name]')].map(n => ({name: n.name.toLowerCase(), content: n.content})),
       canonicals: [...document.querySelectorAll('link[rel~="canonical"]')].map(n => n.href),
-      visibleOffers: [...document.querySelectorAll('[itemscope][itemid][itemtype]')].filter(scope =>
+      visibleOffers: scopes.filter(scope =>
         /^https?:\/\/schema\.org\/Offer$/.test(scope.getAttribute('itemtype'))).slice(0, 200).map(scope => {
         const visibleValue = property => {
           const nodes = [...scope.querySelectorAll(`[itemprop~="${property}"]`)].filter(node =>
@@ -61,7 +61,7 @@ export default class SeoGeoPage extends Gatherer {
         };
         return {id: scope.itemId || (()=>{try{return new URL(scope.getAttribute('itemid'),document.baseURI).href;}catch{return '';}})(), price: visibleValue('price'), currency: visibleValue('priceCurrency'), availability:visibleValue('availability'),sku:visibleValue('sku')};
       }),
-      jsonldCount: [...document.scripts].filter(n => n.type.trim().toLowerCase() === 'application/ld+json').length,
+      jsonldCount: scripts.length,
       headings: [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].slice(0, 200)
         .map(n => ({tag: n.tagName, text: n.innerText.slice(0, 300)})),
     });}, {args: [], useIsolation: true});
