@@ -1,0 +1,73 @@
+name: Comparative performance benchmarks
+on:
+  pull_request:
+    paths:
+      - 'scripts/benchmark-*.js'
+      - '.github/workflows/benchmark.yml'
+  workflow_dispatch:
+    inputs:
+      reference:
+        description: 'Reference commit or tag (must support document evidence API)'
+        required: true
+        default: '216a0caa7454a0ca6a98aaaed89d01ce424a6167'
+      browser:
+        description: 'Include full Chrome audit comparison'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.reference || '216a0caa7454a0ca6a98aaaed89d01ce424a6167' }}
+          path: reference
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            candidate/package-lock.json
+            reference/package-lock.json
+      - run: npm ci
+        working-directory: candidate
+      - run: npm ci
+        working-directory: reference
+      - name: Record environment and revisions
+        working-directory: candidate
+        run: |
+          mkdir -p reports
+          {
+            git rev-parse HEAD
+            git -C ../reference rev-parse HEAD
+            node --version
+            google-chrome --version
+            uname -a
+          } > reports/benchmark-environment.txt
+      - name: Compare document processing
+        working-directory: candidate
+        run: |
+          set -o pipefail
+          node --expose-gc scripts/benchmark-document.js ../reference | tee reports/document-benchmark.jsonl
+      - name: Compare full browser audits
+        if: github.event_name == 'workflow_dispatch' && inputs.browser
+        working-directory: candidate
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          CHROME_NO_SANDBOX: '1'
+        run: npm run measure:stability -- --reference ../reference
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comparative-benchmarks
+          path: |
+            candidate/reports/document-benchmark.jsonl
+            candidate/reports/stability-benchmark.json
+            candidate/reports/benchmark-environment.txt
+          retention-days: 30
