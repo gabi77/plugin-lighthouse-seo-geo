@@ -1,4 +1,5 @@
 import {fileURLToPath} from 'node:url';
+import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,9 +32,15 @@ test('CLI distinguishes findings from execution errors and launch failures', asy
 });
 test('executable help and version work from another directory without launching Chrome',()=>{
   const bin=new URL('../bin/lighthouse-seo-geo.js',import.meta.url);
-  for(const [args,pattern] of [[['--help'],/Langue du rapport/],[['--help','--lang','en'],/Report language/],[['--version'],/^1\.0\.0/]]) {
+  for(const [args,pattern] of [[['--help'],/Langue du rapport/],[['--help','--lang','en'],/Report language/]]) {
     const result=spawnSync(process.execPath,[fileURLToPath(bin),...args],{cwd:tmpdir(),encoding:'utf8',env:{...process.env,CHROME_PATH:'/nonexistent'}});
     assert.equal(result.status,0,result.stderr); assert.match(result.stdout,pattern);
+  }
+  const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
+  for(const flag of ['--version','-V']){
+    const result=spawnSync(process.execPath,[fileURLToPath(bin),flag],{cwd:tmpdir(),encoding:'utf8',env:{...process.env,CHROME_PATH:'/nonexistent'}});
+    assert.equal(result.status,0,result.stderr);
+    assert.equal(result.stdout.trim(),version);
   }
 });
 
