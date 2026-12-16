@@ -127,3 +127,7 @@ SeoGeoPage reuses the initial synchronous query results for JSON-LD script count
 ## Observed Lighthouse internal timings (PR 61)
 
 GitHub Actions run 49759466746 exposed 35 Basic and 40 Advanced custom audit timing labels per fixture. TimelineDiagnostic took 8183–8208 ms in Advanced mode; configuration took roughly 2.4–2.65 s; all auditing took roughly 1.18–1.65 s. Gather and audit timings may overlap their nested entries. These measurements do not justify shortening the timeline observation window. DOM snapshot reuse is a small local optimization whose gain remains unmeasured.
+
+## Network request deduplication
+
+Sitemap scheduling uses fragment-free HTTP request keys, preserving query strings, origin boundaries and the original robots.txt declarations. Redirect traversal for site files and feeds stops before repeating a previously visited request URL within the same chain, reporting the existing redirect-limit state rather than a verified absence. Request counts reflect actual attempts. No cross-audit persistent cache, cross-origin fetching, timeout reduction or 429 retries are introduced. Separate redirect chains may still converge on the same destination; this change does not globally merge them because their redirect and evidence context can differ.
