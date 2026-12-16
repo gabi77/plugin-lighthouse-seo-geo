@@ -25,7 +25,7 @@ export function bilingualAudit(Fr, En) {
       // Only translate a collector-owned reason, never arbitrary page evidence.
       const page = artifacts.SeoGeoPage;
       const localized = page ? {...artifacts, SeoGeoPage: {...page, robots: {...page.robots,
-        reason: translations[page.robots?.reason] || page.robots?.reason}}} : artifacts;
+        reason: Object.hasOwn(translations,page.robots?.reason) ? translations[page.robots.reason] : page.robots?.reason}}} : artifacts;
       return En.audit(localized, context);
     }
   };
