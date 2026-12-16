@@ -15,7 +15,7 @@ Node.js ≥ 22.19 and exactly Lighthouse 13.8.0. The v1.0.0 and current coverage
 | Evidence | labels and legacy fields | structured fields and action levels |
 | FAQ evidence | pair rows | summary of matches, details of discrepancies |
 
-## CWV integration
+## External tool integration
 
 Explicitly call attachReportMetadata(lhr, mode), exported by lighthouse-seo-geo-core, after lighthouse(). It enriches the LHR in place and is idempotent. The CLI performs this step and regenerates HTML and JSON automatically. Direct Lighthouse usage without postprocessing does not supply this contract.
 
