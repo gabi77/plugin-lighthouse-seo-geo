@@ -50,14 +50,19 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const url = `http://127.0.0.1:${server.address().port}`;
 try {
   for (const [page, basicMode, language] of [['good', false, 'fr'], ['bad', false, 'fr'], ['good', true, 'fr'], ['good', false, 'en'], ['bad', false, 'en'], ['good', true, 'en']]) {
-    const {lhr} = await auditUrl(`${url}/${page}`, {basicMode, language, output: `reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}`,
+    const {lhr, report} = await auditUrl(`${url}/${page}`, {basicMode, language, output: `reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}`,
       chromeFlags: process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
     const metadata = {pluginVersion, schemaVersion, mode: basicMode ? 'basic' : 'advanced', retiredAudits: retiredAuditMigration(lhr)};
     assert.deepEqual(lhr.seoGeo, metadata);
     const exported = JSON.parse(await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.report.json`, 'utf8'));
     assert.deepEqual(exported.seoGeo, metadata);
+    assert.ok(Array.isArray(report));
+    assert.equal(report.length, 2);
+    assert.deepEqual(JSON.parse(report[1]), exported);
+    assert.deepEqual(exported, JSON.parse(JSON.stringify(lhr)));
     assert.equal(exported.categories['lighthouse-plugin-aeo-audit'].score, null);
     const html = await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.report.html`, 'utf8');
+    assert.equal(report[0], html);
     assert.match(html, /"seoGeo"\s*:\s*\{/);
     assert.match(html, /"schemaVersion"\s*:\s*"3\.2\.0"/);
     assert.ok(lhr.categories['lighthouse-plugin-seo-advanced']);
