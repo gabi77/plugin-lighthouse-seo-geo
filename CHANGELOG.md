@@ -86,7 +86,7 @@ All notable changes to this project are documented in this file.
 
 ## 0.7.1 — 2026-12-01
 
-Hardening of sitemap collection before integration into CWV. Behavior change: an audit now sends at most 12 requests and follows at most 50 `Sitemap:` declarations from robots.txt; files beyond these caps are reported as "Unverified" (REQUEST_LIMIT), never as missing.
+Hardening of sitemap collection for external integrations. Behavior change: an audit now sends at most 12 requests and follows at most 50 `Sitemap:` declarations from robots.txt; files beyond these caps are reported as "Unverified" (REQUEST_LIMIT), never as missing.
 
 - Cap requests per audit at 12. Every request counts: 404s, errors, each redirect and llms.txt. In 0.7.0, only the time budget bounded them: 3,000 dead `Sitemap:` lines produced 3,002 requests in under a second. The Scope row states the cap.
 - Read at most 50 `Sitemap:` declarations from robots.txt, followed by an "… and N more" row. Unread declarations count among known files.
