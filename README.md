@@ -2,7 +2,7 @@
 
 **Français** · [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-1.0.0-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.0.0-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.8.0-F44B21?logo=lighthouse&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#installer-et-lancer-le-premier-audit)
 [![Audits](https://img.shields.io/badge/audits-40%20Advanced%20%7C%2035%20Basic-7b61ff)](#choisir-le-mode)
@@ -14,7 +14,7 @@
 
 Le plugin complète Lighthouse par des diagnostics de référencement technique, d’accès des moteurs et assistants IA (GEO), et de mesure du Largest Contentful Paint (LCP). Il permet par exemple de suivre une URL déclarée dans un sitemap jusqu’à sa destination finale et de retrouver l’en-tête HTTP qui y impose un `noindex`.
 
-**Migration 2.0.0 (en préparation)** : [guide pour les intégrateurs](docs/migration-2.0.md).
+**Migration 2.0.0** : [guide pour les intégrateurs](docs/migration-2.0.md).
 
 ## Installer et lancer le premier audit
 
@@ -27,7 +27,7 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang fr --output reports/premier
 ```
 
-Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v1.0.0` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
+Ouvrir **`reports/premier/audit.report.html`**. Ce premier audit porte sur une page, utilise le mode Advanced et fonctionne sans historique. Pour installer une version publiée précise, ajouter `--branch v2.0.0` à la commande de clonage lorsque le tag figure dans la [liste des tags](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Le paquet s’installe depuis le dépôt Git.
 
 ## Choisir le mode
 
