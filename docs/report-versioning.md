@@ -133,3 +133,7 @@ GitHub Actions run 49759466746 exposed 35 Basic and 40 Advanced custom audit tim
 ## Network request deduplication
 
 Sitemap scheduling uses fragment-free HTTP request keys, preserving query strings, origin boundaries and the original robots.txt declarations. Redirect traversal for site files and feeds stops before repeating a previously visited request URL within the same chain, reporting the existing redirect-limit state rather than a verified absence. Request counts reflect actual attempts. No cross-audit persistent cache, cross-origin fetching, timeout reduction or 429 retries are introduced. Separate redirect chains may still converge on the same destination; this change does not globally merge them because their redirect and evidence context can differ.
+
+## Bilingual dictionary hardening
+
+The English dictionary is checked for nonempty source and target strings. Collector-owned reason translation uses own dictionary properties only; unknown reasons are preserved and page evidence is not translated. ICU regression coverage includes larger plural counts in both languages. These checks complement the strict generated-source translation gate; they do not establish that every runtime message or translation is linguistically correct. No scoring or schema changes.
