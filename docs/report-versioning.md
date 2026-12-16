@@ -107,3 +107,7 @@ The data-nosnippet evidence extractor now traverses text incrementally, preserve
 ## Observed full browser benchmark (PR 58)
 
 GitHub Actions run 49748248586: all twelve audits completed with no execution errors. Reference/candidate milliseconds: generic basic 16854/21413, generic advanced 32437/32275, product basic 17805/17653, product advanced 33457/33515, article basic 17898/17706, article advanced 33097/33323. Reference/candidate Node peak RSS KiB: 214540/214536, 239880/224456, 223040/213484, 246876/232432, 220476/213768, 244364/246608. Generic Basic was 27.1% slower in this single sample and warrants repeated measurement; the other five time differences were about 1.1% or less. This is not a demonstrated global speedup and excludes Chrome memory.
+
+## Optional phase timing
+
+Call auditUrl(url, {measurePhases:true}) to obtain result.phaseTiming (schemaVersion 1, totalMs, ordered phases with name and elapsedMs). Timing is disabled by default and is returned separately from the LHR and Findings files. Measurements use a monotonic wall clock, including Chrome launch/shutdown and report writes. The lighthouse phase includes native audits, plugin audits and integrated collection; this instrumentation does not isolate individual SEO/GEO/AEO audits or CPU time. The browser benchmark records phaseTiming where supported; older reference checkouts return null. Some HTML panel generation is included in adjacent export phases. No scoring or report schema changes.
