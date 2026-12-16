@@ -32,3 +32,24 @@ test('execution failure, manual and not applicable remain distinct', () => {
   assert.equal(audits.na.actionLevel,'info');
   assert.equal(audits.failed.actionLevel,'fix');
 });
+
+test('explicit evidence references distinguish missing, truncated and available source evidence',()=>{
+  const row={priorityCode:'info',relatedAuditId:'geo-snippet-controls',directive:'data-nosnippet',elementCount:2};
+  const source={id:'geo-snippet-controls',score:null,scoreDisplayMode:'informative',details:{items:[]}};
+  const consumer={id:'geo-bing-grounding-controls',score:null,scoreDisplayMode:'informative',details:{items:[row]}};
+  const lhr={audits:{[consumer.id]:consumer}};
+  enrichReportActions(lhr);
+  assert.deepEqual(row.evidenceReference,{auditId:source.id,available:false,evidenceAvailable:false});
+  lhr.audits[source.id]=source;
+  enrichReportActions(lhr);
+  assert.deepEqual(row.evidenceReference,{auditId:source.id,available:true,evidenceAvailable:false});
+  source.details.items.push({directive:'data-nosnippet',priorityCode:'info',selector:'div',textExcerpt:'Example'});
+  enrichReportActions(lhr);
+  assert.deepEqual(row.evidenceReference,{auditId:source.id,available:true,evidenceAvailable:true});
+  assert.equal(row.elementCount,2);
+  assert.equal(consumer.details.items.length,1);
+  assert.equal(source.details.items.length,1);
+  const snapshot=structuredClone(lhr);
+  enrichReportActions(lhr);
+  assert.deepEqual(lhr,snapshot);
+});
