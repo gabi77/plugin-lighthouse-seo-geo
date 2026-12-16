@@ -14,7 +14,7 @@
 
 The plugin extends Lighthouse with technical SEO checks, diagnostics for search engines and AI assistants (GEO), and a Largest Contentful Paint (LCP) timeline. For example, you can trace a URL listed in a sitemap to its final destination and identify the HTTP header that sets `noindex`.
 
-**Upcoming 2.0.0 migration**: [guide for integrators and CWV](docs/migration-2.0.en.md).
+**Upcoming 2.0.0 migration**: [guide for external integrators](docs/migration-2.0.en.md).
 
 ## Install and run your first audit
 
