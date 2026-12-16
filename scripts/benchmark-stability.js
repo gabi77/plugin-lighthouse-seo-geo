@@ -8,6 +8,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import assert from 'node:assert/strict';
+import {lighthouseTiming} from './lighthouse-timing.js';
 const exec=promisify(execFile);
 const root=fileURLToPath(new URL('../',import.meta.url));
 const args=process.argv.slice(2);
@@ -19,7 +20,7 @@ if(args[0]==='--worker'){
   const elapsedMs=Math.round(performance.now()-start);
   const findings=JSON.parse(await readFile(join(output,'audit.findings.json'),'utf8'));
   const errors=Object.values(result.lhr.audits).filter(a=>a.scoreDisplayMode==='error').map(a=>a.id);
-  console.log('BENCH_RESULT '+JSON.stringify({elapsedMs,phaseTiming:result.phaseTiming??null,nodeMaxRssKiB:process.resourceUsage().maxRSS,customAudits:findings.audits.length,lighthouseVersion:result.lhr.lighthouseVersion,errors,runtimeError:result.lhr.runtimeError?.code||null,advancedEvidence:findings.advancedEvidence?.status||null,productEvidence:findings.advancedEvidence?.productEvidence?.rows?.map(({field,kind})=>({field,kind}))||[],timelineFields:result.lhr.audits['geo-field-timeline']?.details?.items?.filter(x=>x.kind==='dom').map(x=>x.field)||[]}));
+  console.log('BENCH_RESULT '+JSON.stringify({elapsedMs,phaseTiming:result.phaseTiming??null,lighthouseTiming:lighthouseTiming(result.lhr),nodeMaxRssKiB:process.resourceUsage().maxRSS,customAudits:findings.audits.length,lighthouseVersion:result.lhr.lighthouseVersion,errors,runtimeError:result.lhr.runtimeError?.code||null,advancedEvidence:findings.advancedEvidence?.status||null,productEvidence:findings.advancedEvidence?.productEvidence?.rows?.map(({field,kind})=>({field,kind}))||[],timelineFields:result.lhr.audits['geo-field-timeline']?.details?.items?.filter(x=>x.kind==='dom').map(x=>x.field)||[]}));
 }else{
   const referenceIndex=args.indexOf('--reference'),reference=referenceIndex>=0?resolve(args[referenceIndex+1]):null;
   const smoke=args.includes('--public-smoke');
