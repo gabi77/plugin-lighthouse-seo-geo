@@ -26,6 +26,15 @@ export function enrichReportActions(lhr) {
       mode === 'manual' ? 'review' : audit.score === 0 && ['binary','numeric'].includes(mode) ? 'fix' :
       precedence.find(level => levels.has(level)) ?? 'info';
     audit.relatedNativeAudits = [...coverageRegistry[audit.id].native];
+    // Explicit references only: never infer equivalence from localized text.
+    for (const row of rows) {
+      if (typeof row.relatedAuditId !== 'string' || row.relatedAuditId === audit.id) continue;
+      const target = lhr.audits[row.relatedAuditId];
+      const available = !!target;
+      const evidenceAvailable = available && (target.details?.items || []).some(item =>
+        item.directive === row.directive && typeof row.directive === 'string' && !item.relatedAuditId);
+      row.evidenceReference = {auditId:row.relatedAuditId, available, evidenceAvailable};
+    }
   }
   return lhr;
 }
