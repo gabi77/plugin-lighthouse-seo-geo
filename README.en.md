@@ -14,6 +14,8 @@
 
 The plugin extends Lighthouse with technical SEO checks, diagnostics for search engines and AI assistants (GEO), and a Largest Contentful Paint (LCP) timeline. For example, you can trace a URL listed in a sitemap to its final destination and identify the HTTP header that sets `noindex`.
 
+**Upcoming 2.0.0 migration**: [guide for external integrators](docs/migration-2.0.en.md).
+
 ## Install and run your first audit
 
 You need **Node.js 22.19 or later**, npm, and Chrome or Chromium. The repository pins Lighthouse **13.8.0**. Set `CHROME_PATH` to your browser executable if the CLI cannot find it.

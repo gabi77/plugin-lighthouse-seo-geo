@@ -14,6 +14,8 @@
 
 Le plugin complète Lighthouse par des diagnostics de référencement technique, d’accès des moteurs et assistants IA (GEO), et de mesure du Largest Contentful Paint (LCP). Il permet par exemple de suivre une URL déclarée dans un sitemap jusqu’à sa destination finale et de retrouver l’en-tête HTTP qui y impose un `noindex`.
 
+**Migration 2.0.0 (en préparation)** : [guide pour les intégrateurs](docs/migration-2.0.md).
+
 ## Installer et lancer le premier audit
 
 Prérequis : **Node.js 22.19 ou supérieur**, npm et Chrome ou Chromium. Le dépôt fixe Lighthouse à **13.8.0**. Si la CLI ne trouve pas le navigateur, renseigner le chemin de son exécutable dans `CHROME_PATH`.

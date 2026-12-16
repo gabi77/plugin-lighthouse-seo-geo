@@ -1,5 +1,7 @@
 # Versionnement du rapport / Report versioning
 
+> Current contract: see the consolidated migration guides [FR](migration-2.0.md) / [EN](migration-2.0.en.md). The sections below record historical development milestones; statements about earlier limitations are superseded by later sections. The installed Core manifest supplies the plugin version.
+
 The CLI JSON export and the result returned by auditUrl expose a top-level seoGeo object with pluginVersion (root package manifest), schemaVersion (semantic version of this metadata contract), and mode (basic or advanced). Native lighthouseVersion is unchanged.
 
 Les rapports historiques sans seoGeo restent des rapports non versionnés : ne pas leur attribuer automatiquement un mode ou une version. Le consommateur doit gérer explicitement leur format historique.
