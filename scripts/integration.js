@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {auditUrl} from './audit.js';
 import {pluginVersion, schemaVersion} from './report-metadata.js';
 import {defaultConfig} from 'lighthouse';
+import {initializeConfig} from 'lighthouse/core/config/config.js';
 import {coverageRegistry,categoryOwners} from '../packages/core/coverage-registry.js';
 import basicConfig from '../config/basic.js';
 import advancedConfig from '../config/advanced.js';
@@ -54,6 +55,14 @@ const server = createServer((req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const url = `http://127.0.0.1:${server.address().port}`;
 try {
+  // Resolve the independent native-only baseline using Lighthouse's navigation
+  // filters, not the observed LHR (which could conceal a missing audit).
+  const nativeBaselines=new Map();
+  for(const basicMode of [true,false]){
+    const onlyCategories=['seo','accessibility','agentic-browsing',...(!basicMode?['performance']:[])];
+    const {resolvedConfig}=await initializeConfig('navigation',undefined,{onlyCategories});
+    nativeBaselines.set(basicMode,resolvedConfig.categories);
+  }
   for (const [page, basicMode, language] of [['good', false, 'fr'], ['bad', false, 'fr'], ['good', true, 'fr'], ['good', false, 'en'], ['bad', false, 'en'], ['good', true, 'en']]) {
     const {lhr, report, phaseTiming} = await auditUrl(`${url}/${page}`, {basicMode, language, measurePhases:true, output: `reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}`,
       chromeFlags: process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
@@ -96,8 +105,9 @@ try {
       assert.equal(configured.weight,policy.weight,id);
       assert.equal(owners[0][1].auditRefs.find(ref=>ref.id===id).weight,effectiveWeight(lhr.audits[id],policy.weight),id);
     }
-    for(const [id,category] of Object.entries(defaultConfig.categories)){
-      if(!lhr.categories[id])continue;
+    for(const [id,category] of Object.entries(nativeBaselines.get(basicMode))){
+      assert.ok(lhr.categories[id],id);
+      for(const ref of category.auditRefs)assert.ok(lhr.audits[ref.id], 'Missing native audit: '+ref.id);
       const nativeRefs=category.auditRefs.map(({id,weight})=>[id,effectiveWeight(lhr.audits[id],weight)]);
       const actualRefs=lhr.categories[id].auditRefs.filter(ref=>!Object.hasOwn(coverageRegistry,ref.id)).map(({id,weight})=>[id,weight]);
       assert.deepEqual(actualRefs,nativeRefs,id);
