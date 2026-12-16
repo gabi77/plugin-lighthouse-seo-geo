@@ -119,3 +119,11 @@ The comparative benchmark now preserves valid entries from the native LHR timing
 ## Phase observations (PR 60)
 
 GitHub Actions run 49757219783, candidate phase measurements: generic Basic Chrome launch 5064 ms, Lighthouse 18563 ms; all other Chrome launches 529–531 ms. Lighthouse Basic 18563–19016 ms, Advanced 33943–34674 ms. Report generation 3–4 ms on these fixtures. The slow first launch plausibly explains much of the generic Basic difference, but reference phase timing is unavailable and single samples do not establish causality. Prioritize investigation of Lighthouse integrated collection and repeat measurements before changing collection budgets or audit behavior.
+
+## Rendered DOM snapshot reuse
+
+SeoGeoPage reuses the initial synchronous query results for JSON-LD script count and Product/Offer microdata scopes, and reads each visible question heading's innerText once. Existing visibility checks, collection caps, entity filtering and network policies are unchanged. TimelineDiagnostic retains its separate isolated navigation and eight-second field observation window to preserve late-content and LCP evidence.
+
+## Observed Lighthouse internal timings (PR 61)
+
+GitHub Actions run 49759466746 exposed 35 Basic and 40 Advanced custom audit timing labels per fixture. TimelineDiagnostic took 8183–8208 ms in Advanced mode; configuration took roughly 2.4–2.65 s; all auditing took roughly 1.18–1.65 s. Gather and audit timings may overlap their nested entries. These measurements do not justify shortening the timeline observation window. DOM snapshot reuse is a small local optimization whose gain remains unmeasured.
