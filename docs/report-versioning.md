@@ -141,3 +141,7 @@ The English dictionary is checked for nonempty source and target strings. Collec
 ## Evidence reference presentation
 
 The Bing data-nosnippet reference row now exposes its element count and localized source guidance in the existing observation and correction table columns during LHR enrichment. Detailed excerpts remain owned by geo-snippet-controls. Missing source evidence is explicitly described as unavailable, not absent from the page. This preserves the JSON/HTML contract, audit membership, scores and structured reference fields. It is an explicit single-concept presentation improvement, not a heuristic filter of native audit results.
+
+## Final report regression gate
+
+The existing six Chrome integration scenarios now check the exact custom audit ID set for each mode, unique category ownership and declared weights, and the native audit references and weights of every enabled native category against Lighthouse defaultConfig. A real data-nosnippet fixture verifies owner excerpts, reference counts, availability and bilingual source guidance in the enriched LHR, without copying excerpts into the Bing reference. Existing HTML/JSON/Findings consistency checks remain. These checks cover controlled fixtures, not every public website; they do not assert identical browser performance measurements across runs. Release versions are unchanged.

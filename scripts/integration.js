@@ -5,8 +5,14 @@ import assert from 'node:assert/strict';
 import {auditUrl} from './audit.js';
 import {pluginVersion, schemaVersion} from './report-metadata.js';
 import {defaultConfig} from 'lighthouse';
+import {initializeConfig} from 'lighthouse/core/config/config.js';
+import {coverageRegistry,categoryOwners} from '../packages/core/coverage-registry.js';
+import basicConfig from '../config/basic.js';
+import advancedConfig from '../config/advanced.js';
+// Lighthouse 13.8 ReportScoring excludes these modes from the category average.
+const effectiveWeight=(audit,weight)=>['notApplicable','informative','manual'].includes(audit.scoreDisplayMode)?0:weight;
 
-const good = await readFile(new URL('../test/fixtures/good.html', import.meta.url));
+const good = (await readFile(new URL('../test/fixtures/good.html', import.meta.url),'utf8')).replace('</main>', '<span data-nosnippet>Snippet evidence fixture</span></main>');
 const bad = await readFile(new URL('../test/fixtures/bad.html', import.meta.url));
 const scrollFixture = await readFile(new URL('../test/fixtures/early-scroll.html',import.meta.url));
 const timelineFixtures = new Map();
@@ -49,6 +55,14 @@ const server = createServer((req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const url = `http://127.0.0.1:${server.address().port}`;
 try {
+  // Resolve the independent native-only baseline using Lighthouse's navigation
+  // filters, not the observed LHR (which could conceal a missing audit).
+  const nativeBaselines=new Map();
+  for(const basicMode of [true,false]){
+    const onlyCategories=['seo','accessibility','agentic-browsing',...(!basicMode?['performance']:[])];
+    const {resolvedConfig}=await initializeConfig('navigation',undefined,{onlyCategories});
+    nativeBaselines.set(basicMode,resolvedConfig.categories);
+  }
   for (const [page, basicMode, language] of [['good', false, 'fr'], ['bad', false, 'fr'], ['good', true, 'fr'], ['good', false, 'en'], ['bad', false, 'en'], ['good', true, 'en']]) {
     const {lhr, report, phaseTiming} = await auditUrl(`${url}/${page}`, {basicMode, language, measurePhases:true, output: `reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}`,
       chromeFlags: process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
@@ -80,6 +94,33 @@ try {
     assert.equal(lhr.categories['lighthouse-plugin-geo-audit'].score, 1);
     const custom = Object.values(lhr.audits).filter(a => /^(seo-|geo-|aeo-|perf-)/.test(a.id));
     assert.equal(custom.length, basicMode ? 35 : 40);
+    const expectedIds=Object.entries(coverageRegistry).filter(([,policy])=>!basicMode||policy.mode==='basic').map(([id])=>id).sort();
+    assert.deepEqual(custom.map(a=>a.id).sort(),expectedIds);
+    for(const id of expectedIds){
+      const policy=coverageRegistry[id];
+      const owners=Object.entries(lhr.categories).filter(([,cat])=>cat.auditRefs.some(ref=>ref.id===id));
+      assert.equal(owners.length,1,id);
+      assert.equal(owners[0][0],categoryOwners[policy.owner],id);
+      const configured=(basicMode?basicConfig:advancedConfig).categories[categoryOwners[policy.owner]].auditRefs.find(ref=>ref.id===id);
+      assert.equal(configured.weight,policy.weight,id);
+      assert.equal(owners[0][1].auditRefs.find(ref=>ref.id===id).weight,effectiveWeight(lhr.audits[id],policy.weight),id);
+    }
+    for(const [id,category] of Object.entries(nativeBaselines.get(basicMode))){
+      assert.ok(lhr.categories[id],id);
+      for(const ref of category.auditRefs)assert.ok(lhr.audits[ref.id], 'Missing native audit: '+ref.id);
+      const nativeRefs=category.auditRefs.map(({id,weight})=>[id,effectiveWeight(lhr.audits[id],weight)]);
+      const actualRefs=lhr.categories[id].auditRefs.filter(ref=>!Object.hasOwn(coverageRegistry,ref.id)).map(({id,weight})=>[id,weight]);
+      assert.deepEqual(actualRefs,nativeRefs,id);
+    }
+    if(page==='good'){
+      const source=lhr.audits['geo-snippet-controls'].details.items.find(row=>row.directive==='data-nosnippet');
+      const reference=lhr.audits['geo-bing-grounding-controls'].details.items.find(row=>row.relatedAuditId==='geo-snippet-controls');
+      assert.equal(source.textExcerpt,'Snippet evidence fixture');
+      assert.equal(reference.elementCount,1);
+      assert.deepEqual(reference.evidenceReference,{auditId:'geo-snippet-controls',available:true,evidenceAvailable:true});
+      assert.match(reference.correction,/geo-snippet-controls/);
+      assert.equal(reference.textExcerpt,undefined);
+    }
     assert.ok(lhr.categories['agentic-browsing']);
     assert.ok(lhr.categories.accessibility);
     for (const id of ['webmcp-registered-tools', 'webmcp-form-coverage', 'webmcp-schema-validity', 'llms-txt', 'ard-schema']) assert.ok(lhr.audits[id], id);
