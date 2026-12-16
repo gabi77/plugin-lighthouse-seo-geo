@@ -31,6 +31,8 @@ jobs:
             git diff --exit-code
           fi
       - run: npm test
+      - name: Validate isolated packed packages
+        run: node scripts/test-packed-packages.js
       - name: Tests Chrome et rapports HTML/JSON
         run: |
           npm run test:integration
