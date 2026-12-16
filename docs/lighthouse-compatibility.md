@@ -19,3 +19,7 @@ All four workspace packages declare the exact reviewed Lighthouse version. The p
 5. Update the reviewed version, documentation and migration changelog only after successful validation.
 
 Do not override npm peer dependency checks as a supported installation method. This change intentionally narrows the declared compatibility; it does not claim that every other Lighthouse version necessarily fails.
+
+## Validation des packages / Package validation
+
+The release package contract test checks the root and all four workspace manifests against the lockfile, including synchronized versions, exact Core dependencies, reviewed Lighthouse peer dependencies, Node engines, workspace links, entry-point existence and the installed public metadata API. It runs in npm test before the integration checks and the main-branch release workflow. This test is read-only and does not change versions, create a tag or publish packages. Workspace validation is not equivalent to testing packed tarballs in a clean external installation; that remains a separate release check. The current workflow publishes a GitHub release, not an npm registry release.
