@@ -9,7 +9,7 @@ on:
       reference:
         description: 'Reference commit or tag (must support document evidence API)'
         required: true
-        default: '41ed885df2750bc617497f5a3ce2669a3c42967b'
+        default: '216a0caa7454a0ca6a98aaaed89d01ce424a6167'
       browser:
         description: 'Include full Chrome audit comparison'
         type: boolean
