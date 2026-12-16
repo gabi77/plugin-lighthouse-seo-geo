@@ -1,6 +1,6 @@
 // Usage: node --expose-gc scripts/benchmark-document.js [reference checkout]
 import {resolve,join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -27,7 +27,7 @@ if(args[0]==='--worker'){
 }else{
   const candidate=resolve('.');
   const reference=args[0]?resolve(args[0]):null;
-  const run=(checkout,size)=>JSON.parse(execFileSync(process.execPath,['--expose-gc',new URL(import.meta.url).pathname,'--worker',checkout,String(size)],{encoding:'utf8',timeout:120000}));
+  const run=(checkout,size)=>JSON.parse(execFileSync(process.execPath,['--expose-gc',fileURLToPath(import.meta.url),'--worker',checkout,String(size)],{encoding:'utf8',timeout:120000}));
   for(const size of [100,1000,5000]){
     const current=run(candidate,size);
     const baseline=reference?run(reference,size):null;
