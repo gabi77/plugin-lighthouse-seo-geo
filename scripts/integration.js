@@ -50,8 +50,14 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const url = `http://127.0.0.1:${server.address().port}`;
 try {
   for (const [page, basicMode, language] of [['good', false, 'fr'], ['bad', false, 'fr'], ['good', true, 'fr'], ['good', false, 'en'], ['bad', false, 'en'], ['good', true, 'en']]) {
-    const {lhr, report} = await auditUrl(`${url}/${page}`, {basicMode, language, output: `reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}`,
+    const {lhr, report, phaseTiming} = await auditUrl(`${url}/${page}`, {basicMode, language, measurePhases:true, output: `reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}`,
       chromeFlags: process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []});
+    assert.equal(phaseTiming.schemaVersion,1);
+    assert.ok(phaseTiming.totalMs>0);
+    assert.ok(phaseTiming.phases.every(p=>Number.isFinite(p.elapsedMs)&&p.elapsedMs>=0));
+    const names=phaseTiming.phases.map(p=>p.name);
+    assert.deepEqual(names,['setup','chromeLaunch','lighthouse','lhrEnrichment','reportGeneration','timelineExport','findingsAndWebMcp',...(!basicMode?['feedInspection','advancedEvidence']:[]),'reportExport','findingsExport','chromeShutdown']);
+    assert.ok(Math.abs(phaseTiming.totalMs-phaseTiming.phases.reduce((sum,p)=>sum+p.elapsedMs,0))<0.001);
     const metadata = {pluginVersion, schemaVersion, mode: basicMode ? 'basic' : 'advanced', retiredAudits: retiredAuditMigration(lhr)};
     assert.deepEqual(lhr.seoGeo, metadata);
     const exported = JSON.parse(await readFile(`reports/integration-${page}-${basicMode ? 'basic' : 'advanced'}-${language}/audit.report.json`, 'utf8'));
