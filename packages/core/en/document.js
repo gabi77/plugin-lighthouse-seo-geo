@@ -36,12 +36,47 @@ export function elementEvidence(node) {
   return {tagName:node?.tagName ?? null, selector:parts.join(' > ') || null, line:node?.sourceCodeLocation?.startLine??null};
 }
 
+// Produce the same normalized prefix as clean(text(node)), stopping as soon
+// as one additional non-whitespace code point proves truncation.
+const excludedExcerptTags = new Set(['script','style','template','noscript']);
+export function boundedTextExcerpt(node, limit=240) {
+  if (!Number.isSafeInteger(limit) || limit < 0) throw new RangeError('Invalid excerpt limit');
+  const chars=[];
+  let pendingSpace=false;
+  const stack=[{node,index:0}];
+  while(stack.length){
+    const frame=stack.at(-1);
+    if(frame.node.nodeName === '#text'){
+      stack.pop();
+      for(const ch of frame.node.value){
+        if(/\s/u.test(ch)){
+          if(chars.length)pendingSpace=true;
+          continue;
+        }
+        if(pendingSpace){
+          if(chars.length===limit)return {textExcerpt:chars.join(''),excerptTruncated:true};
+          chars.push(' ');
+          pendingSpace=false;
+        }
+        if(chars.length===limit)return {textExcerpt:chars.join(''),excerptTruncated:true};
+        chars.push(ch);
+      }
+      continue;
+    }
+    const children=frame.node.childNodes || [];
+    if(frame.index===children.length){stack.pop();continue;}
+    const child=children[frame.index++];
+    if(excludedExcerptTags.has(child.tagName))continue;
+    // text() joins included child results with spaces, even empty results.
+    if(chars.length)pendingSpace=true;
+    stack.push({node:child,index:0});
+  }
+  return {textExcerpt:chars.join(''),excerptTruncated:false};
+}
+
 // Bounded plain-text evidence, not a rendered visibility claim.
 export function snippetEvidence(node) {
-  const value=clean(text(node));
-  const chars=Array.from(value);
-  return {directive:'data-nosnippet', ...elementEvidence(node),
-    textExcerpt:chars.slice(0,240).join(''), excerptTruncated:chars.length>240};
+  return {directive:'data-nosnippet', ...elementEvidence(node), ...boundedTextExcerpt(node)};
 }
 
 export function documentModel(html, url) {

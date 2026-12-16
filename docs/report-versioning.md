@@ -99,3 +99,11 @@ GitHub Actions run 49744711255, reference 216a0caa7454a0ca6a98aaaed89d01ce424a61
 ## Full browser comparative validation
 
 Benchmark-related pull requests now run the full Chrome comparison in addition to the document microbenchmark. The six fixture/mode combinations alternate candidate/reference order to reduce systematic first-run bias. Both revisions must finish without audit execution or runtime errors, use the same Lighthouse version and expose the same custom audit count. Candidate-specific functional assertions remain. Manual dispatch retains the option to skip Chrome. Results are one cold Node process per revision and scenario, not statistically robust estimates of small differences. Peak RSS excludes Chrome. Native performance measurements are not asserted equal because browser timing varies. No timing threshold is imposed on shared runners.
+
+## Bounded snippet extraction
+
+The data-nosnippet evidence extractor now traverses text incrementally, preserves the existing whitespace normalization, excluded child tags and Unicode code-point limit, and stops when the first extra normalized character proves truncation. It no longer constructs the complete normalized subtree string or a complete character array. The parsed HTML and full body text still exist elsewhere in the model. Whitespace-only suffixes may require traversal to determine whether truncation is necessary. Bilingual regression tests compare the old and new results and verify early termination. No report schema change.
+
+## Observed full browser benchmark (PR 58)
+
+GitHub Actions run 49748248586: all twelve audits completed with no execution errors. Reference/candidate milliseconds: generic basic 16854/21413, generic advanced 32437/32275, product basic 17805/17653, product advanced 33457/33515, article basic 17898/17706, article advanced 33097/33323. Reference/candidate Node peak RSS KiB: 214540/214536, 239880/224456, 223040/213484, 246876/232432, 220476/213768, 244364/246608. Generic Basic was 27.1% slower in this single sample and warrants repeated measurement; the other five time differences were about 1.1% or less. This is not a demonstrated global speedup and excludes Chrome memory.
