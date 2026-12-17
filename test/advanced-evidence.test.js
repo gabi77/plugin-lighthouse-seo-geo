@@ -108,3 +108,18 @@ test('product aggregate and variant evidence requires a unique explicit ID and c
  const unknown=analyzeAdvancedEvidence(html(a),page,snapshot(a,{products:[{id:product,ratingValue:'4.5/5',reviewCount:'13 reviews'}]})).productEvidence;
  assert.equal(unknown.rows.length,0);
 });
+
+test('Advanced evidence matches fresh parsing when reusing the navigation model',async()=>{
+ const {modelForAudit}=await import('../packages/core/document.js');
+ const a=schema({'@type':'Offer','@id':offer,price:'10'});
+ const b=schema({'@type':'Offer','@id':offer,price:'20'});
+ const source=html(a),rendered=snapshot(b);
+ const artifacts={MainDocumentContent:source,URL:{finalDisplayedUrl:page}};
+ const model=modelForAudit(artifacts);
+ assert.deepEqual(analyzeAdvancedEvidence(source,page,rendered,{artifacts}),analyzeAdvancedEvidence(source,page,rendered));
+ assert.equal(modelForAudit(artifacts),model);
+ const other=html(b);
+ assert.deepEqual(analyzeAdvancedEvidence(other,page,rendered,{artifacts}),analyzeAdvancedEvidence(other,page,rendered));
+ assert.equal(modelForAudit(artifacts),model);
+ assert.deepEqual(analyzeAdvancedEvidence(source,page,rendered,{artifacts:{MainDocumentContent:source,URL:{finalDisplayedUrl:'https://example.com/other'}}}),analyzeAdvancedEvidence(source,page,rendered));
+});
