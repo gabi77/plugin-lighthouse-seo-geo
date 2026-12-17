@@ -40,6 +40,11 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     result = await lighthouse(target.href, {port: chrome.port, locale: language === 'fr' ? 'fr' : 'en-US', output: 'json', logLevel: 'error'}, basicMode ? basic : advanced);
     if (!result || (result.lhr.runtimeError && (basicMode || result.lhr.runtimeError.code !== 'NO_LCP'))) throw new Error(result?.lhr.runtimeError?.message || (language === 'fr' ? 'Rapport absent' : 'Missing report'));
     timing.mark('lighthouse');
+  } finally {
+    await chrome.kill();
+    timing.mark('chromeShutdown');
+  }
+  {
     attachReportMetadata(result.lhr, basicMode ? 'basic' : 'advanced');
     timing.mark('lhrEnrichment');
     // Request JSON only from Lighthouse; avoid rendering HTML before enrichment.
@@ -103,9 +108,6 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     await writeFile(resolve(directory, 'audit.findings.json'), JSON.stringify(findings, null, 2));
     timing.mark('findingsExport');
     if(siteAudit)result={...result,siteAudit};
-  } finally {
-    await chrome.kill();
-    timing.mark('chromeShutdown');
   }
   if(measurePhases)result.phaseTiming=timing.snapshot();
   return result;
