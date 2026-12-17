@@ -1,5 +1,5 @@
 // Run separate Node processes for each measurement; Chrome memory is NOT included.
-// Usage: node scripts/benchmark-stability.js [--reference /path/to/checkout] [--public-smoke]
+// Usage: node scripts/benchmark-stability.js [--reference /path/to/checkout] [--public-smoke] [--repetitions 1..5]
 import {createServer} from 'node:http';
 import {mkdtemp,readFile,writeFile,rm,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -24,6 +24,14 @@ if(args[0]==='--worker'){
 }else{
   const referenceIndex=args.indexOf('--reference'),reference=referenceIndex>=0?resolve(args[referenceIndex+1]):null;
   const smoke=args.includes('--public-smoke');
+  const repetitionIndex=args.indexOf('--repetitions');
+  const repetitions=repetitionIndex<0?1:Number(args[repetitionIndex+1]);
+  if(!Number.isInteger(repetitions)||repetitions<1||repetitions>5)throw new Error('Expected --repetitions 1..5');
+  const median=values=>{
+    const sorted=[...values].sort((a,b)=>a-b);
+    const mid=Math.floor(sorted.length/2);
+    return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+  };
   const workspace=await mkdtemp(join(tmpdir(),'seo-geo-bench-'));
   const fixture=await readFile(join(root,'test/fixtures/good.html'),'utf8');
   const structured=(data,body)=>'<!doctype html><html lang="en"><head><title>Benchmark</title><meta name="description" content="Benchmark fixture"><script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org',...data})+'</script></head><body><main>'+body+'</main></body></html>';
@@ -37,7 +45,7 @@ if(args[0]==='--worker'){
     else if(req.url==='/robots.txt'){res.writeHead(200,{'content-type':'text/plain'});res.end('User-agent: *\nDisallow:\n');}
     else{res.writeHead(404);res.end();}
   });
-  const result={schemaVersion:1,node:process.version,platform:process.platform,metricScope:'wall-clock auditUrl and Node process maximum RSS, excludes Chrome; one cold process per sample',rows:[],publicSmoke:[]};
+  const result={schemaVersion:1,node:process.version,platform:process.platform,metricScope:'wall-clock auditUrl and Node process maximum RSS, excludes Chrome; one cold process per sample',repetitions,rows:[],summaries:[],publicSmoke:[]};
   const run=async(checkout,url,mode,label)=>{
     try{
       const {stdout}=await exec(process.execPath,[fileURLToPath(import.meta.url),'--worker',checkout,url,mode,join(workspace,label)],{timeout:180000,maxBuffer:2*1024*1024});
@@ -49,18 +57,29 @@ if(args[0]==='--worker'){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   try{
     const origin='http://127.0.0.1:'+server.address().port;
-    for(const route of routes.keys())for(const mode of ['basic','advanced']){
+    for(let repetition=1;repetition<=repetitions;repetition++)for(const route of routes.keys())for(const mode of ['basic','advanced']){
       // Alternate execution order to reduce systematic first-run bias.
       const candidateRun=()=>run(root,origin+route,mode,'candidate-'+route.slice(1)+'-'+mode);
       const baselineRun=()=>reference?run(reference,origin+route,mode,'reference-'+route.slice(1)+'-'+mode):null;
-      const baselineFirst=!!reference && result.rows.length%2===1;
+      const baselineFirst=!!reference && (result.rows.length+repetition-1)%2===1;
       let candidate,baseline;
       if(baselineFirst){baseline=await baselineRun();candidate=await candidateRun();}
       else{candidate=await candidateRun();baseline=await baselineRun();}
-      result.rows.push({fixture:route.slice(1),mode,candidate,baseline,baselineFirst,
+      result.rows.push({fixture:route.slice(1),mode,repetition,candidate,baseline,baselineFirst,
         elapsedDeltaMs:candidate.status==='completed'&&baseline?.status==='completed'?candidate.elapsedMs-baseline.elapsedMs:null,
         nodeRssDeltaKiB:candidate.status==='completed'&&baseline?.status==='completed'?candidate.nodeMaxRssKiB-baseline.nodeMaxRssKiB:null});
       console.log(JSON.stringify(result.rows.at(-1)));
+    }
+    for(const route of routes.keys())for(const mode of ['basic','advanced']){
+      const rows=result.rows.filter(row=>row.fixture===route.slice(1)&&row.mode===mode);
+      const summarize=side=>{
+        const values=rows.map(row=>row[side]).filter(x=>x?.status==='completed'&&!x.errors.length&&!x.runtimeError);
+        if(!values.length)return null;
+        const elapsed=values.map(x=>x.elapsedMs),rss=values.map(x=>x.nodeMaxRssKiB);
+        return {completed:values.length,expected:repetitions,medianMs:median(elapsed),minMs:Math.min(...elapsed),maxMs:Math.max(...elapsed),medianNodeRssKiB:median(rss),maxNodeRssKiB:Math.max(...rss)};
+      };
+      const candidate=summarize('candidate'),baseline=summarize('baseline');
+      result.summaries.push({fixture:route.slice(1),mode,candidate,baseline,medianDeltaMs:candidate?.completed===repetitions&&baseline?.completed===repetitions?candidate.medianMs-baseline.medianMs:null});
     }
     // Real-site smoke is sequential, opt-in and does not enable crawling or agent probes.
     if(smoke)for(const url of ['https://schema.org/Product','https://www.gabi77.com/','https://www.cap-adrenaline.com/']){
