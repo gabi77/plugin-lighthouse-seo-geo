@@ -1,5 +1,5 @@
 // Bounded, evidence-only comparisons. Never expand remote contexts or infer identity from names.
-import {documentModel,types,clean,text} from './document.js';
+import {documentModel,modelForAudit,types,clean,text} from './document.js';
 import {questionSections,questionMarkup} from './aeo.js';
 import {feedDate} from './feed-inspection.js';
 const MAX=100,MAX_HTML=5_000_000,MAX_JSON=500_000,MAX_RECORDS=2000;
@@ -75,11 +75,11 @@ const containsNormalized=(h,n)=>{
 const passage=(hay,needle)=>containsNormalized(norm(hay),norm(needle));
 const exactDate=v=>typeof v==='string'?feedDate(v,'iso'):null;
 const safeDestination=(v,base)=>{const a=url(v,base);if(!a)return null;const u=new URL(a);u.search='';u.hash='';return u.href;};
-export function analyzeAdvancedEvidence(html,pageUrl,rendered){
+export function analyzeAdvancedEvidence(html,pageUrl,rendered,{artifacts}={}){
   const report={schemaVersion:1,status:'unverified',structured:{status:'unverified',rows:[]},commercial:{status:'unverified',rows:[]},answers:{status:'unverified',rows:[]},dates:{status:'unverified',rows:[]},formContext:{status:'unverified',rows:[]},contentFields:{status:'unverified',rows:[]}};
   const ev=rendered?.evidence;
   if(!ev||typeof html!=='string'||html.length>MAX_HTML||rendered.url!==pageUrl)return report;
-  let m;try{m=documentModel(html,pageUrl);}catch{return report;}
+  let m;try{m=artifacts?.URL?.finalDisplayedUrl===pageUrl&&artifacts.MainDocumentContent===html?modelForAudit(artifacts):documentModel(html,pageUrl);}catch{return report;}
   const initial=structured(m.all('script').filter(n=>n.attrs?.some(a=>a.name==='type'&&a.value.trim().toLowerCase()==='application/ld+json')).map(n=>(n.childNodes||[]).map(x=>x.value||'').join('')),m.baseUrl);
   const final=structured(ev.jsonld,ev.baseUrl,ev.jsonldLimited);
   report.structured={status:initial.complete&&final.complete?'compared':'partial',initial:coverage(initial),rendered:coverage(final),rows:[],limited:false};

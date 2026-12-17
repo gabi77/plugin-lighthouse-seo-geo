@@ -74,7 +74,7 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
       findings.feedInspection = await inspectDeclaredFeeds(findings.feedDiscovery, pageUrl);
       timing.mark('feedInspection');
       try {
-        findings.advancedEvidence=analyzeAdvancedEvidence(result.artifacts?.MainDocumentContent,pageUrl,collection?.rendered);
+        findings.advancedEvidence=analyzeAdvancedEvidence(result.artifacts?.MainDocumentContent,pageUrl,collection?.rendered,{artifacts:result.artifacts});
       } catch {
         findings.advancedEvidence={schemaVersion:1,status:'unverified',reason:'local-comparison-failed'};
       }
