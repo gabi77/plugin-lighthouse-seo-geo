@@ -15,13 +15,13 @@ const resolveHttp=(value,base)=>{
     return url.href;
   }catch{return null;}
 };
-export function discoverFeeds(html,pageUrl,{limits=FEED_DISCOVERY_LIMITS}={}){
+export function discoverFeeds(html,pageUrl,{limits=FEED_DISCOVERY_LIMITS,getRoot=()=>parse(html)}={}){
   const report={schemaVersion:1,scope:'initial-html-feed-autodiscovery',status:'unverified',feeds:[],invalidDeclarations:0,duplicateDeclarations:0,networkChecked:false};
   const page=resolveHttp(pageUrl);
   if(!page)return {...report,reason:'page-url-unavailable'};
   if(typeof html!=='string')return {...report,reason:'initial-html-unavailable'};
   if(html.length>limits.htmlChars)return {...report,reason:'initial-html-limit'};
-  const root=parse(html),stack=[root],declarations=[];
+  const root=getRoot(),stack=[root],declarations=[];
   let nodes=0,base=page,baseSeen=false;
   while(stack.length){
     const node=stack.pop();

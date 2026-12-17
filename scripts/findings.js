@@ -12,9 +12,11 @@ const nativeAudits = {
   'seo-anchor-specificity': ['link-text'], 'seo-robots-file': ['robots-txt'], 'geo-llms-file': ['llms-txt'],
 };
 import {webMcpDeclarationDrift} from '../packages/core/webmcp-declaration-drift.js';
+import {declarationRoot} from '../packages/core/declaration-root.js';
 import {discoverFeeds} from '../packages/core/feed-discovery.js';
 
 export function findingsReport(lhr, artifacts) {
+  const getRoot=artifacts?declarationRoot(artifacts):undefined;
   const english = !String(lhr.configSettings?.locale || 'fr').startsWith('fr');
   const audits = Object.values(lhr.audits).filter(a => /^(seo-|geo-|aeo-|perf-)/.test(a.id));
   const status = a => {
@@ -71,7 +73,7 @@ export function findingsReport(lhr, artifacts) {
     nativeVersionMatchesReview: lhr.lighthouseVersion === reviewedLighthouseVersion,
     // References only: native results remain in audit.report.json, outside custom coverage.
     nativeAgenticReferences: nativeAgenticAudits.map(id => ({id, available: !!lhr.audits[id]})),
-    ...(artifacts ? {webMcpObservation: webMcpDeclarationDrift(artifacts), feedDiscovery: discoverFeeds(artifacts.MainDocumentContent, lhr.finalDisplayedUrl)} : {}),
+    ...(artifacts ? {webMcpObservation: webMcpDeclarationDrift(artifacts,{getRoot}), feedDiscovery: discoverFeeds(artifacts.MainDocumentContent, lhr.finalDisplayedUrl,{getRoot})} : {}),
     ...(lhr.audits['perf-lcp-scroll-snap'] ? {lcp:{
       milliseconds:lhr.audits['largest-contentful-paint']?.numericValue ?? null,
       error:lhr.audits['largest-contentful-paint']?.errorMessage ?? null,

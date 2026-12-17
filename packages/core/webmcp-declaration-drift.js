@@ -18,10 +18,10 @@ const add = (map,name,description) => {
   map.set(name,list);
   return true;
 };
-const initialDeclarations = html => {
+const initialDeclarations = (html,getRoot=()=>parse(html)) => {
   if(typeof html!=='string')return {reason:'initial-html-unavailable'};
   if(html.length>MAX_HTML_CHARS)return {reason:'initial-html-limit'};
-  const root=parse(html), stack=[root], declarations=new Map();
+  const root=getRoot(), stack=[root], declarations=new Map();
   let visited=0, forms=0;
   while(stack.length){
     const node=stack.pop();
@@ -68,13 +68,13 @@ export function webMcpExposureContext(artifact) {
     frameCount:frames.size,toolsWithUnknownFrame:missing};
 }
 
-export function webMcpDeclarationDrift(artifacts={}) {
+export function webMcpDeclarationDrift(artifacts={}, {getRoot}={}) {
   const support=artifacts?.WebMCP?.isSupported;
   const report={schemaVersion:1,scope:'initial-html-vs-lighthouse-inputs',status:'unverified',
     browserWebMcpSupported:typeof support==='boolean'?support:null,
     toolExecutionPerformed:false,changes:[],ambiguousNames:0,
     exposureContext:webMcpExposureContext(artifacts?.WebMCP)};
-  const initial=initialDeclarations(artifacts?.MainDocumentContent);
+  const initial=initialDeclarations(artifacts?.MainDocumentContent,getRoot);
   const rendered=renderedDeclarations(artifacts?.Inputs?.forms);
   if(initial.reason || rendered.reason)return {...report,reasons:[initial.reason,rendered.reason].filter(Boolean)};
   const names=new Set([...initial.declarations.keys(),...rendered.declarations.keys()]);
