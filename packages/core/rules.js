@@ -1,5 +1,14 @@
 import {IntlMessageFormat} from 'intl-messageformat';
-const formatCount = (pattern, values) => new IntlMessageFormat(pattern, 'fr-FR').format(values);
+const countFormatters = new Map();
+const formatCount = (pattern, values) => {
+  let formatter = countFormatters.get(pattern);
+  if (!formatter) {
+    formatter = new IntlMessageFormat(pattern, 'fr-FR');
+    if (countFormatters.size >= 32) countFormatters.delete(countFormatters.keys().next().value);
+    countFormatters.set(pattern, formatter);
+  }
+  return formatter.format(values);
+};
 import {attr, clean, text, location, types, directives, snippetEvidence, elementEvidence} from './document.js';
 import {detailedSeoRules} from './detailed-rules.js';
 
