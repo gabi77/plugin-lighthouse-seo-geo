@@ -142,6 +142,12 @@ export function documentModel(html, url) {
 
 // The URL artifact is shared by localized audit wrappers for this navigation.
 const models = new WeakMap();
+// Read only: avoid creating a full audit model for bounded declaration readers.
+export function cachedDocumentModel({MainDocumentContent,URL}={}){
+  const cached=models.get(URL);
+  return cached&&cached.html===MainDocumentContent&&cached.url===URL?.finalDisplayedUrl?cached.model:undefined;
+}
+
 export function modelForAudit({MainDocumentContent, URL}) {
   const cached = models.get(URL);
   if (cached && cached.html === MainDocumentContent && cached.url === URL.finalDisplayedUrl) return cached.model;
