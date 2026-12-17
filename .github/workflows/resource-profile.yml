@@ -1,0 +1,43 @@
+name: Resource profiling
+on:
+  pull_request:
+    paths:
+      - 'scripts/benchmark-resources.js'
+      - 'scripts/resource-memory.js'
+      - 'scripts/process-tree-sampler.js'
+      - 'scripts/audit.js'
+      - 'test/resource-memory.test.js'
+      - '.github/workflows/resource-profile.yml'
+      - 'config/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+      CHROME_NO_SANDBOX: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test test/resource-memory.test.js test/process-tree-sampler.test.js
+      - name: Record environment
+        run: |
+          mkdir -p reports
+          { git rev-parse HEAD; node --version; google-chrome --version; uname -a; } > reports/resource-environment.txt
+      - name: Profile matched native and plugin audits
+        run: node scripts/benchmark-resources.js --repetitions 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resource-profile
+          path: |
+            reports/resource-profile.json
+            reports/resource-environment.txt
+          retention-days: 30
