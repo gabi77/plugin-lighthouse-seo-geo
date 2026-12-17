@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased — target 2.1.0
+
+- Expose existing initial-HTML question source lines in structured AEO findings, with null for missing or ambiguous locations; preserve existing report schemas and scoring.
+
 ## 2.0.0 — 2026-12-16
 
 - Explicit LHR metadata, public enrichment API, synchronized CLI HTML/JSON, versioned LHR and Findings schemas.
