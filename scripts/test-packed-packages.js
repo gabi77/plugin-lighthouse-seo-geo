@@ -14,7 +14,7 @@ try{
     archives.push(join(dir,packed[0].filename));
   }
   await writeFile(join(dir,'package.json'),JSON.stringify({name:'isolated-consumer',version:'0.0.0',private:true,type:'module'}));
-  npm(['install','--ignore-scripts','--no-audit','--no-fund','--no-package-lock','lighthouse@'+manifest.devDependencies.lighthouse,...archives],dir);
+  npm(['install','--ignore-scripts','--no-audit','--no-fund','--no-package-lock','lighthouse@'+manifest.devDependencies.lighthouse,'chrome-launcher@'+manifest.devDependencies['chrome-launcher'],...archives],dir);
   await writeFile(join(dir,'smoke.mjs'),`
 import assert from 'node:assert/strict';
 import {realpathSync} from 'node:fs';
@@ -45,8 +45,41 @@ assert.equal(lhr.seoGeo.pluginVersion,pluginVersion);
 assert.equal(lhr.seoGeo.mode,'basic');
 assert.equal(lhr.seoGeo.schemaVersion,schemaVersion);
 console.log('Packed package imports and metadata API verified');
+if(process.env.CHROME_PATH){
+  const {createServer}=await import('node:http');
+  const {default:lighthouse,generateReport}=await import('lighthouse');
+  const {launch}=await import('chrome-launcher');
+  const server=createServer((req,res)=>{
+    if(req.url==='/robots.txt'){res.writeHead(200,{'content-type':'text/plain'});res.end('User-agent: *\\nAllow: /');return;}
+    res.writeHead(200,{'content-type':'text/html'});
+    res.end('<!doctype html><html lang="en"><head><title>Package smoke</title><meta name="description" content="Package smoke fixture"></head><body><main><h1>Question?</h1><p>Answer from packed modules.</p></main></body></html>');
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  let chrome;
+  try{
+    chrome=await launch({chromeFlags:['--headless=new',...(process.env.CHROME_NO_SANDBOX==='1'?['--no-sandbox']:[])]});
+    const names=['lighthouse-plugin-seo-advanced','lighthouse-plugin-geo-audit','lighthouse-plugin-aeo-audit'];
+    for(const locale of ['fr','en-US']){
+      const config={extends:'lighthouse:default',settings:{onlyCategories:names},audits:plugins.flatMap(p=>p.audits),categories:Object.fromEntries(names.map((name,i)=>[name,plugins[i].category]))};
+      const result=await lighthouse('http://127.0.0.1:'+server.address().port+'/',{port:chrome.port,locale,output:'json',logLevel:'error'},config);
+      assert.ok(result?.lhr);
+      assert.equal(result.lhr.runtimeError,undefined);
+      attachReportMetadata(result.lhr,'basic');
+      for(const plugin of plugins)for(const ref of plugin.category.auditRefs){
+        assert.ok(result.lhr.audits[ref.id],ref.id);
+        assert.notEqual(result.lhr.audits[ref.id].scoreDisplayMode,'error',ref.id);
+      }
+      assert.equal(result.lhr.categories[names[2]].score,null);
+      assert.equal(result.lhr.audits['aeo-question-sections'].details.items[0].answer,'Answer from packed modules.');
+      assert.ok(generateReport(result.lhr,'html').includes('seoGeo'));
+    }
+    console.log('Packed browser navigation verified in FR and EN');
+  }finally{
+    try{if(chrome)await chrome.kill();}finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
+  }
+}
 `);
-  execFileSync(process.execPath,[join(dir,'smoke.mjs')],{cwd:dir,stdio:'inherit',timeout:60000});
+  execFileSync(process.execPath,[join(dir,'smoke.mjs')],{cwd:dir,stdio:'inherit',timeout:180000});
 }finally{
   await rm(dir,{recursive:true,force:true});
 }
