@@ -26,12 +26,25 @@ export function readTreeMemory(root){
  const parent=processes.find(p=>p.pid===root);
  if(!parent)return null;
  const read=(pid,file,key)=>{try{return parseMemoryKiB(readFileSync('/proc/'+pid+'/'+file,'utf8'),key);}catch{return null;}};
- const rows=[parent,...collectDescendants(processes,root)].map(p=>{
+ const descendants=collectDescendants(processes,root);
+ const rows=[parent,...descendants].map(p=>{
   const rssKiB=read(p.pid,'status','VmRSS'),pssKiB=read(p.pid,'smaps_rollup','Pss');
   try{if(parseProcessStat(readFileSync('/proc/'+p.pid+'/stat','utf8'))?.start===p.start)return {rssKiB,pssKiB};}catch{}
   return {rssKiB:null,pssKiB:null};
  });
- return summarizeMemory(rows);
+ return {...summarizeMemory(rows),observed:descendants.map(({pid,start})=>({pid,start}))};
+}
+export function countSurvivingProcesses(observed){
+ if(process.platform!=='linux')return null;
+ let alive=0;
+ for(const {pid,start} of observed){
+  try{
+   const stat=readFileSync('/proc/'+pid+'/stat','utf8');
+   const state=stat.slice(stat.lastIndexOf(')')+2).split(/\s+/)[0];
+   if(parseProcessStat(stat)?.start===start&&state!=='Z'&&state!=='X')alive++;
+  }catch{}
+ }
+ return alive;
 }
 export function readCgroupMemory(){
  // Standard cgroup v2 mount only. Read-only; never reset a shared high-water mark.
