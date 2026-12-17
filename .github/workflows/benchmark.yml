@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/benchmark-*.js'
       - '.github/workflows/benchmark.yml'
+      - 'package.json'
   workflow_dispatch:
     inputs:
       reference:
@@ -15,6 +16,10 @@ on:
         type: choice
         options: ['1', '2', '3', '4', '5']
         default: '3'
+      load:
+        description: 'Compare two local audits sequentially and concurrently (benchmark only)'
+        type: boolean
+        default: true
       browser:
         description: 'Include full Chrome audit comparison'
         type: boolean
@@ -66,7 +71,10 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
           CHROME_NO_SANDBOX: '1'
-        run: npm run measure:stability -- --reference ../reference --repetitions ${{ inputs.repetitions || '3' }}
+        run: |
+          args=(--reference ../reference --repetitions "${{ inputs.repetitions || '3' }}")
+          if [[ "${{ github.event_name }}" == pull_request || "${{ inputs.load }}" == true ]]; then args+=(--load); fi
+          npm run measure:stability -- "${args[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
