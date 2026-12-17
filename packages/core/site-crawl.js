@@ -38,13 +38,16 @@ function shingles(value, size = 3) {
   const tokens = String(value || '').toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
   if (tokens.length < 20) return new Set();
   if (tokens.length < size) return new Set([tokens.join(' ')]);
-  return new Set(Array.from({length: tokens.length - size + 1}, (_, i) => tokens.slice(i, i + size).join(' ')));
+  const result = new Set();
+  for (let i=0;i<=tokens.length-size;i++) result.add(tokens.slice(i,i+size).join(' '));
+  return result;
 }
 
 function jaccard(a, b) {
   if (!a.size || !b.size) return null;
   let intersection = 0;
-  for (const value of a) if (b.has(value)) intersection++;
+  const [small,large]=a.size<=b.size?[a,b]:[b,a];
+  for (const value of small) if (large.has(value)) intersection++;
   const union = a.size + b.size - intersection;
   return union ? intersection / union : null;
 }
@@ -100,12 +103,13 @@ async function fetchPage(url, origin, fetcher, limits) {
     }
 
     const chunks = [];
+    const decoder = new TextDecoder('utf-8');
     let size = 0;
     try {
       for await (const chunk of response.body || []) {
         size += chunk.byteLength;
         if (size > limits.bytes) return {state: 'unknown', requestedUrl: url, finalUrl: current, status: response.status, reason: 'TOOL_SIZE_LIMIT', redirects};
-        chunks.push(chunk);
+        chunks.push(decoder.decode(chunk,{stream:true}));
       }
     } catch (error) {
       return {state: 'unknown', requestedUrl: url, finalUrl: current, status: response.status, reason: 'READ_ERROR', error: error.message, redirects};
@@ -118,7 +122,7 @@ async function fetchPage(url, origin, fetcher, limits) {
       contentType,
       redirects,
       headers: Array.from(response.headers, ([name, value]) => ({name, value})),
-      html: new TextDecoder('utf-8').decode(Buffer.concat(chunks, size)),
+      html: chunks.join('') + decoder.decode(),
     };
   }
 
