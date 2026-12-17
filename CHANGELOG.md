@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## 2.2.0 — unreleased
+
+- Close Chrome after Lighthouse returns, before report generation and supplementary processing; preserve error-path cleanup.
+- Reuse the initial navigation model for Advanced evidence and share parsed roots for bounded feed and WebMCP declarations.
+- Assemble supplementary HTML panels once while preserving the previous renderer interfaces.
+- Reduce temporary rendered-DOM collections without changing evidence limits; reuse selector and visibility results within each timeline sample while retaining the isolated eight-second observation.
+- Defer optional Advanced, agent-probe and site-crawl modules until needed.
+- Decode crawl responses incrementally and reduce temporary shingle allocations without changing byte limits, request order or similarity thresholds.
+- Extend comparative benchmarks with Node CPU time, sampled Linux descendant CPU ticks and aggregate RSS, and bounded local sequential/concurrent load batches. Sampling may miss short-lived processes and RSS counts shared pages repeatedly. No quantified improvement is claimed pending qualification.
+- Preserve Lighthouse 13.8.0, LHR schema 3.2.0, Findings schema 1 and 35/40 Basic/Advanced custom audit counts.
+
 ## 2.1.0 — 2026-12-17
 
 - Expose existing initial-HTML question source lines in structured AEO findings, with null for missing or ambiguous locations; preserve existing report schemas and scoring.

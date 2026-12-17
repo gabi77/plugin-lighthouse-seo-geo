@@ -2,7 +2,7 @@
 
 [Français](README.md) · **English**
 
-[![Version](https://img.shields.io/badge/version-2.1.0-0969da)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.2.0-0969da)](CHANGELOG.md)
 [![Lighthouse](https://img.shields.io/badge/Lighthouse-13.8.0-F44B21?logo=lighthouse&logoColor=white)](#install-and-run-your-first-audit)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?logo=node.js&logoColor=white)](#install-and-run-your-first-audit)
 [![Audits](https://img.shields.io/badge/audits-40%20Advanced%20%7C%2035%20Basic-7b61ff)](#choose-a-mode)
@@ -27,7 +27,7 @@ npm ci
 npm run audit -- https://www.lemonde.fr/ --lang en --output reports/first
 ```
 
-Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mode on one page and requires no previous report. To install a specific published version, add `--branch v2.1.0` to the clone command once it appears in the [tag list](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Install the package from the Git repository.
+Open **`reports/first/audit.report.html`**. The first audit runs in Advanced mode on one page and requires no previous report. To install a specific published version, add `--branch v2.2.0` to the clone command once it appears in the [tag list](https://github.com/gabi77/plugin-lighthouse-seo-geo/tags). Install the package from the Git repository.
 
 ## Choose a mode
 
@@ -177,3 +177,7 @@ GEO provenance (JSON-LD and HTML), identity and date diagnostics remain informat
 [Cross-page editorial and technical coherence](docs/editorial-coherence.en.md).
 
 [Stability protocol, memory and audit timing benchmarks](docs/stability.en.md).
+
+### Resource qualification
+
+The 2.2.0 comparisons use 2.1.0 as their reference. The protocol covers Node CPU, sampled Linux process-tree resources and sequential or concurrent local audits. Production concurrency is unchanged. No quantified savings are claimed without measurements. [Qualification protocol](docs/resource-qualification-2.2.md).
