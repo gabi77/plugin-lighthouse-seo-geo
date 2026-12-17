@@ -5,7 +5,7 @@ import {mkdtemp,readFile,writeFile,mkdir,rm,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {readTreeMemory,readCgroupMemory,createMemoryAccumulator} from './resource-memory.js';
+import {readTreeMemory,readCgroupMemory,createMemoryAccumulator,countSurvivingProcesses} from './resource-memory.js';
 
 const script=fileURLToPath(import.meta.url);
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -50,20 +50,22 @@ async function run(mode,url,output){
  await mkdir(output,{recursive:true});
  return new Promise(resolve=>{
   const child=fork(script,['--worker',mode,url,output],{execArgv:[],stdio:['ignore','inherit','inherit','ipc'],detached:process.platform==='linux'});
-  const accumulator=createMemoryAccumulator(),boundaries=[];
+  const accumulator=createMemoryAccumulator(),boundaries=[],observed=new Map();
   let phase='startup',result=null,error=null,done=false,samplingErrors=0;
   const before=readCgroupMemory();
-  const sample=()=>{try{accumulator.add(phase,readTreeMemory(child.pid));}catch{samplingErrors++;}};
+  const sample=()=>{try{const row=readTreeMemory(child.pid);for(const p of row?.observed??[])observed.set(p.pid+':'+p.start,p);accumulator.add(phase,row);}catch{samplingErrors++;}};
   const timer=setInterval(sample,500);
   const timeout=setTimeout(()=>{
    error='audit-timeout';
    try{if(process.platform==='linux'&&child.pid)process.kill(-child.pid,'SIGKILL');else child.kill('SIGKILL');}catch{}
   },180000);
-  const finish=(code,signal)=>{
+  const finish=async(code,signal)=>{
    if(done)return;done=true;clearTimeout(timeout);clearInterval(timer);
    const expected=mode==='basic'?35:mode==='advanced'?40:0;
    const valid=code===0&&!!result&&!result.runtimeError&&!result.errors.length&&result.customAudits===expected&&!error;
-   resolve({mode,valid,error:error??(valid?null:'invalid-worker-result'),exitCode:code,signal,result,memory:accumulator.snapshot(),samplingErrors,boundaries,cgroup:{before,after:readCgroupMemory()}});
+   const after=readCgroupMemory();
+   await new Promise(resolve=>setTimeout(resolve,1000));
+   resolve({mode,valid,error:error??(valid?null:'invalid-worker-result'),exitCode:code,signal,result,memory:accumulator.snapshot(),samplingErrors,boundaries,cgroup:{before,after},descendantCheck:{observed:observed.size,survivingAfterGrace:countSurvivingProcesses(observed.values()),graceMs:1000}});
   };
   child.on('message',message=>{
    if(message.type==='phase'){
@@ -74,7 +76,7 @@ async function run(mode,url,output){
    else if(message.type==='error')error=message.message;
   });
   child.once('error',e=>{error=e.message;finish(null,null);});
-  child.once('exit',finish);
+  child.once('close',finish);
   sample();
  });
 }
@@ -109,11 +111,14 @@ async function main(){
     medianSampledRssKiB:values.length===repetitions&&values.every(x=>Number.isFinite(x.memory.peakRssKiB))?median(values.map(x=>x.memory.peakRssKiB)):null,
     medianNodeMaxRssKiB:median(values.map(x=>x.result.nodeMaxRssKiB)),medianElapsedMs:median(values.map(x=>x.result.elapsedMs))};
   });
-  const comparable=rows.every(row=>row.valid)&&new Set(rows.map(row=>row.result?.lighthouseVersion)).size===1;
+  const categories=['seo','accessibility','agentic-browsing','performance'];
+  const nativeCategories=row=>row.result.categories.filter(c=>categories.includes(c)).sort().join(',');
+  const comparable=rows.every(row=>row.valid)&&new Set(rows.map(row=>row.result?.lighthouseVersion)).size===1&&['basic','advanced'].every(mode=>new Set(rows.filter(row=>row.mode===mode||row.mode==='native-'+mode).map(nativeCategories)).size===1);
   const report={schemaVersion:1,node:process.version,platform:process.platform,repetitions,comparable,
    limitations:['Local fixture, sequential cold workers; not a production capacity test.',
     'PSS samples require every observed process to be readable. Transient or reparented children may be missed; sampling is not an exact peak.',
     'RSS double-counts shared pages. PSS and RSS peaks may occur at different times.',
+    'Residual process checks only cover sampled descendant identities, one second after worker exit; missed and reparented children may escape observation.',
     'Phase labels are last received boundary; IPC delay and sampling can blur attribution. Node heap/external memory is sampled only at boundaries.',
     'cgroup values are read-only and may cover the runner or other workloads; peak is not an isolated per-audit measure.',
     'Native controls select the same native categories as Basic or Advanced, but custom artifacts, enrichment and extra exports are absent. Differences reflect the whole plugin pipeline, not solely JS heap.'],
