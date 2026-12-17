@@ -118,3 +118,22 @@ test('three localized AEO audits share extraction without cross-navigation stale
   const changed=await audit.audit({MainDocumentContent:'<main><h2>Other?</h2><p>Different.</p></main>',URL,settings:{locale:'en-US'}},{settings:{locale:'en-US'}});
   assert.equal(changed.details.items[0].question,'Other?');
 });
+
+test('AEO source lines identify initial HTML questions, not JSON-LD declarations',async()=>{
+  const questionHtml='<main>\n<h2>Quel prix ?</h2>\n<p>20 euros.</p>\n</main>';
+  const cases=[
+    ['aeo-question-sections',questionHtml,2],
+    ['aeo-faq-consistency',markup('FAQPage',question('Quel prix ?','99 euros'))+'\n'+questionHtml,3],
+    ['aeo-qa-consistency',markup('QAPage',question('Quel prix ?','20 euros'))+'\n'+questionHtml,3],
+    ['aeo-faq-consistency',markup('FAQPage',question('Absent ?','99 euros'))+'\n'+questionHtml,null],
+    ['aeo-qa-consistency',markup('QAPage',question('Quel prix ?','20 euros'))+'\n'+questionHtml.replace('</main>','<h2>Quel prix ?</h2><p>20 euros.</p></main>'),null],
+    ['aeo-question-sections',body,1],
+  ];
+  for(const locale of ['fr','en-US'])for(const [id,html,line] of cases){
+    const result=await makeAeoAudit(id).audit({MainDocumentContent:html,URL:{finalDisplayedUrl:url},settings:{locale}},{settings:{locale}});
+    const row=result.details.items.find(item=>typeof item.question==='string');
+    assert.ok(row,id);
+    assert.equal(row.line,line,id);
+    assert.equal(row.selector===null,line===null,id);
+  }
+});
