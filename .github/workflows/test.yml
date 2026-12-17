@@ -1,6 +1,8 @@
 name: Tests Lighthouse SEO GEO
 on:
   push:
+    branches:
+      - main
     paths-ignore:
       - 'docs/screenshots/**'
   pull_request:
