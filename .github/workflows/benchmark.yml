@@ -9,7 +9,7 @@ on:
       reference:
         description: 'Reference commit or tag (must support document evidence API)'
         required: true
-        default: 'v2.0.0'
+        default: 'v2.1.0'
       repetitions:
         description: 'Cold browser samples per scenario (1–5)'
         type: choice
@@ -31,7 +31,7 @@ jobs:
           path: candidate
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.reference || 'v2.0.0' }}
+          ref: ${{ inputs.reference || 'v2.1.0' }}
           path: reference
       - uses: actions/setup-node@v4
         with:
