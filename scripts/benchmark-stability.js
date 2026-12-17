@@ -30,6 +30,7 @@ if(args[0]==='--worker'){
 }else{
   const referenceIndex=args.indexOf('--reference'),reference=referenceIndex>=0?resolve(args[referenceIndex+1]):null;
   const smoke=args.includes('--public-smoke');
+  const load=args.includes('--load');
   const repetitionIndex=args.indexOf('--repetitions');
   const repetitions=repetitionIndex<0?1:Number(args[repetitionIndex+1]);
   if(!Number.isInteger(repetitions)||repetitions<1||repetitions>5)throw new Error('Expected --repetitions 1..5');
@@ -51,7 +52,7 @@ if(args[0]==='--worker'){
     else if(req.url==='/robots.txt'){res.writeHead(200,{'content-type':'text/plain'});res.end('User-agent: *\nDisallow:\n');}
     else{res.writeHead(404);res.end();}
   });
-  const result={schemaVersion:1,node:process.version,platform:process.platform,metricScope:'wall-clock auditUrl, Node user/system CPU during auditUrl and process lifetime maximum RSS; Node CPU/RSS excludes child processes; Linux sampled descendant CPU ticks and aggregate RSS are lower-bound observations, not exact peaks or proportional memory; one cold process per sample',repetitions,rows:[],summaries:[],publicSmoke:[]};
+  const result={schemaVersion:1,node:process.version,platform:process.platform,metricScope:'wall-clock auditUrl, Node user/system CPU during auditUrl and process lifetime maximum RSS; Node CPU/RSS excludes child processes; Linux sampled descendant CPU ticks and aggregate RSS are lower-bound observations, not exact peaks or proportional memory; one cold process per sample',repetitions,rows:[],summaries:[],loadBatches:[],publicSmoke:[]};
   const run=async(checkout,url,mode,label)=>{
     try{
       const {stdout}=await exec(process.execPath,[fileURLToPath(import.meta.url),'--worker',checkout,url,mode,join(workspace,label)],{timeout:180000,maxBuffer:2*1024*1024});
@@ -89,6 +90,28 @@ if(args[0]==='--worker'){
       const candidate=summarize('candidate'),baseline=summarize('baseline');
       result.summaries.push({fixture:route.slice(1),mode,candidate,baseline,medianNodeCpuDeltaMs:candidate?.completed===repetitions&&baseline?.completed===repetitions?candidate.medianNodeCpuMs-baseline.medianNodeCpuMs:null,medianDeltaMs:candidate?.completed===repetitions&&baseline?.completed===repetitions?candidate.medianMs-baseline.medianMs:null});
     }
+    // Local fixtures only. Do not mix reference and candidate in a batch.
+    // The parent sampler observes overlapping workers and browser descendants.
+    if(load){
+      for(const mode of ['basic','advanced'])for(const concurrency of [1,2]){
+        for(const [side,checkout] of [['baseline',reference],['candidate',root]]){
+          if(!checkout)continue;
+          const sampler=startProcessTreeSampler(process.pid);
+          const start=performance.now(),samples=[];
+          try{
+            for(let offset=0;offset<2;offset+=concurrency){
+              const batch=await Promise.all(Array.from({length:concurrency},(_,i)=>run(checkout,origin+'/product',mode,'load-'+side+'-'+mode+'-'+concurrency+'-'+(offset+i))));
+              samples.push(...batch);
+            }
+          }finally{sampler.stop();}
+          const valid=samples.every(x=>x.status==='completed'&&!x.errors.length&&!x.runtimeError&&x.customAudits===(mode==='basic'?35:40));
+          result.loadBatches.push({side,mode,concurrency,audits:2,valid,elapsedMs:Math.round(performance.now()-start),
+            nodeCpuMs:valid?samples.reduce((sum,x)=>sum+x.nodeCpuMs,0):null,
+            sampledTree:sampler.snapshot(),samples});
+          console.log(JSON.stringify({loadBatch:result.loadBatches.at(-1)}));
+        }
+      }
+    }
     // Real-site smoke is sequential, opt-in and does not enable crawling or agent probes.
     if(smoke)for(const url of ['https://schema.org/Product','https://www.gabi77.com/','https://www.cap-adrenaline.com/']){
       const observed=await run(root,url,'basic','public-'+result.publicSmoke.length);
@@ -97,6 +120,7 @@ if(args[0]==='--worker'){
     }
     await mkdir(join(root,'reports'),{recursive:true});
     await writeFile(join(root,'reports/stability-benchmark.json'),JSON.stringify(result,null,2)+'\n');
+    for(const batch of result.loadBatches)assert.ok(batch.valid,JSON.stringify(batch));
     // Real-world access variability is evidence, not a deterministic CI assertion.
     for(const row of result.rows){
       assert.equal(row.candidate.status,'completed',JSON.stringify(row));
