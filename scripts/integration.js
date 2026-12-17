@@ -70,7 +70,7 @@ try {
     assert.ok(phaseTiming.totalMs>0);
     assert.ok(phaseTiming.phases.every(p=>Number.isFinite(p.elapsedMs)&&p.elapsedMs>=0));
     const names=phaseTiming.phases.map(p=>p.name);
-    assert.deepEqual(names,['setup','chromeLaunch','lighthouse','lhrEnrichment','reportGeneration','timelineExport','findingsAndWebMcp',...(!basicMode?['feedInspection','advancedEvidence']:[]),'reportExport','findingsExport','chromeShutdown']);
+    assert.deepEqual(names,['setup','chromeLaunch','lighthouse','chromeShutdown','lhrEnrichment','reportGeneration','timelineExport','findingsAndWebMcp',...(!basicMode?['feedInspection','advancedEvidence']:[]),'reportExport','findingsExport']);
     assert.ok(Math.abs(phaseTiming.totalMs-phaseTiming.phases.reduce((sum,p)=>sum+p.elapsedMs,0))<0.001);
     const metadata = {pluginVersion, schemaVersion, mode: basicMode ? 'basic' : 'advanced', retiredAudits: retiredAuditMigration(lhr)};
     assert.deepEqual(lhr.seoGeo, metadata);
