@@ -2,9 +2,9 @@
 
 This checklist must be completed against the combined main branch before merging the version bump.
 
-- [ ] Merge and validate PRs #71–77 individually; resolve any CI failures.
-- [ ] Update and validate the combined regression PR #78; merge only after full CI succeeds.
-- [ ] Update the release branch from main, preserving all integrated changes.
+- [x] Merge and validate PRs #71–77 individually; resolve any CI failures.
+- [x] Update and validate the combined regression PR #78; merge only after full CI succeeds.
+- [x] Update the release branch from main, preserving all integrated changes.
 - [ ] Verify all five manifests and lockfile entries, the CLI version, metadata and isolated packed-package tests.
 - [ ] Run the repeated browser benchmark against v2.0.0 on the combined revision; record results and limitations. Do not claim unmeasured speedups.
 - [ ] Review French and English documentation and finalize the changelog with actual integrated changes and release date. Keep the existing schema versions unless a verified contract change requires otherwise.

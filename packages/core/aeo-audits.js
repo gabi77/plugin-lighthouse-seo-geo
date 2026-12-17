@@ -20,7 +20,7 @@ const excerpt = answer => {
 };
 const structured = (q, sourceType, matchType) => ({
   question:q.question, answer:q.answer, answerExcerpt:excerpt(q.answer),
-  sourceType, matchType, property:q.kind??null, selector:q.selector??null,
+  sourceType, matchType, property:q.kind??null, selector:q.selector??null, line:q.line??null,
 });
 function localized(def,lang){
  const s=strings[lang], makeTable=lang==='fr'?frTable:enTable;

@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file.
 
+## 2.1.0 — 2026-12-17
+
+- Expose existing initial-HTML question source lines in structured AEO findings, with null for missing or ambiguous locations; preserve existing report schemas and scoring.
+- Share the locale-neutral document model and navigation cache between French and English audits; retain localized evidence labels.
+- Cache compiled ICU plural formatters with bounded per-locale storage; add bilingual ICU argument and plural contract checks.
+- Avoid duplicate full CI runs on feature branch pushes while retaining pull request and main validation.
+- Extend isolated npm package smoke tests to real Chrome navigation in both languages.
+- Add repeated browser comparisons against v2.0.0, with median, minimum and maximum elapsed times and Node RSS summaries. Chrome memory is excluded; no combined speedup is claimed without measurement.
+- Extend end-to-end report regression tests with structured AEO source evidence across modes and languages. Keep Lighthouse 13.8.0 and LHR schema 3.2.0 / Findings schema 1.
+
 ## 2.0.0 — 2026-12-16
 
 - Explicit LHR metadata, public enrichment API, synchronized CLI HTML/JSON, versioned LHR and Findings schemas.

@@ -1,6 +1,8 @@
 name: Tests Lighthouse SEO GEO
 on:
   push:
+    branches:
+      - main
     paths-ignore:
       - 'docs/screenshots/**'
   pull_request:
@@ -33,6 +35,9 @@ jobs:
       - run: npm test
       - name: Validate isolated packed packages
         run: node scripts/test-packed-packages.js
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          CHROME_NO_SANDBOX: '1'
       - name: Tests Chrome et rapports HTML/JSON
         run: |
           npm run test:integration
