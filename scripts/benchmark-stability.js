@@ -15,12 +15,15 @@ const args=process.argv.slice(2);
 if(args[0]==='--worker'){
   const [checkout,url,mode,output]=args.slice(1);
   const {auditUrl}=await import(pathToFileURL(join(checkout,'scripts/audit.js')).href);
+  const cpuStart=process.cpuUsage();
   const start=performance.now();
   const result=await auditUrl(url,{output,basicMode:mode==='basic',language:'en',measurePhases:true,chromeFlags:process.env.CHROME_NO_SANDBOX==='1'?['--no-sandbox']:[]});
   const elapsedMs=Math.round(performance.now()-start);
+  const cpu=process.cpuUsage(cpuStart);
+  const nodeCpuMs=(cpu.user+cpu.system)/1000;
   const findings=JSON.parse(await readFile(join(output,'audit.findings.json'),'utf8'));
   const errors=Object.values(result.lhr.audits).filter(a=>a.scoreDisplayMode==='error').map(a=>a.id);
-  console.log('BENCH_RESULT '+JSON.stringify({elapsedMs,phaseTiming:result.phaseTiming??null,lighthouseTiming:lighthouseTiming(result.lhr),nodeMaxRssKiB:process.resourceUsage().maxRSS,customAudits:findings.audits.length,lighthouseVersion:result.lhr.lighthouseVersion,errors,runtimeError:result.lhr.runtimeError?.code||null,advancedEvidence:findings.advancedEvidence?.status||null,productEvidence:findings.advancedEvidence?.productEvidence?.rows?.map(({field,kind})=>({field,kind}))||[],timelineFields:result.lhr.audits['geo-field-timeline']?.details?.items?.filter(x=>x.kind==='dom').map(x=>x.field)||[]}));
+  console.log('BENCH_RESULT '+JSON.stringify({elapsedMs,phaseTiming:result.phaseTiming??null,lighthouseTiming:lighthouseTiming(result.lhr),nodeCpuMs,nodeUserCpuMs:cpu.user/1000,nodeSystemCpuMs:cpu.system/1000,nodeMaxRssKiB:process.resourceUsage().maxRSS,customAudits:findings.audits.length,lighthouseVersion:result.lhr.lighthouseVersion,errors,runtimeError:result.lhr.runtimeError?.code||null,advancedEvidence:findings.advancedEvidence?.status||null,productEvidence:findings.advancedEvidence?.productEvidence?.rows?.map(({field,kind})=>({field,kind}))||[],timelineFields:result.lhr.audits['geo-field-timeline']?.details?.items?.filter(x=>x.kind==='dom').map(x=>x.field)||[]}));
 }else{
   const referenceIndex=args.indexOf('--reference'),reference=referenceIndex>=0?resolve(args[referenceIndex+1]):null;
   const smoke=args.includes('--public-smoke');
@@ -45,7 +48,7 @@ if(args[0]==='--worker'){
     else if(req.url==='/robots.txt'){res.writeHead(200,{'content-type':'text/plain'});res.end('User-agent: *\nDisallow:\n');}
     else{res.writeHead(404);res.end();}
   });
-  const result={schemaVersion:1,node:process.version,platform:process.platform,metricScope:'wall-clock auditUrl and Node process maximum RSS, excludes Chrome; one cold process per sample',repetitions,rows:[],summaries:[],publicSmoke:[]};
+  const result={schemaVersion:1,node:process.version,platform:process.platform,metricScope:'wall-clock auditUrl, Node user/system CPU during auditUrl and process lifetime maximum RSS; excludes Chrome and child processes; one cold process per sample',repetitions,rows:[],summaries:[],publicSmoke:[]};
   const run=async(checkout,url,mode,label)=>{
     try{
       const {stdout}=await exec(process.execPath,[fileURLToPath(import.meta.url),'--worker',checkout,url,mode,join(workspace,label)],{timeout:180000,maxBuffer:2*1024*1024});
@@ -67,6 +70,7 @@ if(args[0]==='--worker'){
       else{candidate=await candidateRun();baseline=await baselineRun();}
       result.rows.push({fixture:route.slice(1),mode,repetition,candidate,baseline,baselineFirst,
         elapsedDeltaMs:candidate.status==='completed'&&baseline?.status==='completed'?candidate.elapsedMs-baseline.elapsedMs:null,
+        nodeCpuDeltaMs:candidate.status==='completed'&&baseline?.status==='completed'?candidate.nodeCpuMs-baseline.nodeCpuMs:null,
         nodeRssDeltaKiB:candidate.status==='completed'&&baseline?.status==='completed'?candidate.nodeMaxRssKiB-baseline.nodeMaxRssKiB:null});
       console.log(JSON.stringify(result.rows.at(-1)));
     }
@@ -76,10 +80,10 @@ if(args[0]==='--worker'){
         const values=rows.map(row=>row[side]).filter(x=>x?.status==='completed'&&!x.errors.length&&!x.runtimeError);
         if(!values.length)return null;
         const elapsed=values.map(x=>x.elapsedMs),rss=values.map(x=>x.nodeMaxRssKiB);
-        return {completed:values.length,expected:repetitions,medianMs:median(elapsed),minMs:Math.min(...elapsed),maxMs:Math.max(...elapsed),medianNodeRssKiB:median(rss),maxNodeRssKiB:Math.max(...rss)};
+        return {completed:values.length,expected:repetitions,medianMs:median(elapsed),minMs:Math.min(...elapsed),maxMs:Math.max(...elapsed),medianNodeCpuMs:median(values.map(x=>x.nodeCpuMs)),maxNodeCpuMs:Math.max(...values.map(x=>x.nodeCpuMs)),medianNodeRssKiB:median(rss),maxNodeRssKiB:Math.max(...rss)};
       };
       const candidate=summarize('candidate'),baseline=summarize('baseline');
-      result.summaries.push({fixture:route.slice(1),mode,candidate,baseline,medianDeltaMs:candidate?.completed===repetitions&&baseline?.completed===repetitions?candidate.medianMs-baseline.medianMs:null});
+      result.summaries.push({fixture:route.slice(1),mode,candidate,baseline,medianNodeCpuDeltaMs:candidate?.completed===repetitions&&baseline?.completed===repetitions?candidate.medianNodeCpuMs-baseline.medianNodeCpuMs:null,medianDeltaMs:candidate?.completed===repetitions&&baseline?.completed===repetitions?candidate.medianMs-baseline.medianMs:null});
     }
     // Real-site smoke is sequential, opt-in and does not enable crawling or agent probes.
     if(smoke)for(const url of ['https://schema.org/Product','https://www.gabi77.com/','https://www.cap-adrenaline.com/']){
