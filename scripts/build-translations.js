@@ -20,6 +20,7 @@ for (const path of sources) {
     if (node.type === 'Literal' && typeof node.value === 'string') {
       checkMessage(node.value, path, node);
       let translated = Object.hasOwn(dictionary,node.value) ? dictionary[node.value] : undefined;
+      if (path === 'packages/core/document.js' && node.value === './document-model.js') translated = '../document-model.js';
       if (path.startsWith('gatherers/')) {
         if (node.value === 'lighthouse-seo-geo-core') translated = 'lighthouse-seo-geo-core/en/audit-engine.js';
         else if (/^lighthouse-seo-geo-core\/(document|robots)\.js$/.test(node.value)) translated = node.value.replace('-core/', '-core/en/');
