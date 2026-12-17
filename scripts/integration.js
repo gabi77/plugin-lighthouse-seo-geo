@@ -12,7 +12,7 @@ import advancedConfig from '../config/advanced.js';
 // Lighthouse 13.8 ReportScoring excludes these modes from the category average.
 const effectiveWeight=(audit,weight)=>['notApplicable','informative','manual'].includes(audit.scoreDisplayMode)?0:weight;
 
-const good = (await readFile(new URL('../test/fixtures/good.html', import.meta.url),'utf8')).replace('</main>', '<span data-nosnippet>Snippet evidence fixture</span></main>');
+const good = (await readFile(new URL('../test/fixtures/good.html', import.meta.url),'utf8')).replace('</main>', '<section>\n<h2>Package integration question?</h2>\n<p>Package integration answer.</p>\n</section><span data-nosnippet>Snippet evidence fixture</span></main>');
 const bad = await readFile(new URL('../test/fixtures/bad.html', import.meta.url));
 const scrollFixture = await readFile(new URL('../test/fixtures/early-scroll.html',import.meta.url));
 const timelineFixtures = new Map();
@@ -113,6 +113,13 @@ try {
       assert.deepEqual(actualRefs,nativeRefs,id);
     }
     if(page==='good'){
+      const question=lhr.audits['aeo-question-sections'].details.items.find(row=>row.question==='Package integration question?');
+      assert.ok(question,'Missing structured AEO question');
+      assert.equal(question.answer,'Package integration answer.');
+      assert.equal(question.line,good.slice(0,good.indexOf('<h2>Package integration question?')).split('\n').length);
+      assert.match(question.selector,/section:nth-of-type\(\d+\) > h2:nth-of-type\(1\)$/);
+      assert.equal(question.sourceType,'HTML');
+      assert.equal(question.matchType,'candidate');
       const source=lhr.audits['geo-snippet-controls'].details.items.find(row=>row.directive==='data-nosnippet');
       const reference=lhr.audits['geo-bing-grounding-controls'].details.items.find(row=>row.relatedAuditId==='geo-snippet-controls');
       assert.equal(source.textExcerpt,'Snippet evidence fixture');
