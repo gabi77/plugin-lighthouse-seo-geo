@@ -1,3 +1,4 @@
+import {assembleReport} from './report-assembly.js';
 import {createPhaseTiming} from './phase-timing.js';
 import {attachReportMetadata} from './report-metadata.js';
 import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
@@ -9,9 +10,9 @@ import advanced from '../config/advanced.js';
 import basic from '../config/basic.js';
 import {findingsReport} from './findings.js';
 import {inspectDeclaredFeeds} from '../packages/core/feed-collection.js';
-import {embedFeedReport} from './feed-report.js';
-import {embedWebMcpObservation} from './webmcp-report.js';
-import {timelineSvg, embedTimeline} from './geo-timeline-svg.js';
+import {feedFragment} from './feed-report.js';
+import {webMcpFragment} from './webmcp-report.js';
+import {timelineSvg, timelineFragment} from './geo-timeline-svg.js';
 import {siteSummary} from './site-summary.js';
 import {validateProfile} from '../packages/core/first-run.js';
 import {compareSite} from './site-comparison.js';
@@ -20,7 +21,7 @@ import {crawlSite} from '../packages/core/site-crawl.js';
 import {analyzeAdvancedEvidence} from '../packages/core/advanced-evidence.js';
 import {correlatePageDates,contentResourceEvidence} from '../packages/core/page-provenance.js';
 import {inspectAgentProfiles} from '../packages/core/agent-profile-probes.js';
-import {embedAdvancedEvidence} from './advanced-evidence-report.js';
+import {advancedEvidenceFragment} from './advanced-evidence-report.js';
 
 export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr', crawlPages = 0, crawlDepth = 1, profile, baseline, agentProbes = false, measurePhases = false} = {}) {
   const timing = createPhaseTiming(measurePhases);
@@ -51,13 +52,14 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     // Preserve the public [HTML, JSON] return shape and serialize the enriched LHR.
     result.report = [generateReport(result.lhr, 'html'), JSON.stringify(result.lhr, null, 2)];
     timing.mark('reportGeneration');
+    const fragments=[];
     const directory = resolve(output);
     await mkdir(directory, {recursive: true});
     const timeline = result.lhr.audits['geo-field-timeline'];
     const svg = timelineSvg(timeline, language, result.lhr.audits['largest-contentful-paint']);
     const svgPath = resolve(directory, 'audit.geo-timeline.svg');
     if (svg) {
-      result.report[0] = embedTimeline(result.report[0], svg, timeline, language);
+      fragments.push({html:timelineFragment(svg,timeline,language)});
       await writeFile(svgPath, svg);
     } else {
       await rm(svgPath, {force: true});
@@ -66,7 +68,7 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     const findings = findingsReport(result.lhr, result.artifacts || {});
     findings.mode=basicMode?'basic':'advanced';
     findings.robotsEvidenceSource=basicMode?'lighthouse-native':'public-plugin-collection';
-    result.report[0] = embedWebMcpObservation(result.report[0], findings.webMcpObservation, language);
+    fragments.push({id:'webmcp-observation-panel',html:webMcpFragment(findings.webMcpObservation,language)});
     timing.mark('findingsAndWebMcp');
     if (!basicMode) {
       const collection=result.artifacts?.SeoGeoPage;
@@ -85,9 +87,10 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
         findings.advancedEvidence.agentProfiles=await inspectAgentProfiles(pageUrl,collection?.robots);
         timing.mark('agentProbes');
       }
-      result.report[0]=embedAdvancedEvidence(result.report[0],findings.advancedEvidence,language);
+      fragments.push({id:'advanced-evidence-panel',html:advancedEvidenceFragment(findings.advancedEvidence,language)});
     }
-    result.report[0] = embedFeedReport(result.report[0], findings.feedDiscovery, findings.feedInspection, language);
+    fragments.push({id:'feed-observation-panel',html:feedFragment(findings.feedDiscovery,findings.feedInspection,language)});
+    result.report[0]=assembleReport(result.report[0],fragments);
     await writeFile(resolve(directory, 'audit.report.html'), result.report[0]);
     await writeFile(resolve(directory, 'audit.report.json'), result.report[1]);
     timing.mark('reportExport');

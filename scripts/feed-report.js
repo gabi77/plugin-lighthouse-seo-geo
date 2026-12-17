@@ -1,9 +1,6 @@
 // Static report appendix: untrusted feed evidence is escaped as text only.
 const esc=value=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function embedFeedReport(html,discovery,collection,language='fr'){
-  if(typeof html!=='string'||!discovery||html.includes('id="feed-observation-panel"'))return html;
-  const pos=html.lastIndexOf('</body>');
-  if(pos<0)return html;
+export function feedFragment(discovery,collection,language='fr') {
   const fr=language==='fr',t=(a,b)=>fr?a:b;
   const states={discovered:t('Déclaré','Declared'),'not-declared':t('Non déclaré','Not declared'),partial:t('Partiel','Partial'),unverified:t('Non vérifié','Unverified'),completed:t('Collecte terminée','Collection completed'),inspected:t('Inspecté','Inspected'),absent:t('Absent (HTTP)','Absent (HTTP)'),'invalid-structure':t('Structure invalide','Invalid structure')};
   const reasons={
@@ -55,5 +52,12 @@ export function embedFeedReport(html,discovery,collection,language='fr'){
     '<p>'+t('Collecte réseau : ','Network collection: ')+(collection?state(collection.status)+' · '+t('Requêtes : ','Requests: ')+number(collection.requests):t('Non effectuée (Basic)','Not performed (Basic)'))+'</p>'+
     (rows?'<div class="feed-table"><table><thead><tr>'+headers.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>':'<p>'+t('Aucun flux exploitable dans la collecte.','No usable feed in the collection.')+'</p>')+
     '<p>'+t('Les dates sont déclaratives, pas une preuve de fraîcheur réelle. Aucun seuil de publication, flux obligatoire ni bénéfice de visibilité IA n’est supposé.','Dates are declarations, not proof of actual freshness. No publication threshold, mandatory feed or AI visibility benefit is assumed.')+'</p></section>';
-  return html.slice(0,pos)+panel+html.slice(pos);
+  return panel;
+}
+
+export function embedFeedReport(html, discovery,collection,language='fr') {
+  if(typeof html!=='string'||!discovery||html.includes('id="feed-observation-panel"'))return html;
+  const position=html.lastIndexOf('</body>');
+  if(position<0)return html;
+  return html.slice(0,position)+feedFragment(discovery, collection, language)+html.slice(position);
 }

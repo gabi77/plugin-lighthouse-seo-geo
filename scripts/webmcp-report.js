@@ -2,10 +2,7 @@
 const escapeHtml = value => String(value ?? '').replace(/[\u0000-\u001f\u007f]/g,' ')
   .replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-export function embedWebMcpObservation(html, observation, language='fr') {
-  if(typeof html!=='string' || !observation || html.includes('id="webmcp-observation-panel"'))return html;
-  const position=html.lastIndexOf('</body>');
-  if(position<0)return html;
+export function webMcpFragment(observation, language='fr') {
   const fr=language==='fr';
   const t=(a,b)=>fr?a:b;
   const labels={
@@ -54,5 +51,12 @@ export function embedWebMcpObservation(html, observation, language='fr') {
     (context.reason?'<p>'+text(context.reason,reasons)+'</p>':'')+(notices?'<ul>'+notices+'</ul>':'')+
     '<details open><summary>'+t('Différences de déclaration','Declaration differences')+'</summary>'+summary+'</details>'+
     '<p>'+t('Les différences de collecte ne prouvent ni un défaut JavaScript ni un défaut WebMCP. Une frame distincte ne prouve pas une origine distincte ou un défaut d’autorisation. La collecte native déduplique les outils par nom.','Collection differences do not prove a JavaScript or WebMCP defect. A distinct frame does not establish a distinct origin or an authorization defect. Native collection deduplicates tools by name.')+'</p></section>';
-  return html.slice(0,position)+panel+html.slice(position);
+  return panel;
+}
+
+export function embedWebMcpObservation(html, observation, language='fr') {
+  if(typeof html!=='string'||!observation||html.includes('id="webmcp-observation-panel"'))return html;
+  const position=html.lastIndexOf('</body>');
+  if(position<0)return html;
+  return html.slice(0,position)+webMcpFragment(observation, language)+html.slice(position);
 }
