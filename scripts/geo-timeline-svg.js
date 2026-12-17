@@ -88,11 +88,7 @@ function fieldTable(audit, language) {
     <table><thead><tr>${titles.map(t => '<th scope="col">' + t + '</th>').join('')}</tr></thead><tbody>${body.join('')}</tbody></table></details>`;
 }
 
-export function embedTimeline(html, svg, audit, language) {
-  // The standalone Lighthouse renderer has built its audit table before this script runs.
-  // Insert the figure above the evidence table, keeping the native audit and score intact.
-  const position = html.lastIndexOf('</body>');
-  if (position < 0) return html;
+export function timelineFragment(svg, audit, language) {
   const mount = `<template id="geo-timeline-figure">${svg}${fieldTable(audit, language)}</template><script>
   (() => {
     const template = document.getElementById('geo-timeline-figure');
@@ -101,5 +97,12 @@ export function embedTimeline(html, svg, audit, language) {
     template.remove();
   })();
   </script>`;
-  return html.slice(0, position) + mount + html.slice(position);
+  return mount;
+}
+
+export function embedTimeline(html, svg, audit, language) {
+  
+  const position=html.lastIndexOf('</body>');
+  if(position<0)return html;
+  return html.slice(0,position)+timelineFragment(svg, audit, language)+html.slice(position);
 }
