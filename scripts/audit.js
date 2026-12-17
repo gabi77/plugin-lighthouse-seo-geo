@@ -13,8 +13,9 @@ import {timelineSvg, timelineFragment} from './geo-timeline-svg.js';
 import {validateProfile} from '../packages/core/first-run.js';
 import {advancedEvidenceFragment} from './advanced-evidence-report.js';
 
-export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr', crawlPages = 0, crawlDepth = 1, profile, baseline, agentProbes = false, measurePhases = false} = {}) {
-  const timing = createPhaseTiming(measurePhases);
+export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr', crawlPages = 0, crawlDepth = 1, profile, baseline, agentProbes = false, measurePhases = false, onPhase = undefined} = {}) {
+  const clock = createPhaseTiming(measurePhases);
+  const timing = {mark(name){clock.mark(name);onPhase?.(name);},snapshot:()=>clock.snapshot()};
   if (!['fr', 'en'].includes(language)) throw new Error('Unsupported language: use fr or en.');
   if (basicMode && agentProbes) throw new Error('--agent-probes requires Advanced mode');
   const target = new URL(url);
