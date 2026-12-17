@@ -9,7 +9,12 @@ on:
       reference:
         description: 'Reference commit or tag (must support document evidence API)'
         required: true
-        default: '216a0caa7454a0ca6a98aaaed89d01ce424a6167'
+        default: 'v2.0.0'
+      repetitions:
+        description: 'Cold browser samples per scenario (1–5)'
+        type: choice
+        options: ['1', '2', '3', '4', '5']
+        default: '3'
       browser:
         description: 'Include full Chrome audit comparison'
         type: boolean
@@ -19,14 +24,14 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
           path: candidate
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.reference || '216a0caa7454a0ca6a98aaaed89d01ce424a6167' }}
+          ref: ${{ inputs.reference || 'v2.0.0' }}
           path: reference
       - uses: actions/setup-node@v4
         with:
@@ -61,7 +66,7 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
           CHROME_NO_SANDBOX: '1'
-        run: npm run measure:stability -- --reference ../reference
+        run: npm run measure:stability -- --reference ../reference --repetitions ${{ inputs.repetitions || '3' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
