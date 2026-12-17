@@ -1,1 +1,1 @@
-{"name":"lighthouse-plugin-aeo-audit","version":"2.1.0","type":"module","main":"plugin.js","engines":{"node":">=22.19"},"dependencies":{"lighthouse-seo-geo-core":"2.1.0"},"peerDependencies":{"lighthouse":"13.8.0"},"license":"MIT"}
+{"name":"lighthouse-plugin-aeo-audit","version":"2.2.0","type":"module","main":"plugin.js","engines":{"node":">=22.19"},"dependencies":{"lighthouse-seo-geo-core":"2.2.0"},"peerDependencies":{"lighthouse":"13.8.0"},"license":"MIT"}
