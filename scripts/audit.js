@@ -5,21 +5,11 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import lighthouse, {generateReport} from 'lighthouse';
 import {launch} from 'chrome-launcher';
-import advanced from '../config/advanced.js';
-import basic from '../config/basic.js';
 import {findingsReport} from './findings.js';
-import {inspectDeclaredFeeds} from '../packages/core/feed-collection.js';
 import {embedFeedReport} from './feed-report.js';
 import {embedWebMcpObservation} from './webmcp-report.js';
 import {timelineSvg, embedTimeline} from './geo-timeline-svg.js';
-import {siteSummary} from './site-summary.js';
 import {validateProfile} from '../packages/core/first-run.js';
-import {compareSite} from './site-comparison.js';
-import {compareFeedCoverage} from '../packages/core/feed-coherence.js';
-import {crawlSite} from '../packages/core/site-crawl.js';
-import {analyzeAdvancedEvidence} from '../packages/core/advanced-evidence.js';
-import {correlatePageDates,contentResourceEvidence} from '../packages/core/page-provenance.js';
-import {inspectAgentProfiles} from '../packages/core/agent-profile-probes.js';
 import {embedAdvancedEvidence} from './advanced-evidence-report.js';
 
 export async function auditUrl(url, {basicMode = false, output = 'reports', chromeFlags = [], language = 'fr', crawlPages = 0, crawlDepth = 1, profile, baseline, agentProbes = false, measurePhases = false} = {}) {
@@ -32,12 +22,13 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
   }
   const rules = profile ? validateProfile(JSON.parse(await readFile(profile,'utf8'))) : [];
   const previous = baseline ? JSON.parse(await readFile(baseline,'utf8')) : null;
+  const {default:config}=await (basicMode?import('../config/basic.js'):import('../config/advanced.js'));
   timing.mark('setup');
   const chrome = await launch({chromeFlags: ['--headless=new', ...chromeFlags]});
   timing.mark('chromeLaunch');
   let result;
   try {
-    result = await lighthouse(target.href, {port: chrome.port, locale: language === 'fr' ? 'fr' : 'en-US', output: 'json', logLevel: 'error'}, basicMode ? basic : advanced);
+    result = await lighthouse(target.href, {port: chrome.port, locale: language === 'fr' ? 'fr' : 'en-US', output: 'json', logLevel: 'error'}, config);
     if (!result || (result.lhr.runtimeError && (basicMode || result.lhr.runtimeError.code !== 'NO_LCP'))) throw new Error(result?.lhr.runtimeError?.message || (language === 'fr' ? 'Rapport absent' : 'Missing report'));
     timing.mark('lighthouse');
   } finally {
@@ -69,6 +60,9 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     result.report[0] = embedWebMcpObservation(result.report[0], findings.webMcpObservation, language);
     timing.mark('findingsAndWebMcp');
     if (!basicMode) {
+      const [{inspectDeclaredFeeds},{analyzeAdvancedEvidence},{correlatePageDates,contentResourceEvidence}]=await Promise.all([
+        import('../packages/core/feed-collection.js'),import('../packages/core/advanced-evidence.js'),import('../packages/core/page-provenance.js')
+      ]);
       const collection=result.artifacts?.SeoGeoPage;
       const pageUrl=result.lhr.finalDisplayedUrl;
       findings.feedInspection = await inspectDeclaredFeeds(findings.feedDiscovery, pageUrl);
@@ -82,6 +76,7 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
       findings.advancedEvidence.resources=contentResourceEvidence(result.lhr,findings.advancedEvidence);
       timing.mark('advancedEvidence');
       if(agentProbes){
+        const {inspectAgentProfiles}=await import('../packages/core/agent-profile-probes.js');
         findings.advancedEvidence.agentProfiles=await inspectAgentProfiles(pageUrl,collection?.robots);
         timing.mark('agentProbes');
       }
@@ -93,10 +88,11 @@ export async function auditUrl(url, {basicMode = false, output = 'reports', chro
     timing.mark('reportExport');
     let siteAudit;
     if (crawlPages > 0 || profile || baseline) {
+      const [{crawlSite},{compareFeedCoverage},{siteSummary}]=await Promise.all([import('../packages/core/site-crawl.js'),import('../packages/core/feed-coherence.js'),import('./site-summary.js')]);
       const collection = result.artifacts?.SeoGeoPage;
       siteAudit = await crawlSite(result.lhr.finalDisplayedUrl, {maxPages: crawlPages || 1, maxDepth: crawlDepth, profile:rules, files:collection?.files, robots:collection?.robots});
       siteAudit.feedCoverage=compareFeedCoverage(findings.feedInspection,siteAudit,collection?.files);
-      if (previous) siteAudit.comparison = compareSite(previous,siteAudit);
+      if (previous) {const {compareSite}=await import('./site-comparison.js');siteAudit.comparison=compareSite(previous,siteAudit);}
       const drift = result.lhr.audits['seo-rendered-metadata-drift']?.details?.items;
       const canonical = drift?.find(row => row.element === 'canonical');
       if (canonical) siteAudit.entryCanonical = {url: result.lhr.finalDisplayedUrl, observation: canonical.observation};
